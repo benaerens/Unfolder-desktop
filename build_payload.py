@@ -87,7 +87,7 @@ inject = (
     '#pc-auth-area,#pc-profile,#pc-loginbackground,#pc-loginpopup,#pc-registerpopup,\n'
     '#pc-forgotpopup,#pc-uploadpopup,#pc-pdupopup,\n'
     '#btn-upload-plaza,#btn-save-upload,#btn-set-thumb,#btn-admin-pdo,\n'
-    '#pc-desktop-dl-item,\n'
+    '#pc-desktop-dl-item,#uz-desktop-note,\n'
     '.adsbygoogle,ins.adsbygoogle{display:none !important;}\n'
     '</style>\n'
 )
