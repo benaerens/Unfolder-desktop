@@ -399,7 +399,7 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);fon
 #pc-auth-area,#pc-profile,#pc-loginbackground,#pc-loginpopup,#pc-registerpopup,
 #pc-forgotpopup,#pc-uploadpopup,#pc-pdupopup,
 #btn-upload-plaza,#btn-save-upload,#btn-set-thumb,#btn-admin-pdo,
-#pc-desktop-dl-item,
+#pc-desktop-dl-item,#uz-desktop-note,
 .adsbygoogle,ins.adsbygoogle{display:none !important;}
 </style>
 </head>
@@ -913,8 +913,8 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);fon
     <button class="tbtn" id="btn-undo" onclick="PC.undo()" title="Undo (Ctrl+Z)" disabled style="opacity:.35;cursor:not-allowed;font-size:13px;padding:4px 9px" aria-label="Undo">↩</button>
     <button class="tbtn" id="btn-redo" onclick="PC.redo()" title="Redo (Ctrl+Y)" disabled style="opacity:.35;cursor:not-allowed;font-size:13px;padding:4px 9px" aria-label="Redo">↪</button>
   </div>
-  <!-- Help button -->
-  <div id="help-wrap" style="display:none;position:relative;margin-left:4px">
+  <!-- Help button (visible from the start so the guide + desktop app are reachable before loading a model) -->
+  <div id="help-wrap" style="position:relative;margin-left:4px">
     <button class="tbtn" onclick="PC.toggleHelp()" title="Help">Help</button>
     <div id="help-menu" style="display:none;position:absolute;top:calc(100% + 4px);left:0;background:var(--panel);border:1px solid var(--border);border-radius:var(--r);z-index:200;min-width:180px;box-shadow:0 8px 24px rgba(0,0,0,.5);overflow:hidden">
       <div style="padding:5px 10px 3px;font-size:9px;font-weight:700;letter-spacing:2px;color:var(--muted);text-transform:uppercase;border-bottom:1px solid var(--border)">Help</div>
@@ -1000,12 +1000,12 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);fon
         <h2>Get the desktop app</h2>
         <p>The full unfolder as a standalone program &mdash; same features as here, running offline, no account needed. Pick your system:</p>
         <div class="pcu-dl-buttons">
-          <a class="pcu-btn" data-os="windows" href="https://github.com/benaerens/Unfolder-desktop/releases/download/v1.0.2/Papercraft.Unfolder_1.0.2_x64_en-US.msi"><svg class="pcu-ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.7 10.3 4.6v6.6H3V5.7Zm8.4-1.2L21 3.1v8.1h-9.6V4.5ZM3 12.8h7.3v6.6L3 18.3v-5.5Zm8.4 0H21v8.1l-9.6-1.2v-6.9Z"/></svg><span><b>Windows</b><small>.msi installer</small></span></a>
-          <a class="pcu-btn" data-os="mac-arm" href="https://github.com/benaerens/Unfolder-desktop/releases/download/v1.0.2/Papercraft.Unfolder_1.0.2_aarch64.dmg"><svg class="pcu-ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.9c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9s-1.8-.8-3-.8c-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.8 3-.8s1.8.8 3 .7c1.2 0 2-1.1 2.8-2.3.9-1.3 1.2-2.6 1.3-2.6-.1 0-2.5-1-2.5-3.9ZM14.2 6.3c.6-.8 1.1-1.9.9-3-1 0-2.1.6-2.8 1.4-.6.7-1.1 1.8-1 2.9 1.1.1 2.2-.6 2.9-1.3Z"/></svg><span><b>macOS</b><small>Apple Silicon (.dmg)</small></span></a>
-          <a class="pcu-btn" data-os="mac-intel" href="https://github.com/benaerens/Unfolder-desktop/releases/download/v1.0.2/Papercraft.Unfolder_1.0.2_x64.dmg"><svg class="pcu-ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.9c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9s-1.8-.8-3-.8c-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.8 3-.8s1.8.8 3 .7c1.2 0 2-1.1 2.8-2.3.9-1.3 1.2-2.6 1.3-2.6-.1 0-2.5-1-2.5-3.9ZM14.2 6.3c.6-.8 1.1-1.9.9-3-1 0-2.1.6-2.8 1.4-.6.7-1.1 1.8-1 2.9 1.1.1 2.2-.6 2.9-1.3Z"/></svg><span><b>macOS</b><small>Intel (.dmg)</small></span></a>
-          <a class="pcu-btn" data-os="linux" href="https://github.com/benaerens/Unfolder-desktop/releases/download/v1.0.2/Papercraft.Unfolder_1.0.2_amd64.AppImage"><svg class="pcu-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 3 4 7v10l8 4 8-4V7l-8-4Z"/><path d="M4 7l8 4 8-4M12 11v10"/></svg><span><b>Linux</b><small>.AppImage</small></span></a>
+          <a class="pcu-btn" data-os="windows" href="https://github.com/benaerens/Unfolder-desktop/releases/latest/download/Papercraft.Unfolder-windows-x64.msi"><svg class="pcu-ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.7 10.3 4.6v6.6H3V5.7Zm8.4-1.2L21 3.1v8.1h-9.6V4.5ZM3 12.8h7.3v6.6L3 18.3v-5.5Zm8.4 0H21v8.1l-9.6-1.2v-6.9Z"/></svg><span><b>Windows</b><small>.msi installer</small></span></a>
+          <a class="pcu-btn" data-os="mac-arm" href="https://github.com/benaerens/Unfolder-desktop/releases/latest/download/Papercraft.Unfolder-macos-aarch64.dmg"><svg class="pcu-ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.9c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9s-1.8-.8-3-.8c-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.8 3-.8s1.8.8 3 .7c1.2 0 2-1.1 2.8-2.3.9-1.3 1.2-2.6 1.3-2.6-.1 0-2.5-1-2.5-3.9ZM14.2 6.3c.6-.8 1.1-1.9.9-3-1 0-2.1.6-2.8 1.4-.6.7-1.1 1.8-1 2.9 1.1.1 2.2-.6 2.9-1.3Z"/></svg><span><b>macOS</b><small>Apple Silicon (.dmg)</small></span></a>
+          <a class="pcu-btn" data-os="mac-intel" href="https://github.com/benaerens/Unfolder-desktop/releases/latest/download/Papercraft.Unfolder-macos-x64.dmg"><svg class="pcu-ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.9c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9s-1.8-.8-3-.8c-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.8 3-.8s1.8.8 3 .7c1.2 0 2-1.1 2.8-2.3.9-1.3 1.2-2.6 1.3-2.6-.1 0-2.5-1-2.5-3.9ZM14.2 6.3c.6-.8 1.1-1.9.9-3-1 0-2.1.6-2.8 1.4-.6.7-1.1 1.8-1 2.9 1.1.1 2.2-.6 2.9-1.3Z"/></svg><span><b>macOS</b><small>Intel (.dmg)</small></span></a>
+          <a class="pcu-btn" data-os="linux" href="https://github.com/benaerens/Unfolder-desktop/releases/latest/download/Papercraft.Unfolder-linux-x86_64.AppImage"><svg class="pcu-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 3 4 7v10l8 4 8-4V7l-8-4Z"/><path d="M4 7l8 4 8-4M12 11v10"/></svg><span><b>Linux</b><small>.AppImage</small></span></a>
         </div>
-        <p class="pcu-dl-more">Also: <a href="https://github.com/benaerens/Unfolder-desktop/releases/download/v1.0.2/Papercraft.Unfolder_1.0.2_x64-setup.exe">Windows .exe</a> &middot; <a href="https://github.com/benaerens/Unfolder-desktop/releases/download/v1.0.2/Papercraft.Unfolder_1.0.2_amd64.deb">Linux .deb</a> &middot; <a href="https://github.com/benaerens/Unfolder-desktop/releases/latest" target="_blank" rel="noopener">all downloads</a></p>
+        <p class="pcu-dl-more">Also: <a href="https://github.com/benaerens/Unfolder-desktop/releases/latest/download/Papercraft.Unfolder-windows-x64-setup.exe">Windows .exe</a> &middot; <a href="https://github.com/benaerens/Unfolder-desktop/releases/latest/download/Papercraft.Unfolder-linux-amd64.deb">Linux .deb</a> &middot; <a href="https://github.com/benaerens/Unfolder-desktop/releases/latest" target="_blank" rel="noopener">all downloads</a></p>
         <p class="pcu-dl-note" id="pcu-dl-note"></p>
       </div>
     </div>
@@ -1140,6 +1140,45 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')pcDesktopClo
           <span class="ftag">.OBJ</span><span class="ftag">.STL</span>
           <span class="ftag">.3DS</span><span class="ftag">.FBX</span><span class="ftag">.PDO</span><span class="ftag">.PAP</span>
         </div>
+        <style>
+          #uz-desktop-note{margin-top:26px;display:flex;flex-direction:column;align-items:center;gap:10px}
+          .uz-dl-btn{display:inline-flex;align-items:center;gap:11px;cursor:pointer;
+            font-family:'Rajdhani',sans-serif;font-size:15px;font-weight:600;letter-spacing:.6px;
+            color:#0d0f12;background:linear-gradient(135deg,var(--accent),var(--accent2));
+            border:none;border-radius:999px;padding:11px 24px;
+            box-shadow:0 6px 20px rgba(0,0,0,.45),inset 0 0 0 1px rgba(255,255,255,.08);
+            transition:transform .1s ease,box-shadow .2s ease,filter .2s ease}
+          .uz-dl-btn:hover{transform:translateY(-2px);filter:brightness(1.07);
+            box-shadow:0 10px 28px rgba(0,0,0,.55),0 0 22px rgba(255,133,0,.42)}
+          .uz-dl-btn:active{transform:translateY(0)}
+          .uz-dl-btn .uz-dl-ic{width:19px;height:19px;flex:0 0 19px}
+          .uz-dl-btn .uz-dl-os{font-weight:700}
+          .uz-dl-sub{font-size:11px;color:var(--muted);letter-spacing:.6px}
+          .uz-dl-sub a{color:var(--accent);font-weight:600;text-decoration:none;cursor:pointer}
+          .uz-dl-sub a:hover{text-decoration:underline}
+        </style>
+        <div id="uz-desktop-note">
+          <button type="button" class="uz-dl-btn" onclick="pcDesktopOpen()" aria-label="Get the free desktop app">
+            <svg class="uz-dl-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>
+            <span>Get the free Desktop App<span class="uz-dl-os" id="uz-dl-os"></span></span>
+          </button>
+          <div class="uz-dl-sub">Download for <a href="https://github.com/benaerens/Unfolder-desktop/releases/latest/download/Papercraft.Unfolder-windows-x64.msi">Windows</a>, <a href="#" onclick="pcDesktopOpen();return false;">macOS</a> &amp; <a href="https://github.com/benaerens/Unfolder-desktop/releases/latest/download/Papercraft.Unfolder-linux-x86_64.AppImage">Linux</a> — runs fully offline.</div>
+        </div>
+        <script>
+          (function(){
+            function pcUzDetect(){
+              var el=document.getElementById('uz-dl-os');if(!el)return;
+              var ua=navigator.userAgent,plat=(navigator.platform||'');
+              var os='';
+              if(/Windows|Win32|Win64/i.test(ua))os=' — for Windows';
+              else if(/Mac/i.test(ua)||/Mac/i.test(plat))os=' — for macOS';
+              else if(/Linux|X11/i.test(ua)&&!/Android/i.test(ua))os=' — for Linux';
+              el.textContent=os;
+            }
+            if(document.readyState!=='loading')pcUzDetect();
+            else document.addEventListener('DOMContentLoaded',pcUzDetect);
+          })();
+        </script>
       </div><!-- end upload-zone -->
       </div><!-- end v3d-wrap -->
     </div><!-- end view3d -->
@@ -11458,6 +11497,12 @@ function deleteSelectedOverlay(){
   deselectOverlay();
   const idx = overlays.indexOf(ov);
   if(idx >= 0) overlays.splice(idx, 1);
+  // A projected image is baked into its own 3D meshes — rebuild them so it also
+  // disappears from the 3D model (drawPaper only refreshes the 2D pattern).
+  if(ov.projected){
+    try{ rebuildProjTexMeshes(); }catch(e){}
+    if(typeof poke3D === 'function') poke3D();
+  }
   drawPaper();
 }
 
@@ -16622,7 +16667,8 @@ function fullReset(){
   document.getElementById('upload-zone').classList.remove('gone');
   document.getElementById('load-arrow').style.display='';
   document.getElementById('global-settings-wrap').style.display='none';
-  document.getElementById('help-wrap').style.display='none';
+  // Help stays available in the empty state (guide, version info, desktop app).
+  document.getElementById('help-wrap').style.display='';
   document.getElementById('undo-redo-wrap').style.display='none';
   undoStack = []; redoStack = []; _updateUndoButtons();
   const loadBtn=document.getElementById('load-btn');
