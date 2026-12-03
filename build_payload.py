@@ -1,0 +1,86 @@
+#!/usr/bin/env python3
+"""Turn the WordPress page template (page-unfolder.php) into a self-contained
+offline web app payload for the desktop build:
+  - keep only the <!DOCTYPE html> ... </html> document
+  - remove PHP server logic and admin/login-gated UI blocks
+  - neutralise the server globals (logged-out, non-admin, no AJAX endpoint)
+  - strip ads + reCAPTCHA (online-only)
+  - repoint every CDN library (and the runtime loadScript() calls) at vendor/
+Usage: python build_payload.py <page-unfolder.php> <out/index.html>
+"""
+import re, sys
+
+src = open(sys.argv[1], encoding='utf-8').read()
+
+# 1) Keep just the HTML document (drops leading PHP + trailing get_footer()).
+m0 = src.find('<!DOCTYPE html>')
+m1 = src.rfind('</html>')
+if m0 == -1 or m1 == -1:
+    print('ERROR: could not find the HTML document bounds'); sys.exit(1)
+doc = src[m0:m1+len('</html>')]
+
+# 2) Keep the inner HTML of PHP if/else/endif blocks — only the PHP *tags* go
+#    (step 4 collapses them). Deleting whole blocks orphaned elements that the
+#    JS still references (makeDraggable, afterLoad, …) and crashed init; instead
+#    we keep every element and hide the online-only ones with CSS (step 7).
+
+# 3) Known JS-context server globals → safe offline values.
+repl = [
+    (r"<\?php\s+echo\s+is_user_logged_in\(\).*?\?>", 'false'),
+    (r"<\?php\s+echo\s+current_user_can\('manage_options'\).*?\?>", 'false'),
+    (r"<\?php\s+echo\s+\(int\)\s*get_current_user_id\(\);?\s*\?>", '0'),
+]
+for pat, val in repl:
+    doc = re.sub(pat, val, doc, flags=re.S)
+
+# 4) Any remaining <?php ... ?> (echoes of nonces/urls inside quotes, stray tags)
+#    collapse to empty — e.g. "<?php echo esc_url(...) ?>" becomes "".
+doc = re.sub(r'<\?php.*?\?>', '', doc, flags=re.S)
+doc = re.sub(r'<\?=.*?\?>', '', doc, flags=re.S)
+
+# 5) Strip online-only third-party scripts (ads + reCAPTCHA).
+doc = re.sub(r'<script[^>]*recaptcha[^>]*>\s*</script>', '', doc, flags=re.I)
+doc = re.sub(r'<script[^>]*adsbygoogle[^>]*>\s*</script>', '', doc, flags=re.I)
+doc = re.sub(r'<script[^>]*pagead[^>]*>.*?</script>', '', doc, flags=re.I|re.S)
+# recaptcha widgets + ad units (leave surrounding markup; just drop the hooks)
+doc = re.sub(r'<div class="g-recaptcha"[^>]*></div>', '', doc, flags=re.I)
+doc = re.sub(r'<ins class="adsbygoogle"[\s\S]*?></ins>', '', doc, flags=re.I)
+# login/register iframes point at WordPress (wp-login) — dead offline; PHP strip
+# left a bare "&pc_style=1" src that 404s. Drop the iframes entirely.
+doc = re.sub(r'<iframe id="pc-iframe-(?:login|register)"[\s\S]*?</iframe>', '', doc, flags=re.I)
+doc = re.sub(r'<iframe id="pc-iframe-(?:login|register)"[\s\S]*?/>', '', doc, flags=re.I)
+
+# 6) Repoint libraries at the local vendor/ copies (head tags + runtime loaders).
+url_map = {
+    'https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css': 'vendor/tabler-icons.min.css',
+    'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js': 'vendor/three.min.js',
+    'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/fflate.min.js': 'vendor/fflate.min.js',
+    'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/TDSLoader.js': 'vendor/TDSLoader.js',
+    'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/FBXLoader.js': 'vendor/FBXLoader.js',
+    'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js': 'vendor/jspdf.umd.min.js',
+    'https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js': 'vendor/pdf-lib.min.js',
+}
+for a, b in url_map.items():
+    doc = doc.replace(a, b)
+
+# 7) Desktop app can't talk to a WordPress backend. Set offline globals and hide
+#    the online-only UI (accounts, upload/login popups, ads, server-only buttons).
+#    The elements stay in the DOM so nothing the JS references is ever null.
+inject = (
+    '<script>window.PC_AJAX_URL="";window.PC_OPS_NONCE="";window.PC_IS_DESKTOP=true;</script>\n'
+    '<style id="pc-desktop-hide">\n'
+    '#pc-auth-area,#pc-profile,#pc-loginbackground,#pc-loginpopup,#pc-registerpopup,\n'
+    '#pc-forgotpopup,#pc-uploadpopup,#pc-pdupopup,\n'
+    '#btn-upload-plaza,#btn-save-upload,#btn-set-thumb,#btn-admin-pdo,\n'
+    '.adsbygoogle,ins.adsbygoogle{display:none !important;}\n'
+    '</style>\n'
+)
+doc = doc.replace('</head>', inject + '</head>', 1)
+
+open(sys.argv[2], 'w', encoding='utf-8').write(doc)
+print('payload written:', len(doc), 'bytes')
+# sanity: no server tags or online calls left
+for bad in ['<?php', 'recaptcha/api.js', 'pagead2', 'cdn.jsdelivr.net/npm/@tabler',
+            'cdnjs.cloudflare.com/ajax/libs/three', 'ajax/libs/jspdf', 'ajax/libs/pdf-lib']:
+    if bad in doc:
+        print('  WARNING left in payload:', bad)
