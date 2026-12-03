@@ -1,0 +1,10 @@
+# Rust / Tauri build output
+/src-tauri/target/
+/src-tauri/gen/
+
+# Tauri icon command may regenerate these; keep the committed set but ignore noise
+*.log
+
+# OS cruft
+.DS_Store
+Thumbs.db
