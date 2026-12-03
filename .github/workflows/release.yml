@@ -64,6 +64,7 @@ jobs:
         working-directory: .
 
       - name: Build the app and bundle installers
+        id: tauri
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -77,6 +78,36 @@ jobs:
           releaseBody: "Standalone Papercraft Unfolder installers. See the assets below for your platform."
           releaseDraft: true
           prerelease: false
+
+      # Attach copies of each installer under stable, version-free names so the
+      # website can link to .../releases/latest/download/<stable-name> and those
+      # links never break when the version changes. Runs per matrix job; each one
+      # uploads its own platform's file (--clobber keeps the latest if re-run).
+      - name: Attach stable-named installers to the release
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $paths = '${{ steps.tauri.outputs.artifactPaths }}' | ConvertFrom-Json
+          foreach ($f in $paths) {
+            if (-not (Test-Path $f)) { continue }
+            $name = Split-Path $f -Leaf
+            $stable = switch -Wildcard ($name) {
+              '*_x64_en-US.msi'  { 'Papercraft.Unfolder-windows-x64.msi' }
+              '*_x64-setup.exe'  { 'Papercraft.Unfolder-windows-x64-setup.exe' }
+              '*_aarch64.dmg'    { 'Papercraft.Unfolder-macos-aarch64.dmg' }
+              '*_x64.dmg'        { 'Papercraft.Unfolder-macos-x64.dmg' }
+              '*_amd64.AppImage' { 'Papercraft.Unfolder-linux-x86_64.AppImage' }
+              '*_amd64.deb'      { 'Papercraft.Unfolder-linux-amd64.deb' }
+              default            { $null }
+            }
+            if (-not $stable) { continue }
+            $dest = Join-Path $env:RUNNER_TEMP $stable
+            Copy-Item $f $dest -Force
+            Write-Host "Uploading $stable (from $name)"
+            gh release upload $env:GITHUB_REF_NAME $dest --clobber --repo $env:GITHUB_REPOSITORY
+          }
 
       # On manual runs (no tag), still expose the installers as workflow artifacts.
       - name: Upload installers as artifacts
