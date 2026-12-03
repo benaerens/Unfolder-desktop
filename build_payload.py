@@ -8,7 +8,7 @@ offline web app payload for the desktop build:
   - repoint every CDN library (and the runtime loadScript() calls) at vendor/
 Usage: python build_payload.py <page-unfolder.php> <out/index.html>
 """
-import re, sys
+import re, sys, os, base64
 
 src = open(sys.argv[1], encoding='utf-8').read()
 
@@ -32,6 +32,21 @@ repl = [
 ]
 for pat, val in repl:
     doc = re.sub(pat, val, doc, flags=re.S)
+
+# 3b) The top-bar logo is emitted by a WordPress PHP block (get_custom_logo()),
+#     which returns nothing offline — leaving the desktop app with no brand logo.
+#     Swap the whole PHP logo block for a static, embedded copy of the real logo.
+_logo = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'brand', 'logo3.png')
+if os.path.exists(_logo):
+    _b64 = base64.b64encode(open(_logo, 'rb').read()).decode()
+    _logo_html = ('<div class="logo"><span style="display:flex;align-items:center">'
+                  '<img src="data:image/png;base64,' + _b64 + '" alt="Papercraft Plaza"></span></div>')
+    doc, _n = re.subn(r'<div class="logo">\s*<\?php.*?\?>\s*</div>',
+                      lambda m: _logo_html, doc, count=1, flags=re.S)
+    if _n == 0:
+        print('  WARNING: logo PHP block not found — desktop app will have no logo')
+else:
+    print('  WARNING: brand/logo3.png missing — desktop app will have no logo')
 
 # 4) Any remaining <?php ... ?> (echoes of nonces/urls inside quotes, stray tags)
 #    collapse to empty — e.g. "<?php echo esc_url(...) ?>" becomes "".
@@ -72,6 +87,7 @@ inject = (
     '#pc-auth-area,#pc-profile,#pc-loginbackground,#pc-loginpopup,#pc-registerpopup,\n'
     '#pc-forgotpopup,#pc-uploadpopup,#pc-pdupopup,\n'
     '#btn-upload-plaza,#btn-save-upload,#btn-set-thumb,#btn-admin-pdo,\n'
+    '#pc-desktop-dl-item,\n'
     '.adsbygoogle,ins.adsbygoogle{display:none !important;}\n'
     '</style>\n'
 )
