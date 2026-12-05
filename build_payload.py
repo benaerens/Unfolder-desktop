@@ -91,7 +91,48 @@ inject = (
     '.adsbygoogle,ins.adsbygoogle{display:none !important;}\n'
     '</style>\n'
 )
-doc = doc.replace('</head>', inject + '</head>', 1)
+# 8) Desktop file-open bridge: load a .pap that was double-clicked in the OS.
+#    The Rust side (lib.rs) either stores the file as "pending" (pulled here once
+#    PC is ready, for a cold start) or forwards it as an "open-pap" event (when the
+#    app is already running). Either way we feed it to the web app's existing
+#    PC.handleFile() via a synthetic File, so the web source needs no change. On the
+#    web there is no window.__TAURI__, so wire() is a no-op.
+#    Injected into <head> (before PC exists) with a retry loop — injecting before
+#    </body> is unsafe because an in-page print function's template string also
+#    contains a literal "</body>" that a naive replace would hit first.
+pap_bridge = (
+    '<script>\n'
+    '(function(){\n'
+    '  function openPapText(name, text){\n'
+    '    try{\n'
+    '      var fn = (name && /\\.pap$/i.test(name)) ? name : "model.pap";\n'
+    '      var file = new File([text], fn, {type:"application/octet-stream"});\n'
+    '      if(window.PC && typeof PC.handleFile === "function"){\n'
+    '        PC.handleFile({ target: { files: [file] } });\n'
+    '      }\n'
+    '    }catch(e){ console.error("[pap-open] failed", e); }\n'
+    '  }\n'
+    '  window.__pcOpenPapText = openPapText;\n'
+    '  function wire(){\n'
+    '    var T = window.__TAURI__; if(!T) return;\n'
+    '    try{\n'
+    '      if(T.event && T.event.listen){\n'
+    '        T.event.listen("open-pap", function(e){ if(e && e.payload){ openPapText(e.payload.name, e.payload.text); } });\n'
+    '      }\n'
+    '      if(T.core && T.core.invoke){\n'
+    '        T.core.invoke("pap_take_pending").then(function(p){ if(p && p.text){ openPapText(p.name, p.text); } }).catch(function(){});\n'
+    '      }\n'
+    '    }catch(e){}\n'
+    '  }\n'
+    '  function ready(){\n'
+    '    if(window.PC && typeof PC.handleFile === "function"){ wire(); }\n'
+    '    else setTimeout(ready, 150);\n'
+    '  }\n'
+    '  if(document.readyState === "loading"){ window.addEventListener("DOMContentLoaded", ready); } else { ready(); }\n'
+    '})();\n'
+    '</script>\n'
+)
+doc = doc.replace('</head>', inject + pap_bridge + '</head>', 1)
 
 open(sys.argv[2], 'w', encoding='utf-8').write(doc)
 print('payload written:', len(doc), 'bytes')
