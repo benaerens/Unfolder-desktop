@@ -1,19 +1,15 @@
 // Papercraft Unfolder — thin Tauri shell around the self-contained web app in ../src.
-// The web app is otherwise self-contained; the only native integration is opening a
-// double-clicked .pap project file:
-//   * cold start (app closed)  → the OS passes the path in argv (Windows/Linux) or
-//                                via RunEvent::Opened (macOS); stored as "pending"
-//                                and pulled by the web app once it is ready.
-//   * warm start (app running) → single-instance (Windows/Linux) / RunEvent::Opened
-//                                (macOS) forwards the path to the live window as an
-//                                "open-pap" event.
-// The web side loads the file through PC.handleFile (see the bridge injected by
-// build_payload.py).
+// The only native integration is opening a double-clicked .pap project file. The OS
+// hands us the path as an argument (Windows/Linux) or via RunEvent::Opened (macOS);
+// we read the file and PUSH its contents into the webview by setting
+// window.__pcPendingPapData, which the injected JS bridge (see build_payload.py)
+// picks up once the web app is ready and feeds to PC.handleFile. Pushing via eval
+// avoids any dependency on the JS invoke API being available/permitted.
 
 use std::sync::Mutex;
-use tauri::{Emitter, Manager};
+use tauri::Manager;
 
-/// Holds a .pap file (filename, JSON text) captured before the webview was ready.
+/// A .pap captured before the webview existed (cold start), consumed on first page load.
 struct PendingPap(Mutex<Option<(String, String)>>);
 
 fn read_pap(path: &std::path::Path) -> Option<(String, String)> {
@@ -22,15 +18,20 @@ fn read_pap(path: &std::path::Path) -> Option<(String, String)> {
     Some((name, text))
 }
 
-/// Scan a process argument list for a readable .pap file and return (name, text).
-fn pap_from_args(args: &[String]) -> Option<(String, String)> {
-    for a in args.iter().skip(1) {
-        let p = std::path::Path::new(a);
+/// Find the first .pap argument (skipping argv[0]) and return (filename, JSON text).
+/// Uses OsStr so a non-UTF-8 path never panics (std::env::args() would).
+fn find_pap<I, S>(args: I) -> Option<(String, String)>
+where
+    I: IntoIterator<Item = S>,
+    S: AsRef<std::ffi::OsStr>,
+{
+    for a in args.into_iter().skip(1) {
+        let p = std::path::Path::new(a.as_ref());
         let is_pap = p
             .extension()
             .map(|e| e.eq_ignore_ascii_case("pap"))
             .unwrap_or(false);
-        if is_pap && p.is_file() {
+        if is_pap {
             if let Some(r) = read_pap(p) {
                 return Some(r);
             }
@@ -39,7 +40,13 @@ fn pap_from_args(args: &[String]) -> Option<(String, String)> {
     None
 }
 
-/// Called by the web app once it is ready; returns and clears any pending .pap.
+/// JS that stashes a .pap for the bridge to load. Safe: serde_json emits a valid JS literal.
+fn push_pap_js(name: &str, text: &str) -> String {
+    let obj = serde_json::json!({ "name": name, "text": text });
+    format!("window.__pcPendingPapData = {};", obj)
+}
+
+/// Fallback pull path: the bridge may also invoke this once, if eval ever misses.
 #[tauri::command]
 fn pap_take_pending(state: tauri::State<'_, PendingPap>) -> Option<serde_json::Value> {
     state
@@ -52,18 +59,18 @@ fn pap_take_pending(state: tauri::State<'_, PendingPap>) -> Option<serde_json::V
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let args: Vec<String> = std::env::args().collect();
-    let initial = pap_from_args(&args);
+    // Cold start: the OS passed the .pap path as an argument.
+    let initial = find_pap(std::env::args_os());
 
     let builder = tauri::Builder::default();
 
-    // Reuse the running window when a .pap is double-clicked while the app is open.
+    // Warm start: a second launch (double-click while open) forwards its args here.
     #[cfg(desktop)]
     let builder = builder.plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
-        if let Some((name, text)) = pap_from_args(&argv) {
+        if let Some((name, text)) = find_pap(argv) {
             if let Some(w) = app.get_webview_window("main") {
                 let _ = w.set_focus();
-                let _ = w.emit("open-pap", serde_json::json!({ "name": name, "text": text }));
+                let _ = w.eval(&push_pap_js(&name, &text));
             }
         }
     }));
@@ -71,6 +78,16 @@ pub fn run() {
     builder
         .manage(PendingPap(Mutex::new(initial)))
         .invoke_handler(tauri::generate_handler![pap_take_pending])
+        // On the first page load, push any cold-start .pap into the webview.
+        .on_page_load(|webview, _payload| {
+            let taken = webview
+                .app_handle()
+                .try_state::<PendingPap>()
+                .and_then(|s| s.0.lock().ok().and_then(|mut g| g.take()));
+            if let Some((name, text)) = taken {
+                let _ = webview.eval(&push_pap_js(&name, &text));
+            }
+        })
         .build(tauri::generate_context!())
         .expect("error while building Papercraft Unfolder")
         .run(|_app, _event| {
@@ -84,18 +101,11 @@ pub fn run() {
                                 .extension()
                                 .map(|e| e.eq_ignore_ascii_case("pap"))
                                 .unwrap_or(false);
-                            if !is_pap {
-                                continue;
-                            }
-                            if let Some((name, text)) = read_pap(&path) {
-                                if let Some(state) = _app.try_state::<PendingPap>() {
-                                    if let Ok(mut g) = state.0.lock() {
-                                        *g = Some((name.clone(), text.clone()));
+                            if is_pap {
+                                if let Some((name, text)) = read_pap(&path) {
+                                    if let Some(w) = _app.get_webview_window("main") {
+                                        let _ = w.eval(&push_pap_js(&name, &text));
                                     }
-                                }
-                                if let Some(w) = _app.get_webview_window("main") {
-                                    let _ = w
-                                        .emit("open-pap", serde_json::json!({ "name": name, "text": text }));
                                 }
                             }
                         }
