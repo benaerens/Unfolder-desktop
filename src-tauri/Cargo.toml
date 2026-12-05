@@ -1,6 +1,6 @@
 [package]
 name = "papercraft-unfolder"
-version = "1.0.4"
+version = "1.0.5"
 description = "Papercraft Unfolder — unfold 3D models into printable papercraft patterns"
 authors = ["Papercraft Plaza"]
 edition = "2021"
@@ -16,6 +16,12 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 tauri = { version = "2", features = [] }
+serde_json = "1"
+
+# Desktop-only: reuse the running window when a .pap is double-clicked while the
+# app is already open (otherwise a second instance would launch).
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+tauri-plugin-single-instance = "2"
 
 # Smaller, faster-to-ship release binaries.
 [profile.release]

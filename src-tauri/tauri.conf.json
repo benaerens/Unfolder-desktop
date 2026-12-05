@@ -1,12 +1,13 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Papercraft Unfolder",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "identifier": "eu.papercraftplaza.unfolder",
   "build": {
     "frontendDist": "../src"
   },
   "app": {
+    "withGlobalTauri": true,
     "windows": [
       {
         "label": "main",
@@ -33,6 +34,15 @@
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
+    ],
+    "fileAssociations": [
+      {
+        "ext": ["pap"],
+        "name": "Papercraft Project",
+        "description": "Papercraft Unfolder project file",
+        "role": "Editor",
+        "mimeType": "application/x-papercraft-pap"
+      }
     ],
     "category": "GraphicsAndDesign",
     "shortDescription": "Unfold 3D models into printable papercraft",
