@@ -430,6 +430,36 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);fon
 #pc-desktop-dl-item,#uz-desktop-note,
 .adsbygoogle,ins.adsbygoogle{display:none !important;}
 </style>
+<script>
+(function(){
+  function openPapText(name, text){
+    try{
+      var fn = (name && /\.pap$/i.test(name)) ? name : "model.pap";
+      var file = new File([text], fn, {type:"application/octet-stream"});
+      if(window.PC && typeof PC.handleFile === "function"){
+        PC.handleFile({ target: { files: [file] } });
+      }
+    }catch(e){ console.error("[pap-open] failed", e); }
+  }
+  window.__pcOpenPapText = openPapText;
+  function wire(){
+    var T = window.__TAURI__; if(!T) return;
+    try{
+      if(T.event && T.event.listen){
+        T.event.listen("open-pap", function(e){ if(e && e.payload){ openPapText(e.payload.name, e.payload.text); } });
+      }
+      if(T.core && T.core.invoke){
+        T.core.invoke("pap_take_pending").then(function(p){ if(p && p.text){ openPapText(p.name, p.text); } }).catch(function(){});
+      }
+    }catch(e){}
+  }
+  function ready(){
+    if(window.PC && typeof PC.handleFile === "function"){ wire(); }
+    else setTimeout(ready, 150);
+  }
+  if(document.readyState === "loading"){ window.addEventListener("DOMContentLoaded", ready); } else { ready(); }
+})();
+</script>
 </head>
 <body>
 
