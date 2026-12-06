@@ -9582,7 +9582,12 @@ function unfold(preserveLayout, changedEdgeKey, clickedIslandId){
           if(wy<mn2Y)mn2Y=wy;if(wy>mx2Y)mx2Y=wy;
         });
       });
-      if(!isPDOFile){
+      {
+        // Fresh mesh unfold — a normal model, a PDO whose stored layout the user
+        // chose to discard (the Unfold button), or a 3D-only .pdo that has no stored
+        // layout at all. Always normalize so the pattern lands in view and pOrigin is
+        // set. Previously this was gated on !isPDOFile, which left a freshly-unfolded
+        // 3D-only .pdo with no pOrigin, so the 2D panel stayed blank.
         // Shift all islandOffsets so the pattern's top-left corner sits at (0,0)
         const PAGE_MARGIN = 5;
         const shiftX = -mn2X + PAGE_MARGIN;
