@@ -4446,7 +4446,443 @@ function pcNormalizeFaceUVs(verts){
   for(const fv of verts){ fv.u -= offU; fv.v -= offV; }
 }
 
+// ── PDO v2 PARSER (legacy ASCII "Pepakura Designer Work Info ver 2") ─────────
+// The oldest Pepakura format is plain TEXT, not the binary container v3+ use:
+//   version 2 / min_version 2 / model <bbox> / solids N
+//   per solid:  name, flag, "vertices Nv" + Nv "x y z" lines,
+//               "faces Nf" + per face a header  "matIdx partIdx nx ny nz d npts"
+//               then npts  "vIdx x2d y2d u v foldFlag 1 flap"  lines,
+//               "edges Ne" + Ne edge lines (connectivity — but we DERIVE cuts
+//               from the 2D coords like the v3 parser, so these are skipped).
+//   defaultmaterial / material … / "materials M" + M materials; a material whose
+//   colour line ends with a texture flag (…1 1) is followed by a "W H" line and
+//   W*H*3 RAW RGB bytes (uncompressed — the 0xFF-heavy blob is just white bg).
+//   "parts P" + P  "page x y w h" placements. Face 2D coords are LOCAL to their
+//   part (each starts at the margin); global = part.xy + local.xy.
+// Files exported "3D only" carry partIdx = -1 and zero 2D coords — those load as
+// a plain 3D model (ready to Unfold) with no pre-baked pattern.
+// The file mixes text lines with raw binary texture blobs, so it is walked with
+// a BYTE cursor (a texture's RGB bytes legitimately contain 0x0A newlines).
+function parsePDO_v2_text(buffer, fname){
+  const bytes = new Uint8Array(buffer);
+  const N     = bytes.length;
+  const name  = (fname || 'model').replace(/\.pdo$/i,'');
+  try { _loadedPdoBytes = buffer.slice(0); _loadedPdoName = fname || 'model.pdo'; }
+  catch(e){ _loadedPdoBytes = null; _loadedPdoName = null; }
+
+  // 2D units in the file are small (~0..3.6); scale to mm-ish so pieces read at a
+  // sensible size. Page-exact A4 tiling is deferred — drawPaper fits to bounds.
+  const S2D = 100;
+
+  // ── byte-cursor readers (text lines + exact binary blobs) ─────────────────
+  let c = 0;
+  function readLine(){
+    if(c >= N) return null;
+    const s = c;
+    while(c < N && bytes[c] !== 0x0A) c++;
+    let e = c;
+    if(c < N) c++;                              // consume \n
+    if(e > s && bytes[e-1] === 0x0D) e--;       // strip \r
+    let str = '';
+    for(let i = s; i < e; i++) str += String.fromCharCode(bytes[i]);
+    return str;
+  }
+  function nextToken(){                          // next meaningful (non-blank, non-#) line
+    for(;;){
+      const l = readLine();
+      if(l === null) return null;
+      const t = l.trim();
+      if(t === '' || t.charCodeAt(0) === 0x23) continue;
+      return t;
+    }
+  }
+  const toks = s => (s || '').split(/\s+/).filter(x => x.length);
+
+  // ── header → solids N ─────────────────────────────────────────────────────
+  let nSolids = 0, line = nextToken(), guard = 0;
+  while(line !== null && guard++ < 80){
+    const tk = toks(line);
+    if(tk[0] === 'solids'){ nSolids = parseInt(tk[1], 10) || 0; break; }
+    line = nextToken();
+  }
+
+  const V         = [];          // global concatenated vertex pool {x,y,z}
+  const objFaces  = new Map();   // geomIdx -> [face,...]
+  const allFaces  = [];
+  const geomNames = [];
+  let   vBase     = 0;
+  let   anyUnfold = false;
+
+  for(let gi = 0; gi < nSolids; gi++){
+    nextToken();                                 // "solid"
+    let gname = readLine(); if(gname === null) gname = '';
+    geomNames[gi] = (gname || '').replace(/[^ -~]/g, '').trim() || ('object' + (gi + 1));
+    // skip to "vertices N" (there is a flag line between name and vertices)
+    let vl = nextToken(), vg = 0;
+    while(vl !== null && toks(vl)[0] !== 'vertices' && vg++ < 12) vl = nextToken();
+    const nV = parseInt(toks(vl)[1], 10) || 0;
+    for(let vi = 0; vi < nV; vi++){
+      const p = toks(nextToken());
+      V.push({ x: parseFloat(p[0]), y: parseFloat(p[1]), z: parseFloat(p[2]) });
+    }
+    const fl = nextToken();                      // "faces N"
+    const nF = parseInt(toks(fl)[1], 10) || 0;
+    const faces = [];
+    for(let fi = 0; fi < nF; fi++){
+      const h = toks(nextToken());               // matIdx partIdx nx ny nz d npts
+      const matIdx  = parseInt(h[0], 10) || 0;
+      const partNum = parseInt(h[1], 10);
+      const nx = parseFloat(h[2]), ny = parseFloat(h[3]), nz = parseFloat(h[4]);
+      const nP = parseInt(h[h.length - 1], 10) || 0;
+      const verts = [];
+      for(let pi = 0; pi < nP; pi++){
+        const q = toks(nextToken());             // vIdx x2d y2d u v foldFlag 1 flap
+        const localV = parseInt(q[0], 10) || 0;
+        verts.push({ vIdx: vBase + localV,
+                     px: parseFloat(q[1]), py: parseFloat(q[2]),
+                     u:  parseFloat(q[3]), v:  parseFloat(q[4]),
+                     foldFlag: q.length > 5 ? (parseInt(q[5], 10) || 0) : 0 });
+      }
+      pcNormalizeFaceUVs(verts);
+      const hasUnfold = partNum >= 0;
+      if(hasUnfold) anyUnfold = true;
+      const face = { objIdx: gi, partNum: hasUnfold ? partNum : 0, texIdx: Math.max(0, matIdx),
+                     _fileIdx: allFaces.length, hasUnfold,
+                     normal: { x: nx, y: ny, z: nz }, verts };
+      faces.push(face); allFaces.push(face);
+    }
+    const el = nextToken();                       // "edges N" (connectivity skipped)
+    if(el && toks(el)[0] === 'edges'){
+      const nE = parseInt(toks(el)[1], 10) || 0;
+      for(let ei = 0; ei < nE; ei++) nextToken();
+    }
+    if(faces.length) objFaces.set(gi, faces);
+    vBase += nV;
+  }
+
+  // ── materials (flat colour + optional raw-RGB texture) ────────────────────
+  const pdoMatColors = {};       // matIdx -> 0xRRGGBB
+  const pdoMatCanvas = {};       // matIdx -> decoded <canvas>
+  let ml = nextToken();          // skip defaultmaterial/material/name/colour preamble
+  while(ml !== null && toks(ml)[0] !== 'materials' && toks(ml)[0] !== 'parts') ml = nextToken();
+  const nMat = (ml && toks(ml)[0] === 'materials') ? (parseInt(toks(ml)[1], 10) || 0) : 0;
+  const to255 = x => Math.max(0, Math.min(255, Math.round((isFinite(x) ? x : 0) * 255)));
+  for(let mi = 0; mi < nMat; mi++){
+    nextToken();                                  // "material"
+    readLine();                                   // name (may be blank)
+    const col = toks(readLine());                 // colour floats + texture flags
+    pdoMatColors[mi] = (to255(parseFloat(col[0])) << 16)
+                     | (to255(parseFloat(col[1])) << 8)
+                     |  to255(parseFloat(col[2]));
+    // Textured iff the next meaningful line is a "W H" dimensions line. Pepakura
+    // writes a blank line between the colour line and the dimensions, so skip
+    // blanks (nextToken) rather than reading the raw next line.
+    const save = c;
+    const dt = toks(nextToken());
+    let W = 0, H = 0, textured = false;
+    if(dt.length === 2){
+      W = parseInt(dt[0], 10); H = parseInt(dt[1], 10);
+      if(W > 0 && H > 0 && W <= 16384 && H <= 16384) textured = true;
+    }
+    if(textured && c + W * H * 3 <= N){
+      const canvas = document.createElement('canvas');
+      canvas.width = W; canvas.height = H;
+      const ctx = canvas.getContext('2d');
+      const img = ctx.createImageData(W, H);
+      let o = c;
+      for(let px = 0; px < W * H; px++){
+        img.data[px*4]   = bytes[o++];
+        img.data[px*4+1] = bytes[o++];
+        img.data[px*4+2] = bytes[o++];
+        img.data[px*4+3] = 255;
+      }
+      ctx.putImageData(img, 0, 0);
+      pdoMatCanvas[mi] = canvas;
+      c += W * H * 3;                             // advance past the raw RGB blob
+    } else {
+      c = save;                                   // not a texture — rewind
+    }
+  }
+
+  // ── parts (island placement) ──────────────────────────────────────────────
+  const partPlace = new Map();   // partNum -> {x,y}
+  let pl = nextToken();
+  while(pl !== null && toks(pl)[0] !== 'parts') pl = nextToken();
+  if(pl && toks(pl)[0] === 'parts'){
+    const nParts = parseInt(toks(pl)[1], 10) || 0;
+    for(let i = 0; i < nParts; i++){
+      const pp = toks(nextToken());               // page x y w h
+      partPlace.set(i, { x: parseFloat(pp[1]) || 0, y: parseFloat(pp[2]) || 0 });
+    }
+  }
+
+  if(!objFaces.size){ alert('No geometry found in PDO file.'); hideLoading(); return; }
+
+  // ── shared helpers (identical to the v3 parser) ───────────────────────────
+  function vk3(v){ const x = Math.fround(v.x), y = Math.fround(v.y), z = Math.fround(v.z);
+    return `${Math.round(x*5000)},${Math.round(y*5000)},${Math.round(z*5000)}`; }
+  function ek3(va, vb){ const ka = vk3(va), kb = vk3(vb); return ka < kb ? `${ka}|${kb}` : `${kb}|${ka}`; }
+
+  const useUnfold = anyUnfold;
+
+  // ── derive cut-lines from the 2D pattern (same logic as v3) ───────────────
+  const pdoCutEdgeKeys = new Set();
+  if(useUnfold){
+    for(const [, faces] of objFaces){
+      const edge3d = new Map();
+      for(const face of faces){
+        if(!face.hasUnfold) continue;
+        const verts = face.verts, np = verts.length;
+        for(let i = 0; i < np; i++){
+          const a = verts[i], b = verts[(i+1)%np];
+          const k = a.vIdx < b.vIdx ? `${a.vIdx}|${b.vIdx}` : `${b.vIdx}|${a.vIdx}`;
+          if(!edge3d.has(k)) edge3d.set(k, []);
+          edge3d.get(k).push({ a, b, partNum: face.partNum });
+        }
+      }
+      edge3d.forEach((occs, k) => {
+        const [ia, ib] = k.split('|').map(Number);
+        const va = V[ia], vb = V[ib];
+        if(!va || !vb) return;
+        const worldKey = ek3(va, vb);
+        if(occs.length !== 2){ pdoCutEdgeKeys.add(worldKey); return; }
+        const [o1, o2] = occs;
+        if(o1.partNum !== o2.partNum){ pdoCutEdgeKeys.add(worldKey); }
+        else {
+          const _elen = Math.hypot(o1.a.px-o1.b.px, o1.a.py-o1.b.py) || 1;
+          const _d = (p,q) => Math.hypot(p.px-q.px, p.py-q.py);
+          const _gap = Math.min(Math.max(_d(o1.a,o2.b), _d(o1.b,o2.a)),
+                                Math.max(_d(o1.a,o2.a), _d(o1.b,o2.b)));
+          if(_gap > _elen*0.25) pdoCutEdgeKeys.add(worldKey);
+        }
+      });
+    }
+  }
+
+  // ── glue-tab edges from foldFlag (same as v3) ─────────────────────────────
+  const pdoTabEdges = new Map();
+  if(useUnfold){
+    allFaces.forEach(face => {
+      if(!face || !face.hasUnfold) return;
+      const { verts, partNum } = face, n = verts.length;
+      for(let i = 0; i < n; i++){
+        if(!verts[i].foldFlag) continue;
+        const va = V[verts[i].vIdx], vb = V[verts[(i+1)%n].vIdx];
+        if(!va || !vb) continue;
+        const ek = ek3(va, vb);
+        if(!pdoTabEdges.has(ek)) pdoTabEdges.set(ek, new Set());
+        pdoTabEdges.get(ek).add(partNum);
+      }
+    });
+  }
+
+  // ── decode each material to a textures[] slot (synchronous) ───────────────
+  const matToTexIdx = {};
+  function texSlotFor(matIdx){
+    if(matToTexIdx[matIdx] != null) return matToTexIdx[matIdx];
+    let slot = -1;
+    if(pdoMatCanvas[matIdx]){
+      const canvas = pdoMatCanvas[matIdx];
+      const tex = new THREE.CanvasTexture(canvas); tex.flipY = true; pcApplyTexWrap(tex, canvas);
+      textures.push({ name: name + (textures.length ? '_texture_' + textures.length : '_texture'),
+                      url: canvas.toDataURL(), threeTexture: tex, img: canvas });
+      slot = textures.length - 1;
+    } else if(pdoMatColors[matIdx] != null){
+      const hex = '#' + (pdoMatColors[matIdx] >>> 0).toString(16).padStart(6, '0');
+      const cv = document.createElement('canvas'); cv.width = 1; cv.height = 1;
+      const cx = cv.getContext('2d'); cx.fillStyle = hex; cx.fillRect(0, 0, 1, 1);
+      const ctex = new THREE.Texture(cv); ctex.needsUpdate = true; ctex.flipY = true;
+      textures.push({ name: `${name}_color_${matIdx + 1}`, url: hex,
+                      threeTexture: ctex, img: cv, isColor: true });
+      slot = textures.length - 1;
+    }
+    matToTexIdx[matIdx] = slot;
+    return slot;
+  }
+
+  // ── build Three.js meshes (one per object×material) + 2D polys ────────────
+  const pdoPolys   = [];
+  let   faceCounter = 0;
+  const sortedObjIds = [...objFaces.keys()].sort((a,b) => a-b);
+
+  sortedObjIds.forEach(objIdx => {
+    const objAllFaces = objFaces.get(objIdx);
+    const geomName    = geomNames[objIdx] || ('object' + (objIdx + 1));
+    const byMat = new Map();
+    for(const f of objAllFaces){ if(!byMat.has(f.texIdx)) byMat.set(f.texIdx, []); byMat.get(f.texIdx).push(f); }
+    const sortedMats = [...byMat.keys()].sort((a,b) => a-b);
+    const multiMat   = sortedMats.length > 1;
+
+    sortedMats.forEach(matIdx => {
+      const faces = byMat.get(matIdx);
+      const positions = [], normals = [], uvs = [];
+      const meshObjIdx = objects.length;
+      const texSlot = texSlotFor(matIdx);
+      const isImage = !!pdoMatCanvas[matIdx];
+      let localTriIdx = 0, srcFaceIdx = 0;
+
+      for(const face of faces){
+        const { normal, verts, partNum } = face;
+        if(verts.length < 3){ faceCounter++; continue; }
+        const np = verts.length;
+        for(let ti = 1; ti < np - 1; ti++){
+          const triVerts = [verts[0], verts[ti], verts[ti+1]];
+          if(useUnfold && face.hasUnfold){
+            const off = partPlace.get(partNum) || { x: 0, y: 0 };
+            const pts2d = triVerts.map(fv => ({ x: (off.x + fv.px) * S2D, y: (off.y + fv.py) * S2D }));
+            const edgeKeys3D = [0,1,2].map(ei => {
+              const a = triVerts[ei], b = triVerts[(ei+1)%3];
+              const va = V[a.vIdx], vb = V[b.vIdx];
+              return (va && vb) ? ek3(va, vb) : null;
+            });
+            pdoPolys.push({
+              pts: pts2d,
+              uvs: triVerts.map(fv => ({ u: fv.u, v: fv.v })),
+              objIdx: meshObjIdx, faceIdx: localTriIdx,
+              islandId: partNum, pdoPart: partNum,
+              pdoTexIdx: texSlot >= 0 ? texSlot : 0,
+              pdoColorTex: !isImage,
+              srcFace: srcFaceIdx, fileFace: face._fileIdx, uvNoFlip: true,
+              edgeKeys3D,
+              vkeys3D: triVerts.map(fv => { const v = V[fv.vIdx]; return v ? vk3(v) : null; })
+            });
+          }
+          triVerts.forEach(fv => {
+            const v3 = V[fv.vIdx]; if(!v3) return;
+            positions.push(v3.x, v3.y, v3.z);
+            normals.push(normal.x, normal.y, normal.z);
+            uvs.push(fv.u, 1 - fv.v);
+          });
+          localTriIdx++;
+        }
+        srcFaceIdx++; faceCounter++;
+      }
+
+      if(!positions.length) return;
+      const geom = new THREE.BufferGeometry();
+      geom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geom.setAttribute('normal',   new THREE.Float32BufferAttribute(normals,   3));
+      geom.setAttribute('uv',       new THREE.Float32BufferAttribute(uvs,       2));
+      geom.computeVertexNormals();
+      const mat = new THREE.MeshStandardMaterial({ color: 0x99aabb, side: THREE.DoubleSide, roughness: 0.65, metalness: 0.1 });
+      let objTexIdx = -1, objMatColor = mat.color.getHex();
+      if(texSlot >= 0 && textures[texSlot]){
+        objTexIdx = texSlot;
+        objMatColor = (pdoMatColors[matIdx] != null) ? pdoMatColors[matIdx] : objMatColor;
+        mat.map = textures[texSlot].threeTexture;
+        mat.color.setHex(0xffffff);
+        mat.needsUpdate = true;
+      }
+      let partName = sortedObjIds.length > 1 ? `${name}_${geomName}` : name;
+      if(multiMat) partName += `_mat${matIdx + 1}`;
+      const mesh = new THREE.Mesh(geom, mat);
+      mesh.name = partName;
+      scene.add(mesh);
+      objects.push({ mesh, name: partName, visible: true, texIdx: objTexIdx, matColor: objMatColor });
+    });
+  });
+
+  if(typeof buildTexList    === 'function') buildTexList();
+  if(typeof buildTexList2   === 'function') buildTexList2();
+  if(typeof buildFacetexBar === 'function') buildFacetexBar();
+
+  // ── inject the 2D pattern (only when the file carries unfold data) ────────
+  if(useUnfold && pdoPolys.length){
+    unfoldedPolys.length = 0;
+    unfoldedPolys.push(...pdoPolys);
+    computePdoFoldKeys();
+
+    islandOffsets = []; islandAngles = [];
+    const uniqueIds = [...new Set(unfoldedPolys.map(p => p.islandId))];
+    const maxId = uniqueIds.length ? Math.max(...uniqueIds) : 0;
+    islandCount = maxId + 1;
+    uniqueIds.forEach(iid => { islandOffsets[iid] = { x: 0, y: 0 }; islandAngles[iid] = 0; });
+
+    // Global coords are already baked into pts → fit-to-bounds (no page grid yet).
+    pdoPageMarginX = 0; pdoPageMarginY = 0; pdoPageCols = 0; pdoPageRows = 0; pdoPagePrintable = false;
+
+    const pc2 = document.getElementById('paper-canvas');
+    const W2 = pc2 ? (pc2.width  || 800) : 800;
+    const H2 = pc2 ? (pc2.height || 600) : 600;
+    const pad2 = 30;
+    let wmx = Infinity, wmy = Infinity, wMx = -Infinity, wMy = -Infinity;
+    unfoldedPolys.forEach(p => p.pts.forEach(pt => {
+      if(pt.x < wmx) wmx = pt.x; if(pt.x > wMx) wMx = pt.x;
+      if(pt.y < wmy) wmy = pt.y; if(pt.y > wMy) wMy = pt.y;
+    }));
+    pOrigin = { mnX: wmx, mnY: wmy, base: Math.min((W2-2*pad2)/(wMx-wmx||1), (H2-2*pad2)/(wMy-wmy||1)) };
+    pOff = { x: 0, y: 0 }; pZoomLevel = 1;
+
+    const divider = document.getElementById('divider');
+    const view2d  = document.getElementById('view2d');
+    const btnExp  = document.getElementById('btn-export');
+    if(divider) divider.classList.add('show');
+    if(view2d)  view2d.classList.add('show');
+    if(btnExp)  btnExp.style.display = '';
+    { const btnPat = document.getElementById('btn-pattern-settings');
+      if(btnPat){ btnPat.disabled = false; btnPat.style.opacity = ''; btnPat.style.cursor = ''; } }
+    requestAnimationFrame(() => { if(typeof drawPaper === 'function') drawPaper(); if(typeof poke3D === 'function') poke3D(); });
+  }
+
+  isPDOFile = true;
+  afterLoad();
+
+  if(useUnfold && pdoPolys.length){
+    unfolded = true;
+    buildFaceIslandMap();
+    if(pdoCutEdgeKeys.size){
+      const validKeys = new Set(edgeMeta.map(e => e.key));
+      pdoCutEdgeKeys.forEach(k => { if(validKeys.has(k)){ autoCutSet.add(k); cutSet.add(k); } });
+      rebuildEdgeLines();
+    }
+    if(pdoTabEdges.size){
+      const edgeToPolys2D = new Map();
+      unfoldedPolys.forEach(poly => {
+        (poly.edgeKeys3D || []).forEach((ek, ei) => {
+          if(!ek) return;
+          if(!edgeToPolys2D.has(ek)) edgeToPolys2D.set(ek, []);
+          edgeToPolys2D.get(ek).push({ poly, edgeIdx: ei });
+        });
+      });
+      pdoTabEdges.forEach((tabPartNums, ek) => {
+        if(!cutSet.has(ek)) return;
+        const sides = edgeToPolys2D.get(ek);
+        if(!sides || sides.length < 2) return;
+        const sidesWithOpp = sides.map(({ poly, edgeIdx }) => ({
+          partNum: poly.islandId, oppVkey3D: poly.vkeys3D ? poly.vkeys3D[(edgeIdx+2)%3] : null }));
+        sidesWithOpp.sort((a,b) => (a.oppVkey3D||'') < (b.oppVkey3D||'') ? -1 : 1);
+        let h = 0; for(let i = 0; i < ek.length; i++) h = (h*31 + ek.charCodeAt(i)) >>> 0;
+        const defaultPartNum = sidesWithOpp[h % 2]?.partNum;
+        if(!tabPartNums.has(defaultPartNum)) tabFlipSet.add(ek);
+      });
+    }
+  }
+
+  hideLoading();
+  console.log(`PDO v2 import: ${sortedObjIds.length} object(s), ${V.length} vertices, `
+    + `${faceCounter} faces, ${pdoPolys.length} pattern polys, `
+    + `${pdoCutEdgeKeys.size} cut-lines, unfold=${useUnfold}`);
+}
+
 function parsePDO(buffer, fname) {
+  // Detect the LEGACY ASCII "Pepakura Designer Work Info ver 2" text format.
+  // It is NOT the binary container the v3/v6 readers expect: the whole file is
+  // human-readable text (with raw-RGB texture blobs). Feeding it to the binary
+  // reader misreads byte 10 of the header text as a version uint32, dispatches
+  // to the wrong parser and overruns the buffer — the exact
+  // "offset is outside the bounds of the DataView" failure. Sniff the head: the
+  // binary format always starts with the bytes "version 3\n", whereas the text
+  // format starts with '#' ("# Pepakura Designer Work Info ver 2") or a bare
+  // "version 1"/"version 2" line.
+  {
+    const head = new Uint8Array(buffer, 0, Math.min(64, buffer.byteLength));
+    let sig = ''; for(let i = 0; i < head.length; i++) sig += String.fromCharCode(head[i]);
+    if(head[0] === 0x23 /* '#' */ || /^\s*version\s+[12]\b/.test(sig)){
+      try { parsePDO_v2_text(buffer, fname); }
+      catch(err){ console.error('PDO v2 parse failed:', err); alert('PDO import failed: ' + err.message); hideLoading(); }
+      return;
+    }
+  }
   // Retain the raw bytes + name so an admin can re-upload the original .pdo.
   try { _loadedPdoBytes = buffer.slice(0); _loadedPdoName = fname || 'model.pdo'; }
   catch(e){ _loadedPdoBytes = null; _loadedPdoName = null; }
@@ -18446,7 +18882,7 @@ function fullReset(){
   document.getElementById('file-input').value='';
   hoveredEdgeIdx=-1;
   document.getElementById('three-canvas').style.cursor='grab';
-  sph={theta:.7,phi:1.1,r:8,tx:0,ty:0,tz:0};
+  sph={theta:.7,phi:1.1,r:8,tx:0,ty:0,tz:0,quat:new THREE.Quaternion()};
   updateCamPos();
   pZoomLevel=1; pOff={x:0,y:0};
   buildObjList(); buildTexList(); buildCutList(); updateStats();
