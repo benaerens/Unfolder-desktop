@@ -103,60 +103,73 @@ inject = (
 #    Injected into <head> (before PC exists) — injecting before </body> is unsafe
 #    because an in-page print function's template string also contains a literal
 #    "</body>" that a naive replace would hit first.
-pap_bridge = (
-    '<script>\n'
-    '(function(){\n'
-    '  var pendingArgs = null, lastKey = "", lastAt = 0;\n'
-    '  /* The web app exposes its API as a bare lexical global `const PC`, which is\n'
-    '     NOT a property of window. Gating on window.PC (as earlier builds did) is\n'
-    '     always falsy, so the file was buffered and never loaded. Resolve the bare\n'
-    '     binding instead; typeof guards the temporal-dead-zone before PC exists. */\n'
-    '  function pcReady(){\n'
-    '    try{ return (typeof PC !== "undefined" && PC && typeof PC.handleFile === "function") ? PC : null; }\n'
-    '    catch(e){ return null; }\n'
-    '  }\n'
-    '  function doOpen(name, text){\n'
-    '    if(!text) return;\n'
-    '    var pc = pcReady(); if(!pc) return;\n'
-    '    var key = (name||"") + ":" + text.length;\n'
-    '    var now = Date.now();\n'
-    '    if(key === lastKey && (now - lastAt) < 4000) return;  /* dedupe double-delivery */\n'
-    '    lastKey = key; lastAt = now;\n'
-    '    try{\n'
-    '      var fn = (name && /\\.pap$/i.test(name)) ? name : "model.pap";\n'
-    '      var file = new File([text], fn, {type:"application/octet-stream"});\n'
-    '      pc.handleFile({ target: { files: [file] } });\n'
-    '    }catch(e){ console.error("[pap-open] failed", e); }\n'
-    '  }\n'
-    '  function openPapText(name, text){\n'
-    '    if(pcReady()){ doOpen(name, text); }\n'
-    '    else { pendingArgs = { name: name, text: text }; }  /* buffer until PC ready */\n'
-    '  }\n'
-    '  window.__pcOpenPapText = openPapText;\n'
-    '  /* Poll: flush a buffered file and any Rust-pushed global once PC exists. */\n'
-    '  (function tick(){\n'
-    '    if(pcReady()){\n'
-    '      if(pendingArgs){ var p = pendingArgs; pendingArgs = null; doOpen(p.name, p.text); }\n'
-    '      if(window.__pcPendingPapData){ var d = window.__pcPendingPapData; window.__pcPendingPapData = null; if(d){ doOpen(d.name, d.text); } }\n'
-    '    }\n'
-    '    setTimeout(tick, 200);\n'
-    '  })();\n'
-    '  /* Fallback pull path via the Tauri JS API, if present (desktop only). */\n'
-    '  function wire(){\n'
-    '    var T = window.__TAURI__; if(!T) return;\n'
-    '    try{\n'
-    '      if(T.event && T.event.listen){\n'
-    '        T.event.listen("open-pap", function(e){ if(e && e.payload){ openPapText(e.payload.name, e.payload.text); } });\n'
-    '      }\n'
-    '      if(T.core && T.core.invoke){\n'
-    '        T.core.invoke("pap_take_pending").then(function(p){ if(p && p.text){ openPapText(p.name, p.text); } }).catch(function(){});\n'
-    '      }\n'
-    '    }catch(e){}\n'
-    '  }\n'
-    '  if(document.readyState === "loading"){ window.addEventListener("DOMContentLoaded", wire); } else { wire(); }\n'
-    '})();\n'
-    '</script>\n'
-)
+pap_bridge = r'''<script>
+(function(){
+  var pending = null, lastKey = "", lastAt = 0;
+  /* The web app exposes its API as a bare lexical global `const PC`, which is NOT a
+     property of window. Gating on window.PC (as earlier builds did) is always falsy,
+     so the file was buffered and never loaded. Resolve the bare binding instead;
+     typeof guards the temporal-dead-zone before PC exists. */
+  function pcReady(){
+    try{ return (typeof PC !== "undefined" && PC && typeof PC.handleFile === "function") ? PC : null; }
+    catch(e){ return null; }
+  }
+  /* Decode standard base64 (what the Rust side sends) to raw bytes. */
+  function b64ToBytes(b64){
+    var bin = atob(b64), n = bin.length, u8 = new Uint8Array(n);
+    for(var i=0;i<n;i++) u8[i] = bin.charCodeAt(i);
+    return u8;
+  }
+  /* d = { name, b64 }  (b64 of the raw file bytes — binary-safe, needed for .pdo).
+     A legacy { name, text } shape is still accepted as a fallback. */
+  function doOpen(d){
+    if(!d) return;
+    var pc = pcReady(); if(!pc) return;
+    var name = d.name || "";
+    var payload = null, keylen = 0;
+    if(typeof d.b64 === "string"){ try{ payload = b64ToBytes(d.b64); }catch(e){ console.error("[pc-open] bad base64", e); return; } keylen = d.b64.length; }
+    else if(typeof d.text === "string"){ payload = d.text; keylen = d.text.length; }
+    if(payload === null) return;
+    var key = name + ":" + keylen;
+    var now = Date.now();
+    if(key === lastKey && (now - lastAt) < 4000) return;  /* dedupe double-delivery */
+    lastKey = key; lastAt = now;
+    try{
+      /* Keep the real extension so PC.handleFile routes .pdo vs .pap correctly. */
+      var fn = (name && /\.(pap|pdo)$/i.test(name)) ? name : "model.pap";
+      var file = new File([payload], fn, {type:"application/octet-stream"});
+      pc.handleFile({ target: { files: [file] } });
+    }catch(e){ console.error("[pc-open] failed", e); }
+  }
+  function openPapData(d){
+    if(pcReady()){ doOpen(d); }
+    else { pending = d; }  /* buffer until PC ready */
+  }
+  window.__pcOpenPapData = openPapData;
+  /* Poll: flush a buffered file and any Rust-pushed global once PC exists. */
+  (function tick(){
+    if(pcReady()){
+      if(pending){ var p = pending; pending = null; doOpen(p); }
+      if(window.__pcPendingPapData){ var g = window.__pcPendingPapData; window.__pcPendingPapData = null; if(g){ doOpen(g); } }
+    }
+    setTimeout(tick, 200);
+  })();
+  /* Fallback pull path via the Tauri JS API, if present (desktop only). */
+  function wire(){
+    var T = window.__TAURI__; if(!T) return;
+    try{
+      if(T.event && T.event.listen){
+        T.event.listen("open-pap", function(e){ if(e && e.payload){ openPapData(e.payload); } });
+      }
+      if(T.core && T.core.invoke){
+        T.core.invoke("pap_take_pending").then(function(p){ if(p){ openPapData(p); } }).catch(function(){});
+      }
+    }catch(e){}
+  }
+  if(document.readyState === "loading"){ window.addEventListener("DOMContentLoaded", wire); } else { wire(); }
+})();
+</script>
+'''
 doc = doc.replace('</head>', inject + pap_bridge + '</head>', 1)
 
 open(sys.argv[2], 'w', encoding='utf-8').write(doc)
