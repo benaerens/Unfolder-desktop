@@ -57,6 +57,11 @@ doc = re.sub(r'<\?=.*?\?>', '', doc, flags=re.S)
 doc = re.sub(r'<script[^>]*recaptcha[^>]*>\s*</script>', '', doc, flags=re.I)
 doc = re.sub(r'<script[^>]*adsbygoogle[^>]*>\s*</script>', '', doc, flags=re.I)
 doc = re.sub(r'<script[^>]*pagead[^>]*>.*?</script>', '', doc, flags=re.I|re.S)
+# The page now loads reCAPTCHA on demand (pcLoadRecaptcha, when an auth popup
+# opens) instead of with a <script> tag. Those popups are hidden in the desktop
+# app, but make the loader a no-op and drop its URL so nothing can go online.
+doc = doc.replace('function pcLoadRecaptcha(){', 'function pcLoadRecaptcha(){ return;', 1)
+doc = re.sub(r"https://www\.google\.com/recaptcha/api\.js[^'\"]*", '', doc)
 # recaptcha widgets + ad units (leave surrounding markup; just drop the hooks)
 doc = re.sub(r'<div class="g-recaptcha"[^>]*></div>', '', doc, flags=re.I)
 doc = re.sub(r'<ins class="adsbygoogle"[\s\S]*?></ins>', '', doc, flags=re.I)
