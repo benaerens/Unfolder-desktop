@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Papercrafter</title>
+<title>Unfolder</title>
 <style>
 
 :root{
@@ -200,8 +200,10 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);fon
 /* UPLOAD ZONE */
 #upload-zone{
   position:absolute;inset:0;display:flex;flex-direction:column;
-  align-items:center;justify-content:center;background:var(--bg);z-index:20;gap:14px;
+  align-items:center;justify-content:flex-start;background:var(--bg);z-index:20;
+  padding:16px 0 64px;
 }
+.uz-hero{flex:1 1 auto;min-height:0;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
 #upload-zone.gone{display:none}
 .uz-icon{font-size:52px;opacity:.25}
 .uz-title{font-size:26px;font-weight:700;letter-spacing:4px;color:var(--text);text-transform:uppercase}
@@ -1297,7 +1299,8 @@ function pcDesktopDirect(){
         <div id="v3d-facecheck-notice" style="display:none;position:absolute;top:6px;left:50%;transform:translateX(-50%);font-size:10px;color:#ff8500;pointer-events:none;font-family:'Share Tech Mono',monospace;letter-spacing:.5px;white-space:nowrap;background:rgba(13,15,18,.75);padding:3px 10px;border-radius:4px;border:1px solid rgba(255,133,0,.35)">⚠ Cut lines disabled — Face Check tool is active</div>
         <div id="v3d-facetex-notice" style="display:none;position:absolute;top:6px;left:50%;transform:translateX(-50%);font-size:10px;color:#ff8500;pointer-events:none;font-family:'Share Tech Mono',monospace;letter-spacing:.5px;white-space:nowrap;background:rgba(13,15,18,.75);padding:3px 10px;border-radius:4px;border:1px solid rgba(255,133,0,.35)">⚠ Cut lines disabled — Texture tool is active</div>
       <div id="upload-zone">
-        <div class="uz-title">Papercrafter</div>
+        <div class="uz-hero">
+        <div class="uz-title">Unfolder</div>
         <div class="uz-sub">Load a 3D model to begin</div>
         <div class="dz" id="dropzone">
           <input type="file" id="file-input" accept=".obj,.stl,.ply,.3ds,.fbx,.json,.pap,.pdo">
@@ -1308,19 +1311,20 @@ function pcDesktopDirect(){
           <span class="ftag">.OBJ</span><span class="ftag">.STL</span>
           <span class="ftag">.3DS</span><span class="ftag">.FBX</span><span class="ftag">.PDO</span><span class="ftag">.PAP</span>
         </div>
+        </div>
         <style>
-          #uz-desktop-note{margin-top:26px;display:flex;flex-direction:column;align-items:center;gap:10px}
-          .uz-dl-btn{display:inline-flex;align-items:center;gap:11px;cursor:pointer;
-            font-family:'Rajdhani',sans-serif;font-size:15px;font-weight:600;letter-spacing:.6px;
+          #uz-desktop-note{flex:0 0 auto;margin-top:16px;width:100%;max-width:660px;padding:0 12px;display:flex;flex-direction:column;align-items:center;gap:6px}
+          .uz-dl-btn{display:inline-flex;align-items:center;gap:9px;cursor:pointer;
+            font-family:'Rajdhani',sans-serif;font-size:13px;font-weight:600;letter-spacing:.6px;
             color:white;background:#ff8500;
-            border:none;border-radius:999px;padding:11px 24px;
+            border:none;border-radius:999px;padding:8px 18px;
             box-shadow:0 6px 20px rgba(0,0,0,.45),inset 0 0 0 1px rgba(255,255,255,.08);
             transition:transform .1s ease,box-shadow .2s ease,filter .2s ease}
           .uz-dl-btn:hover{transform:translateY(-2px);filter:brightness(1.07);
             background:linear-gradient(135deg,#ff8500,var(--accent2));
             box-shadow:0 10px 28px rgba(0,0,0,.55),0 0 22px rgba(255,133,0,.42)}
           .uz-dl-btn:active{transform:translateY(0)}
-          .uz-dl-btn .uz-dl-ic{width:19px;height:19px;flex:0 0 19px}
+          .uz-dl-btn .uz-dl-ic{width:16px;height:16px;flex:0 0 16px}
           .uz-dl-btn .uz-dl-os{font-weight:700}
           .uz-dl-sub{font-size:11px;color:var(--muted);letter-spacing:.6px}
           .uz-dl-sub a{color:#ff8500;font-weight:600;text-decoration:none;cursor:pointer}
@@ -1332,9 +1336,100 @@ function pcDesktopDirect(){
             <span>Get the free Desktop App<span class="uz-dl-os" id="uz-dl-os"></span></span>
           </button>
           <div class="uz-dl-sub">Download for <a href="https://github.com/benaerens/Unfolder-desktop/releases/latest/download/Papercraft.Unfolder-windows-x64-setup.exe" onclick="window.pcCountAppDl&amp;&amp;pcCountAppDl('windows')">Windows</a>, <a href="https://github.com/benaerens/Unfolder-desktop/releases/latest/download/Papercraft.Unfolder-macos-x64.dmg" onclick="window.pcCountAppDl&amp;&amp;pcCountAppDl('mac_intel')">macOS&nbsp;(Intel)</a>, <a href="https://github.com/benaerens/Unfolder-desktop/releases/latest/download/Papercraft.Unfolder-macos-aarch64.dmg" onclick="window.pcCountAppDl&amp;&amp;pcCountAppDl('mac_arm')">macOS&nbsp;(Apple&nbsp;Silicon)</a> &amp; <a href="https://github.com/benaerens/Unfolder-desktop/releases/latest/download/Papercraft.Unfolder-linux-x86_64.AppImage" onclick="window.pcCountAppDl&amp;&amp;pcCountAppDl('linux')">Linux</a> — runs fully offline.</div>
+          <!-- ── Use in AI assistants (web empty-state; inside #uz-desktop-note so the desktop build auto-hides it) ── -->
+          <div id="uz-assistants">
+            <div class="uz-asst-head">Prefer to just describe it?</div>
+            <div class="uz-asst-tagline">Make a model by chatting with AI &mdash; it designs the shape and sends it here to unfold &amp; print.</div>
+            <div class="uz-asst-row">
+              <button type="button" class="uz-asst-btn" onclick="pcShowAssistant('claude')" aria-label="How to use in Claude">
+                <svg class="uz-asst-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 4.8L18.7 9l-4.8 1.9L12 15l-1.9-4.1L5.3 9z"/><path d="M18.5 15l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/></svg>
+                <span>Use in <b>Claude</b></span>
+              </button>
+              <button type="button" class="uz-asst-btn" onclick="pcShowAssistant('grok')" aria-label="How to use in Grok">
+                <svg class="uz-asst-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z"/></svg>
+                <span>Use in <b>Grok</b></span>
+              </button>
+              <button type="button" class="uz-asst-btn" onclick="pcShowAssistant('mistral')" aria-label="How to use in Mistral Le Chat">
+                <svg class="uz-asst-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h9a2.5 2.5 0 1 0-2.5-2.5"/><path d="M3 12h13a3 3 0 1 1-3 3"/><path d="M3 16h6.5a2 2 0 1 1-2 2"/></svg>
+                <span>Use in <b>Mistral</b></span>
+              </button>
+            </div>
+          </div>
+          <style>
+            #uz-assistants{margin-top:10px;display:flex;flex-direction:column;align-items:center;gap:5px}
+            .uz-asst-head{font-family:'Rajdhani',sans-serif;font-weight:700;font-size:13px;letter-spacing:.8px;text-transform:uppercase;color:var(--accent2)}
+            .uz-asst-tagline{font-size:11px;color:var(--muted);max-width:480px;text-align:center;line-height:1.5}
+            .uz-asst-row{display:flex;gap:12px;margin-top:4px;flex-wrap:wrap;justify-content:center}
+            .uz-asst-btn{position:relative;display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-family:'Rajdhani',sans-serif;font-size:13px;font-weight:600;letter-spacing:.5px;color:#fff;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.16);border-radius:999px;padding:7px 15px;transition:transform .1s ease,border-color .2s ease,box-shadow .2s ease,background .2s ease}
+            .uz-asst-btn b{font-weight:800}
+            .uz-asst-btn .uz-asst-ic{width:16px;height:16px;flex:0 0 16px;color:#ff8500}
+            .uz-asst-btn:not(.is-soon):hover{transform:translateY(-2px);border-color:#ff8500;box-shadow:0 8px 22px rgba(0,0,0,.5),0 0 18px rgba(255,133,0,.3);background:rgba(255,133,0,.08)}
+            .uz-asst-btn.is-soon{opacity:.4;cursor:not-allowed;filter:grayscale(1)}
+            .uz-asst-btn.is-soon .uz-asst-ic{color:var(--muted)}
+            .uz-asst-btn.is-soon:hover::after{content:attr(data-soon);position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);white-space:nowrap;background:#0d0f12;color:#fff;font-size:11px;font-weight:600;letter-spacing:.5px;padding:5px 10px;border-radius:6px;border:1px solid rgba(255,255,255,.15);box-shadow:0 6px 18px rgba(0,0,0,.5)}
+            .pc-asst-ov{position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.6);backdrop-filter:blur(3px);padding:20px}
+            .pc-asst-card{position:relative;max-width:460px;width:100%;max-height:85vh;overflow:auto;background:#15181d;border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:26px;box-shadow:0 24px 70px rgba(0,0,0,.6);font-family:'Rajdhani',sans-serif;color:#e8eaed}
+            .pc-asst-card h3{margin:0 0 4px;font-size:21px;font-weight:800;color:#fff}
+            .pc-asst-card .pc-asst-lead{font-size:13px;color:var(--muted);margin:0 0 16px;line-height:1.5}
+            .pc-asst-card ol{margin:0;padding-left:20px;font-size:14px;line-height:1.7}
+            .pc-asst-card ol b{color:#fff}
+            .pc-asst-url{display:flex;align-items:center;gap:8px;margin:10px 0 2px;background:#0d0f12;border:1px solid rgba(255,255,255,.14);border-radius:8px;padding:8px 10px}
+            .pc-asst-url code{font-family:'Share Tech Mono',monospace;font-size:12px;color:#ff8500;word-break:break-all;flex:1}
+            .pc-asst-url button{flex:0 0 auto;cursor:pointer;background:#ff8500;color:#fff;border:none;border-radius:6px;padding:6px 12px;font-family:'Rajdhani',sans-serif;font-weight:700;font-size:12px;letter-spacing:.5px}
+            .pc-asst-note{font-size:12px;color:var(--muted);margin-top:14px;line-height:1.5}
+            .pc-asst-x{position:absolute;top:12px;right:14px;background:none;border:none;color:var(--muted);font-size:24px;line-height:1;cursor:pointer}
+            .pc-asst-x:hover{color:#fff}
+          </style>
+          <script>
+            (function(){
+              var PC_MCP_URL='https://www.papercraftplaza.com/pc-plugin/mcp.php';var PC_TRACK='https://www.papercraftplaza.com/pc-plugin/track.php';window.pcAsstPing=function(w){try{if(!(navigator.sendBeacon&&navigator.sendBeacon(PC_TRACK+'?e='+w)))fetch(PC_TRACK+'?e='+w,{mode:'no-cors',keepalive:true});}catch(e){}};
+              function esc(e){if(e.key==='Escape')window.pcCloseAssistant();}
+              window.pcCloseAssistant=function(){var ov=document.getElementById('pc-asst-ov');if(ov)ov.remove();document.removeEventListener('keydown',esc);};
+              window.pcShowAssistant=function(which){
+                var U='<div class="pc-asst-url"><code>'+PC_MCP_URL+'</code><button type="button" id="pc-asst-copy">Copy</button></div>';
+                var ASK='<li>Ask e.g. <b>&ldquo;Make me a papercraft fire engine.&rdquo;</b> Open the link it returns, then <b>Unfold</b> &amp; <b>Export</b>.</li>';
+                var A={
+                  claude:{name:'Claude',short:'Claude',free:'Works on a free Claude account.',steps:
+                    '<li>Open <b>Claude</b> (claude.ai or the desktop app).</li>'
+                    +'<li>Go to <b>Settings &rarr; Connectors</b> and choose <b>Add custom connector</b>.</li>'
+                    +'<li>Paste this address, then click <b>Add</b> (no sign-in needed):'+U+'</li>'
+                    +'<li>Turn <b>Papercraft Plaza</b> on in the chat tools menu.</li>'+ASK},
+                  grok:{name:'Grok',short:'Grok',free:'Works on a free Grok account.',steps:
+                    '<li>Open <b>Grok</b> at grok.com and go to <b>Connectors</b> (grok.com/connectors).</li>'
+                    +'<li>Click <b>New Connector</b>, then choose <b>Custom</b>.</li>'
+                    +'<li>Paste this as the <b>MCP server URL</b>, then add it (no authentication needed):'+U+'</li>'
+                    +'<li>Turn the <b>Papercraft Plaza</b> connector on in your chat.</li>'+ASK},
+                  mistral:{name:'Mistral Le Chat',short:'Le Chat',free:'Works on a free Le Chat account.',steps:
+                    '<li>Open <b>Le Chat</b> at chat.mistral.ai and open <b>Connectors</b>.</li>'
+                    +'<li>Click <b>+ Add Connector</b>, then switch to the <b>Custom MCP Connector</b> tab.</li>'
+                    +'<li>Name it (e.g. <b>PapercraftPlaza</b>, no spaces), paste this <b>Server URL</b>, then <b>Connect</b>:'+U+'</li>'
+                    +'<li>Turn the connector on, and allow it if Le Chat asks.</li>'+ASK}
+                };
+                var cfg=A[which];if(!cfg)return;
+                window.pcAsstPing(which);
+                window.pcCloseAssistant();
+                var ov=document.createElement('div');ov.className='pc-asst-ov';ov.id='pc-asst-ov';
+                ov.innerHTML='<div class="pc-asst-card" role="dialog" aria-modal="true" aria-label="Use in '+cfg.name+'">'
+                  +'<button class="pc-asst-x" aria-label="Close">&times;</button>'
+                  +'<h3>Use in '+cfg.name+'</h3>'
+                  +'<p class="pc-asst-lead">Describe what you want and '+cfg.short+' designs the 3D model, then sends it here to unfold &amp; print. '+cfg.free+'</p>'
+                  +'<ol>'+cfg.steps+'</ol>'
+                  +'<div class="pc-asst-note">Papercraft Plaza receives only the model it designs &mdash; never your chat.</div>'
+                  +'</div>';
+                document.body.appendChild(ov);
+                ov.addEventListener('click',function(e){if(e.target===ov)window.pcCloseAssistant();});
+                ov.querySelector('.pc-asst-x').addEventListener('click',window.pcCloseAssistant);
+                var cp=ov.querySelector('#pc-asst-copy');
+                cp.addEventListener('click',function(){try{navigator.clipboard.writeText(PC_MCP_URL);cp.textContent='Copied';setTimeout(function(){cp.textContent='Copy';},1500);}catch(e){}});
+                document.addEventListener('keydown',esc);
+              };
+            })();
+          </script>
 
           <div class="uz-dl-sub">Admin &middot; app downloads: <span style="color:var(--accent2)">Windows <b></b> &middot; macOS Intel <b></b> &middot; macOS Silicon <b></b> &middot; Linux <b></b> &middot; macOS (unsplit) <b></b></span></div>
           <div class="uz-dl-sub">Unfolder opened <span style="color:var(--accent2)"><b></b>&times;</span></div>
+          
+          <div class="uz-dl-sub">Total models generated using our plugin <span style="color:var(--accent2)"><b></b></span> &middot; connector opens <span style="color:var(--accent2)">Claude <b></b> &middot; Grok <b></b> &middot; Le&nbsp;Chat <b></b></span></div>
 
         </div>
         <script>
@@ -3352,7 +3447,7 @@ function init(){
       const isRar = buf.length>6 && buf[0]===0x52 && buf[1]===0x61 && buf[2]===0x72 && buf[3]===0x21; // "Rar!"
 
       let outName, outBytes;
-      if(lowSrc.endsWith('.pdo') || lowSrc.endsWith('.pap')){
+      if(/\.(pdo|pap|obj|stl|3ds|fbx|ply)$/i.test(lowSrc)){
         outName  = (src.split('/').pop()||'model').split('?')[0];
         outBytes = buf;
       } else if(isZip || isRar){
@@ -4460,14 +4555,57 @@ function pcNormalizeFaceUVs(verts){
   for(const fv of verts){ fv.u -= offU; fv.v -= offV; }
 }
 
+// ── PDO fold-or-cut classification (shared by all three PDO parsers) ─────────
+// A 3D edge whose two faces sit in the SAME Pepakura part is either a FOLD (the
+// faces are joined along it) or a CUT (a slit / dart inside the part). The file
+// says which: every object carries an edge table with a "connects faces" flag —
+// the flag Pepakura itself draws its cut lines from. Guessing from the 2D gap
+// cannot replace it: Pepakura cuts darts whose two sides sit a fraction of a
+// percent of the edge length apart, while faces it joined can drift by a percent
+// or more, so no distance threshold separates them (the old "apart by more than
+// 25% of the edge" test read every narrow dart as a fold, and its cut line never
+// showed). The gap is therefore only a fallback for edges the file gives no
+// answer for.
+//   conn : 1 = joined, 0 = not joined, undefined = no answer in the file
+//   gap  : distance between the edge's two 2D copies;  elen : its length
+function pcPdoSamePartEdgeIsCut(conn, gap, elen){
+  if(conn === 1) return false;       // Pepakura joined the faces → fold
+  if(conn === 0) return true;        // not joined → cut, however narrow the slit
+  return gap > elen*0.02;            // no flag: only faces that sit flush are a fold
+}
+// Adds one object's edge table to `out` (vertex-pair key "a|b", a<b → 0/1).
+// recs: [{a, b, conn}] with a/b in the same index space as the faces' vIdx.
+// Some files leave the flag 0 on every edge, folds included; an object whose
+// table never sets it carries no information and is skipped, so its edges use
+// the 2D-gap fallback instead of all turning into cuts.
+function pcPdoAddEdgeFlags(out, recs){
+  if(!recs.some(r => r.conn === 1)) return;
+  for(const r of recs){
+    const k = r.a < r.b ? `${r.a}|${r.b}` : `${r.b}|${r.a}`;
+    const prev = out.get(k);
+    out.set(k, prev === undefined ? r.conn : Math.min(prev, r.conn));
+  }
+}
+// The edge-table flag (1 / 0 / undefined) for each of a pattern triangle's three
+// edges, looked up by the triangle's own vertex indices. Stored on the poly as
+// pdoEdgeConn for computePdoFoldKeys — per edge of this face, NOT by 3D position:
+// in multi-object files a fold of one part can sit exactly where another part has
+// a seam, and a position-keyed lookup would hand the fold the seam's answer.
+function pcPdoTriEdgeConn(connMap, triVerts){
+  return [0,1,2].map(ei => {
+    const a = triVerts[ei].vIdx, b = triVerts[(ei+1)%3].vIdx;
+    return connMap.get(a < b ? `${a}|${b}` : `${b}|${a}`);
+  });
+}
+
 // ── PDO v2 PARSER (legacy ASCII "Pepakura Designer Work Info ver 2") ─────────
 // The oldest Pepakura format is plain TEXT, not the binary container v3+ use:
 //   version 2 / min_version 2 / model <bbox> / solids N
 //   per solid:  name, flag, "vertices Nv" + Nv "x y z" lines,
 //               "faces Nf" + per face a header  "matIdx partIdx nx ny nz d npts"
 //               then npts  "vIdx x2d y2d u v foldFlag 1 flap"  lines,
-//               "edges Ne" + Ne edge lines (connectivity — but we DERIVE cuts
-//               from the 2D coords like the v3 parser, so these are skipped).
+//               "edges Ne" + Ne edge lines "f1 f2 v1 v2 style connects" — the
+//               last column is the joined-faces flag used to tell folds from cuts.
 //   defaultmaterial / material … / "materials M" + M materials; a material whose
 //   colour line ends with a texture flag (…1 1) is followed by a "W H" line and
 //   W*H*3 RAW RGB bytes (uncompressed — the 0xFF-heavy blob is just white bg).
@@ -4526,6 +4664,7 @@ function parsePDO_v2_text(buffer, fname){
   const geomNames = [];
   let   vBase     = 0;
   let   anyUnfold = false;
+  const pdoEdgeConn = new Map(); // "vIdxA|vIdxB" → 1 joined / 0 not (the file's edge table)
 
   for(let gi = 0; gi < nSolids; gi++){
     nextToken();                                 // "solid"
@@ -4565,10 +4704,18 @@ function parsePDO_v2_text(buffer, fname){
                      normal: { x: nx, y: ny, z: nz }, verts };
       faces.push(face); allFaces.push(face);
     }
-    const el = nextToken();                       // "edges N" (connectivity skipped)
+    const el = nextToken();                       // "edges N"
     if(el && toks(el)[0] === 'edges'){
       const nE = parseInt(toks(el)[1], 10) || 0;
-      for(let ei = 0; ei < nE; ei++) nextToken();
+      const edgeRecs = [];
+      for(let ei = 0; ei < nE; ei++){
+        const q = toks(nextToken());              // f1 f2 v1 v2 style connects
+        if(q.length < 6) continue;
+        const ea = parseInt(q[2], 10), eb = parseInt(q[3], 10);
+        if(!(ea >= 0) || !(eb >= 0)) continue;
+        edgeRecs.push({ a: vBase + ea, b: vBase + eb, conn: parseInt(q[q.length-1], 10) === 1 ? 1 : 0 });
+      }
+      pcPdoAddEdgeFlags(pdoEdgeConn, edgeRecs);
     }
     if(faces.length) objFaces.set(gi, faces);
     vBase += nV;
@@ -4667,7 +4814,7 @@ function parsePDO_v2_text(buffer, fname){
           const _d = (p,q) => Math.hypot(p.px-q.px, p.py-q.py);
           const _gap = Math.min(Math.max(_d(o1.a,o2.b), _d(o1.b,o2.a)),
                                 Math.max(_d(o1.a,o2.a), _d(o1.b,o2.b)));
-          if(_gap > _elen*0.25) pdoCutEdgeKeys.add(worldKey);
+          if(pcPdoSamePartEdgeIsCut(pdoEdgeConn.get(k), _gap, _elen)) pdoCutEdgeKeys.add(worldKey);
         }
       });
     }
@@ -4758,6 +4905,7 @@ function parsePDO_v2_text(buffer, fname){
               pdoColorTex: !isImage,
               srcFace: srcFaceIdx, fileFace: face._fileIdx, uvNoFlip: true,
               edgeKeys3D,
+              pdoEdgeConn: pcPdoTriEdgeConn(pdoEdgeConn, triVerts),
               vkeys3D: triVerts.map(fv => { const v = V[fv.vIdx]; return v ? vk3(v) : null; })
             });
           }
@@ -4962,6 +5110,7 @@ function parsePDO_v3(buffer, fname){
   let   pdoTexBlocks = [];       // [{offset,compLen,w,h,expectedBytes,matIdx}] from the authoritative parse
   const pdoMatColors   = {};     // material index → 0xRRGGBB flat diffuse colour
   const pdoMatHasImage = new Set(); // material indices that carry an embedded image
+  const pdoEdgeConn    = new Map(); // "vIdxA|vIdxB" (global) → 1 joined / 0 not (the file's edge table)
   {
     let c = 0;
     const rU8   = () => { const v = view.getUint8(c);        c += 1; return v; };
@@ -5021,8 +5170,22 @@ function parsePDO_v3(buffer, fname){
         faces.push(face);
         allFaces.push(face);
       }
+      // Edge table: face1, face2, vertex1, vertex2 (u32, object-local), then a
+      // "connects faces" byte (1 = the two faces are joined → fold), a second
+      // flag byte and a trailing u32. 22 bytes per record.
       const nE = rU32();
-      c += nE * 22;                              // edge records (u32[4] + bool[2] + u32)
+      const edgeEnd = c + nE * 22;
+      if(edgeEnd <= bytes.length){
+        const edgeRecs = [];
+        for(let ei = 0; ei < nE; ei++){
+          const o = c + ei * 22;
+          edgeRecs.push({ a: vBase + view.getUint32(o + 8, true),
+                          b: vBase + view.getUint32(o + 12, true),
+                          conn: bytes[o + 16] ? 1 : 0 });
+        }
+        pcPdoAddEdgeFlags(pdoEdgeConn, edgeRecs);
+      }
+      c = edgeEnd;
       if(faces.length) objFaces.set(gi, faces);
       vBase += nV;
     }
@@ -5105,10 +5268,11 @@ function parsePDO_v3(buffer, fname){
       if(occs.length !== 2){ pdoCutEdgeKeys.add(worldKey); return; }
       const [o1, o2] = occs;
       // An edge is a CUT when (a) its two faces are in DIFFERENT Pepakura parts — a
-      // seam between pieces — or (b) they are in the SAME part but placed APART in
-      // 2D — a within-part slit that Pepakura cuts and tabs. Same-part faces that
-      // sit FLUSH are folds. (Distance is only used to tell flush-fold from slit
-      // WITHIN one part; cross-part is always a cut, so close pieces never merge.)
+      // seam between pieces — or (b) they are in the SAME part but not joined — a
+      // within-part slit or dart that Pepakura cuts and tabs. Whether same-part
+      // faces are joined comes from the file's edge table (pdoEdgeConn), with the
+      // 2D gap as fallback — see pcPdoSamePartEdgeIsCut. Cross-part is always a
+      // cut, so close pieces never merge.
       if(o1.partNum !== o2.partNum){
         pdoCutEdgeKeys.add(worldKey);
       } else {
@@ -5116,7 +5280,7 @@ function parsePDO_v3(buffer, fname){
         const _d=(p,q)=>Math.hypot(p.px-q.px, p.py-q.py);
         const _gap=Math.min(Math.max(_d(o1.a,o2.b),_d(o1.b,o2.a)),
                             Math.max(_d(o1.a,o2.a),_d(o1.b,o2.b)));
-        if(_gap > _elen*0.25) pdoCutEdgeKeys.add(worldKey);   // apart → slit → cut
+        if(pcPdoSamePartEdgeIsCut(pdoEdgeConn.get(k), _gap, _elen)) pdoCutEdgeKeys.add(worldKey);
       }
     });
   }
@@ -5221,6 +5385,7 @@ function parsePDO_v3(buffer, fname){
             fileFace:   face._fileIdx, // file-order face index (PDO export)
             uvNoFlip:   true,          // PDO UVs don't need V-flip in drawPaper
             edgeKeys3D,
+            pdoEdgeConn: pcPdoTriEdgeConn(pdoEdgeConn, triVerts), // file's joined flag per edge
             vkeys3D:    triVerts.map(fv => { const v=V[fv.vIdx]; return v ? vk3(v) : null; })
           });
 
@@ -5862,9 +6027,21 @@ function parsePDO_v6(buffer, fname){
       pcNormalizeFaceUVs(verts);
       faces.push({ matIdx, partNum, normal:{x:nx,y:ny,z:nz}, verts, _fileIdx: fileFaceCounter++ });
     }
+    // Edge table (22 bytes per record: face1, face2, vertex1, vertex2, a
+    // "connects faces" byte, a second flag byte, a trailing u32). The connects
+    // byte is what tells a fold from a cut inside a part.
     const nE = readU32();
-    skip(nE * 22);                    // edge records: u32[4] + bool[2] + u32
-    objList.push({ name: objName, V, faces });
+    const edgeConn = new Map();       // "vIdxA|vIdxB" (object-local) → 1 joined / 0 not
+    if(cur + nE * 22 <= bytes.length){
+      const edgeRecs = [];
+      for(let ei = 0; ei < nE; ei++){
+        const o = cur + ei * 22;
+        edgeRecs.push({ a: ru32(o + 8), b: ru32(o + 12), conn: ru8(o + 16) ? 1 : 0 });
+      }
+      pcPdoAddEdgeFlags(edgeConn, edgeRecs);
+    }
+    skip(nE * 22);
+    objList.push({ name: objName, V, faces, edgeConn });
   }
 
   // ── Parse textures (exact offsets — no full-file scanning) ────────────────
@@ -6000,7 +6177,7 @@ function parsePDO_v6(buffer, fname){
   // ── Derive cut-lines per object from the 2D pattern ───────────────────────
   const pdoCutEdgeKeys      = new Set();
   const pdoDiagonalEdgeKeys = new Set();
-  objList.forEach(({ V, faces }) => {
+  objList.forEach(({ V, faces, edgeConn }) => {
     const edge3d = new Map();
     faces.forEach(face => {
       const verts = face.verts, np = verts.length;
@@ -6026,10 +6203,11 @@ function parsePDO_v6(buffer, fname){
       if(occs.length !== 2){ pdoCutEdgeKeys.add(worldKey); return; }
       const [o1, o2] = occs;
       // An edge is a CUT when (a) its two faces are in DIFFERENT Pepakura parts — a
-      // seam between pieces — or (b) they are in the SAME part but placed APART in
-      // 2D — a within-part slit that Pepakura cuts and tabs. Same-part faces that
-      // sit FLUSH are folds. (Distance is only used to tell flush-fold from slit
-      // WITHIN one part; cross-part is always a cut, so close pieces never merge.)
+      // seam between pieces — or (b) they are in the SAME part but not joined — a
+      // within-part slit or dart that Pepakura cuts and tabs. Whether same-part
+      // faces are joined comes from the object's edge table (edgeConn), with the
+      // 2D gap as fallback — see pcPdoSamePartEdgeIsCut. Cross-part is always a
+      // cut, so close pieces never merge.
       if(o1.partNum !== o2.partNum){
         pdoCutEdgeKeys.add(worldKey);
       } else {
@@ -6037,7 +6215,7 @@ function parsePDO_v6(buffer, fname){
         const _d=(p,q)=>Math.hypot(p.px-q.px, p.py-q.py);
         const _gap=Math.min(Math.max(_d(o1.a,o2.b),_d(o1.b,o2.a)),
                             Math.max(_d(o1.a,o2.a),_d(o1.b,o2.b)));
-        if(_gap > _elen*0.25) pdoCutEdgeKeys.add(worldKey);   // apart → slit → cut
+        if(pcPdoSamePartEdgeIsCut(edgeConn.get(k), _gap, _elen)) pdoCutEdgeKeys.add(worldKey);
       }
     });
   });
@@ -6181,6 +6359,7 @@ function parsePDO_v6(buffer, fname){
             fileFace:  face._fileIdx,    // file-order face index (PDO export)
             uvNoFlip:  true,
             edgeKeys3D,
+            pdoEdgeConn: pcPdoTriEdgeConn(obj.edgeConn, triVerts), // file's joined flag per edge
             vkeys3D:   triVerts.map(fv => { const v=V[fv.vIdx]; return v ? vk3(v) : null; })
           });
           triVerts.forEach(fv => {
@@ -6623,7 +6802,7 @@ function buildDemo(fname){
 
 // ── 3DS / FBX PARSERS ─────────────────────────────────────────────────────────
 // Both three.js loaders return a populated Object3D scene graph; ingestLoadedScene
-// flattens every Mesh node into the papercrafter `objects` pipeline (same logic the
+// flattens every Mesh node into the Unfolder `objects` pipeline (same logic the
 // GLTF path used previously): world transform baked in, UVs ensured, non-indexed.
 function ingestLoadedScene(root, fname){
   if(!root){ buildDemo(fname); afterLoad(); hideLoading(); return; }
@@ -6637,7 +6816,7 @@ function ingestLoadedScene(root, fname){
     const geom = node.geometry.clone();
     geom.applyMatrix4(node.matrixWorld);
 
-    // Ensure UV attribute exists (needed by papercrafter UV pipeline)
+    // Ensure UV attribute exists (needed by Unfolder UV pipeline)
     if(!geom.attributes.uv){
       const pos = geom.attributes.position;
       const uvArr = new Float32Array(pos.count * 2);
@@ -7994,7 +8173,7 @@ function loadPrimitive(kind){
         default:             g=new THREE.BoxGeometry(2,2,2);
       }
       // Papercraft pipeline needs flat per-facet, non-indexed geometry
-      const geom = g.index ? g.toNonIndexed() : g;
+      const geom = pcDropZeroAreaTris(g.index ? g.toNonIndexed() : g);
       if(!geom.attributes.uv){
         const pos=geom.attributes.position; const uvArr=new Float32Array(pos.count*2);
         for(let i=0;i<pos.count;i+=3){
@@ -8027,6 +8206,32 @@ function loadPrimitive(kind){
       hideLoading();
     }
   }));
+}
+
+// Remove zero-area triangles from a non-indexed geometry. three.js builds a cone's
+// side as quads whose top edge collapses onto the apex, so every second side
+// triangle is a sliver with no area: each one unfolded into a stray one-face part,
+// and — sitting between the real side faces — kept those from joining into a fan.
+function pcDropZeroAreaTris(geom){
+  const pos=geom.attributes.position;
+  if(!pos || geom.index) return geom;
+  const keep=[];
+  for(let i=0;i+2<pos.count;i+=3){
+    const ax=pos.getX(i+1)-pos.getX(i), ay=pos.getY(i+1)-pos.getY(i), az=pos.getZ(i+1)-pos.getZ(i);
+    const bx=pos.getX(i+2)-pos.getX(i), by=pos.getY(i+2)-pos.getY(i), bz=pos.getZ(i+2)-pos.getZ(i);
+    const cx=pos.getX(i+2)-pos.getX(i+1), cy=pos.getY(i+2)-pos.getY(i+1), cz=pos.getZ(i+2)-pos.getZ(i+1);
+    const twiceArea=Math.hypot(ay*bz-az*by, az*bx-ax*bz, ax*by-ay*bx);
+    const longest2=Math.max(ax*ax+ay*ay+az*az, bx*bx+by*by+bz*bz, cx*cx+cy*cy+cz*cz);
+    if(twiceArea>longest2*1e-9) keep.push(i);
+  }
+  if(keep.length*3===pos.count) return geom;
+  const out=new THREE.BufferGeometry();
+  Object.keys(geom.attributes).forEach(name=>{
+    const src=geom.attributes[name], n=src.itemSize, arr=new Float32Array(keep.length*3*n);
+    keep.forEach((i,k)=>{ for(let j=0;j<3*n;j++) arr[k*3*n+j]=src.array[i*n+j]; });
+    out.setAttribute(name, new THREE.Float32BufferAttribute(arr,n));
+  });
+  return out;
 }
 
 function toggleSettings(){
@@ -8144,7 +8349,7 @@ function applyUiScale(val){
   // Never touches #v3d-wrap, #paper-wrap, canvas elements, or layout flex containers.
   const s = val;
   const css = `
-    /* === Papercrafter UI Scale (generated) === */
+    /* === Unfolder UI Scale (generated) === */
     .tbtn {
       font-size: ${Math.round(12*s)}px !important;
       padding: ${(4*s).toFixed(1)}px ${(10*s).toFixed(1)}px !important;
@@ -8899,17 +9104,25 @@ function revealTextures(){
 // poly.pts to realign pieces) can never turn a real fold into a phantom seam. The
 // island regrouper uses this instead of live positions, so joining/splitting stays
 // reliable regardless of how pieces have been moved around.
+// "Flush" is decided the same way the importer decides cuts (pcPdoSamePartEdgeIsCut):
+// by the file's own joined-faces flag for that edge (poly.pdoEdgeConn, set at
+// import), with the 2D gap as fallback. A narrow dart Pepakura cut is therefore
+// never a fold, however close its two sides sit — treating it as one would hide
+// its cut line and leave the two sides linked, so cutting elsewhere could not
+// split the piece.
 function computePdoFoldKeys(){
-  const byEdge = new Map(); // ek -> [{pi,a,b,part}]
+  const byEdge = new Map(); // ek -> [{pi,a,b,part,conn}]
   unfoldedPolys.forEach((poly, pi)=>{
     if(poly.pdoPart === undefined) return;
     poly.pdoFoldKeys = new Set();
+    const conns = poly.pdoEdgeConn;
+    delete poly.pdoEdgeConn;                       // import-time only; pdoFoldKeys is what persists
     const eks = poly.edgeKeys3D; if(!eks) return;
     for(let ei=0; ei<eks.length; ei++){
       const ek = eks[ei]; if(!ek) continue;
       const a = poly.pts[ei], b = poly.pts[(ei+1)%poly.pts.length];
       if(!byEdge.has(ek)) byEdge.set(ek, []);
-      byEdge.get(ek).push({pi, a, b, part: poly.pdoPart});
+      byEdge.get(ek).push({pi, a, b, part: poly.pdoPart, conn: conns ? conns[ei] : undefined});
     }
   });
   byEdge.forEach((list, ek)=>{
@@ -8917,11 +9130,15 @@ function computePdoFoldKeys(){
       const o1=list[i], o2=list[j];
       if(o1.part !== o2.part) continue;            // a fold is internal to one part
       const elen=Math.hypot(o1.a.x-o1.b.x, o1.a.y-o1.b.y)||1;
-      const tol=elen*0.25;
       const d=(p,q)=>Math.hypot(p.x-q.x, p.y-q.y);
       const gap=Math.min(Math.max(d(o1.a,o2.b),d(o1.b,o2.a)),
                          Math.max(d(o1.a,o2.a),d(o1.b,o2.b)));
-      if(gap<=tol){ unfoldedPolys[o1.pi].pdoFoldKeys.add(ek); unfoldedPolys[o2.pi].pdoFoldKeys.add(ek); }
+      // Two sides of one mesh edge carry the same flag. Differing flags mean these
+      // are two different edges that merely share a 3D position — let the gap decide.
+      const conn = (o1.conn === o2.conn) ? o1.conn : undefined;
+      if(!pcPdoSamePartEdgeIsCut(conn, gap, elen)){
+        unfoldedPolys[o1.pi].pdoFoldKeys.add(ek); unfoldedPolys[o2.pi].pdoFoldKeys.add(ek);
+      }
     }
   });
 }
@@ -9848,9 +10065,26 @@ function unfoldMesh(geom, objIdx, noAutocut){
     adj[b.fi].push({nb:a.fi,liSrc:b.li,liNb:a.li,isDiagonal:isDiag,edgeKey:k,dihedralDeg});
   });
 
+  // Faces joined by coplanar "diagonal" edges form one flat facet (a quad, a cap, …).
+  const facetOf = new Int32Array(faceCount);
+  {
+    for(let f=0;f<faceCount;f++) facetOf[f]=f;
+    const find = x => { while(facetOf[x]!==x){ facetOf[x]=facetOf[facetOf[x]]; x=facetOf[x]; } return x; };
+    edgeMap.forEach((arr,k)=>{ if(arr.length===2 && diagonalEdges.has(k)) facetOf[find(arr[0].fi)] = find(arr[1].fi); });
+    for(let f=0;f<faceCount;f++) facetOf[f]=find(f);
+  }
+  // Faces around each vertex (by position key), for the strip-wrap test below.
+  const vertFaces = new Map(); // vkey -> [{f, li}]
+  faces.forEach((face,f)=>{ face.vkeys.forEach((k,li)=>{ let l=vertFaces.get(k); if(!l) vertFaces.set(k, l=[]); l.push({f,li}); }); });
+  // Cuts that were there before this unfold (the user's own, or kept from an earlier unfold).
+  const cutsBefore = new Set(cutSet);
+
   // ── SAT triangle overlap test (2D) ──────────────────────────────────────────
+  // overlapEps is set from the model's size below: float32 noise on faces that
+  // sit exactly edge-to-edge must not read as an overlap.
+  let overlapEps = 1e-5;
   function trisOverlap(p, q){
-    const EPS = 1e-5;
+    const EPS = overlapEps;
     function project(pts, nx, ny){
       let mn=Infinity, mx=-Infinity;
       for(const v of pts){ const d=v.x*nx+v.y*ny; if(d<mn)mn=d; if(d>mx)mx=d; }
@@ -9890,6 +10124,7 @@ function unfoldMesh(geom, objIdx, noAutocut){
     }
     return {
       insert(tri,fi){ const [a,b,c,d]=aabb(tri); cellsForAABB(a,b,c,d).forEach(k=>{ if(!cells.has(k))cells.set(k,[]); cells.get(k).push({tri,fi}); }); },
+      remove(tri,fi){ const [a,b,c,d]=aabb(tri); cellsForAABB(a,b,c,d).forEach(k=>{ const l=cells.get(k); if(!l) return; const i=l.findIndex(e=>e.fi===fi); if(i>=0) l.splice(i,1); }); },
       candidates(tri){ const [a,b,c,d]=aabb(tri); const seen=new Set(),out=[]; cellsForAABB(a,b,c,d).forEach(k=>{ (cells.get(k)||[]).forEach(e=>{ if(!seen.has(e.fi)){seen.add(e.fi);out.push(e);} }); }); return out; }
     };
   }
@@ -9919,7 +10154,77 @@ function unfoldMesh(geom, objIdx, noAutocut){
     const fv=faces[0].v;
     cellSize = Math.max(0.01,(fv[0].distanceTo(fv[1])+fv[1].distanceTo(fv[2])+fv[2].distanceTo(fv[0]))/3)*2;
   }
-  const grid = makeGrid(cellSize);
+  overlapEps = Math.max(1e-5, cellSize*5e-4); // a thousandth of a typical edge
+
+  // The spanning tree as it is built: who each face was unfolded from, and across
+  // which edge. Needed to undo a join that turns out to be the wrong place to hinge.
+  const parentFace = new Int32Array(faceCount).fill(-1);
+  const parentEdge = new Array(faceCount).fill(null); // {edgeKey, dihedralDeg, isDiagonal}
+  const depthOf    = new Int32Array(faceCount);
+  const kids       = new Array(faceCount).fill(null);
+  // Two strips that run alongside each other closer than this (as a fraction of the
+  // edge between them) are wrapped round each other, not joined by a dart.
+  const WRAP_GAP = 0.4;
+  // …and they are only pulled apart where the crease between them is this much
+  // sharper than the folds along them.
+  const WRAP_SHARPER = 1.5;
+  // Never undo more than this many faces to move a cut.
+  const REHINGE_MAX = 24;
+  // nb and g share a 3D edge but their copies of corner `vkey` sit a sliver apart
+  // (pN on nb's side, pG on g's). Non-null when that gap was opened by a dart one edge
+  // back along the same seam, between two *other* flat facets — i.e. both sides
+  // have moved on a step, which is two strips running alongside each other. A single
+  // flat facet (a cap, a polygon) next to a strip does not count: that is the
+  // ordinary way a face hangs on one edge.
+  // nb would lie edge-to-edge with g across fold e2, which ends at corner `vkey`
+  // (2D point pV; pW is the fold's other end). Non-null when the crease carries on
+  // past that corner as another fold — about as sharp, between two *other* facets,
+  // also lying edge-to-edge — and turns there by more than a few degrees. That is
+  // two bands joined along a curved crease (the top of a torus): they do lie flat
+  // together, but as one piece they are two loops stuck to each other. Returns the
+  // far corner of that earlier fold. A straight crease, or one flat facet folded
+  // against its neighbours (any polyhedron), never matches.
+  function creaseBends(vkey, pV, pW, nb, g, e2){
+    const fN=facetOf[nb], fG=facetOf[g];
+    for(const {f,li} of (vertFaces.get(vkey)||[])){
+      if(f===nb || f===g) continue;
+      const t=placed2D[f]; if(!t) continue;
+      for(const eli of [li,(li+2)%3]){
+        const e=adj[f].find(x=>x.liSrc===eli);
+        if(!e || e.isDiagonal || e.edgeKey===e2.edgeKey || e.nb===nb || e.nb===g) continue;
+        if(e.dihedralDeg<e2.dihedralDeg*0.7) continue;
+        const fX=facetOf[f], fY=facetOf[e.nb];
+        if(fX===fN || fX===fG || fY===fN || fY===fG) continue;
+        if(!pcEdgeFlush2D(t, faces[f].vkeys, eli, placed2D[e.nb], faces[e.nb].vkeys, e.liNb)) continue;
+        const iu = eli===li ? (li+1)%3 : (li+2)%3, pU=t[iu];
+        const ax=pV.x-pU.x, ay=pV.y-pU.y, bx=pW.x-pV.x, by=pW.y-pV.y;
+        const c=(ax*bx+ay*by)/((Math.hypot(ax,ay)||1)*(Math.hypot(bx,by)||1));
+        if(c>0.64 && c<0.9986) return faces[f].vkeys[iu]; // carries on, but bent by 3°–50°
+      }
+    }
+    return null;
+  }
+
+  function seamContinues(vkey, pN, pG, nb, g, skipKey, tol){
+    const around = vertFaces.get(vkey);
+    if(!around) return false;
+    const sideN = [], sideG = new Set();
+    for(const {f,li} of around){
+      if(f===nb) continue;
+      const t=placed2D[f]; if(!t) continue;
+      const p=t[li];
+      if(Math.hypot(p.x-pN.x,p.y-pN.y)<=tol) sideN.push(f);
+      else if(Math.hypot(p.x-pG.x,p.y-pG.y)<=tol) sideG.add(f);
+    }
+    for(const x of sideN) for(const e of adj[x]){
+      if(e.edgeKey===skipKey || !sideG.has(e.nb)) continue;
+      const k=faces[x].vkeys, a=e.liSrc, b=(a+1)%3;
+      if(k[a]!==vkey && k[b]!==vkey) continue; // that edge does not end at this corner
+      // Returns the corner the dart opens from (the far end of that edge).
+      if(facetOf[x]!==facetOf[nb] && facetOf[e.nb]!==facetOf[g]) return k[a]===vkey ? k[b] : k[a];
+    }
+    return null;
+  }
 
   for(let seed=0;seed<faceCount;seed++){
     if(visited[seed]) continue;
@@ -9941,6 +10246,11 @@ function unfoldMesh(geom, objIdx, noAutocut){
     const p1={x:ox+abLen,   y:0};
     const p2=reflectThirdPoint(p0,p1,acLen,bcLen);
 
+    // One overlap grid per island: a part must only be tested against itself.
+    // (It used to share one grid with the parts already laid out to its left, so a
+    // part that curled back that way was chopped up to "avoid" them. Parts are kept
+    // clear of each other by shifting the finished island instead — see below.)
+    const grid = makeGrid(cellSize);
     placed2D[seed]=[p0,p1,p2];
     grid.insert([p0,p1,p2], seed);
     const seedUV=faces[seed].uv;
@@ -9970,11 +10280,121 @@ function unfoldMesh(geom, objIdx, noAutocut){
       return top;
     }
     adj[seed].forEach(edge=>pqPush({fi:seed,...edge}));
+    parentFace[seed]=-1; parentEdge[seed]=null; depthOf[seed]=0; kids[seed]=null;
+
+    // ── Move a cut to where it belongs ───────────────────────────────────────
+    // Face `fromFace` is about to get a neighbour that cannot sit next to placed
+    // face `rival` (they share a corner the paper cannot flatten around, or they
+    // would wrap round each other). The tree path fromFace → … → rival closes a
+    // ring; the right edge to cut on that ring is its sharpest fold — where one
+    // band of faces was hinged onto the next — not the gentle edge being tried
+    // now, which would leave a single stray face stuck on the wrong band.
+    // Cuts that fold, takes the faces that hung from it off the sheet again (they
+    // get re-joined elsewhere or become their own part), and returns true.
+    // Returns false (nothing changed) when the edge being tried is itself the
+    // sharpest on the ring: the caller then deals with it as before.
+    //
+    // A fold "stands out" when it is WRAP_SHARPER times sharper than every other
+    // fold on the ring: a real crease between two bands. Then the bands cannot be
+    // neighbours anywhere along that crease, so the rest of it is cut as well.
+    // isWrap (no collision, only a sliver): acted on only for a fold that stands
+    // out — on an evenly rounded surface the edge being tried is as good as any.
+    //
+    // corners: the conflict must be local — every face on the ring has to touch one
+    // of these corners. A ring that runs the long way round (a band meeting its own
+    // other end) is not about one corner; there the edge being tried is the cut.
+    function rehinge(fromFace, rival, triedDihedral, isWrap, corners){
+      const hasCorner = f => { const k=faces[f].vkeys; return corners.includes(k[0])||corners.includes(k[1])||corners.includes(k[2]); };
+      // …a face, or the flat facet it is half of (the other triangle of its quad)
+      const atCorner = f => hasCorner(f) || adj[f].some(e=>e.isDiagonal && hasCorner(e.nb));
+      let a=fromFace, b=rival, best=-1, bestDih=-1, second=triedDihedral, steps=0;
+      while(a!==b){
+        if(++steps>64) return false;
+        const up = depthOf[a]>=depthOf[b] ? a : b;
+        const pe = parentEdge[up];
+        if(!pe || !atCorner(up)) return false;
+        if(!pe.isDiagonal){
+          if(pe.dihedralDeg>bestDih){ if(bestDih>second) second=bestDih; bestDih=pe.dihedralDeg; best=up; }
+          else if(pe.dihedralDeg>second) second=pe.dihedralDeg;
+        }
+        if(up===a) a=parentFace[a]; else b=parentFace[b];
+      }
+      if(best<0 || !atCorner(a) || bestDih<=triedDihedral+1) return false;
+      const standsOut = bestDih>=second*WRAP_SHARPER;
+      if(isWrap && !standsOut) return false;
+      return takeOff(best, standsOut);
+    }
+    // Cut the fold face `top` hangs from and take it, and everything unfolded
+    // through it, off the sheet again. False (nothing changed) if that is too much.
+    function takeOff(top, followSeam){
+      const T=[top];
+      for(let i=0;i<T.length;i++){
+        const k=kids[T[i]];
+        if(k) for(const c of k) T.push(c);
+        if(T.length>REHINGE_MAX) return false;
+      }
+      const hinge=parentEdge[top];
+      cutSet.add(hinge.edgeKey);
+      const par=parentFace[top];
+      if(kids[par]) kids[par]=kids[par].filter(c=>c!==top);
+      for(const t of T){
+        grid.remove(placed2D[t], t);
+        traversedEdges.delete(parentEdge[t].edgeKey);
+        const sib=diagonalSiblingMap.get(t);
+        if(sib!==undefined){ diagonalSiblingMap.delete(t); if(diagonalSiblingMap.get(sib)===t) diagonalSiblingMap.delete(sib); }
+        placed2D[t]=null; placedUV2D[t]=null; placedEdgeKeys[t]=null; visited[t]=0;
+        parentFace[t]=-1; parentEdge[t]=null; kids[t]=null;
+      }
+      // The rest of the island may still reach those faces across another edge.
+      for(const t of T) for(const e of adj[t]){
+        if(!placed2D[e.nb] || cutSet.has(e.edgeKey)) continue;
+        const back=adj[e.nb].find(x=>x.nb===t && x.edgeKey===e.edgeKey);
+        if(back) pqPush({fi:e.nb,...back});
+      }
+      if(followSeam){
+        const he=adj[par].find(x=>x.nb===top && x.edgeKey===hinge.edgeKey);
+        if(he) cutAlongSeam(par, he.liSrc, hinge.dihedralDeg);
+      }
+      return true;
+    }
+    // Walk on from a cut hinge in both directions along the line it lies on — the
+    // straightest next edge that is about as sharp — and cut every edge on it where
+    // this island still borders faces that are not laid out yet. Stops where the
+    // line ends, bends away, or runs into faces that are already joined across it.
+    function cutAlongSeam(f0, li0, hingeDih){
+      const startKey=faces[f0].keys[li0];
+      for(let dir=0;dir<2;dir++){
+        const ip = dir ? (li0+1)%3 : li0, iq = dir ? li0 : (li0+1)%3;
+        let pV=faces[f0].v[ip], qV=faces[f0].v[iq], qK=faces[f0].vkeys[iq], curKey=startKey;
+        for(let step=0;step<4096;step++){
+          const ax=qV.x-pV.x, ay=qV.y-pV.y, az=qV.z-pV.z, al=Math.hypot(ax,ay,az)||1;
+          let next=null, nextCos=0.64; // within about 50° of straight on
+          for(const {f,li} of (vertFaces.get(qK)||[])){
+            for(const eli of [li,(li+2)%3]){
+              if(faces[f].keys[eli]===curKey) continue;
+              const e=adj[f].find(x=>x.liSrc===eli);
+              if(!e || e.isDiagonal || e.dihedralDeg<hingeDih*0.7) continue;
+              const iw = eli===li ? (li+1)%3 : (li+2)%3, wV=faces[f].v[iw];
+              const bx=wV.x-qV.x, by=wV.y-qV.y, bz=wV.z-qV.z, bl=Math.hypot(bx,by,bz)||1;
+              const c=(ax*bx+ay*by+az*bz)/(al*bl);
+              if(c>nextCos){ nextCos=c; next={f,e,wV,wK:faces[f].vkeys[iw]}; }
+            }
+          }
+          if(!next || next.e.edgeKey===startKey) break;
+          const inA=!!placed2D[next.f], inB=!!placed2D[next.e.nb];
+          if(inA && inB){ if(traversedEdges.has(next.e.edgeKey)) break; }
+          else if(!inA && !inB) break;
+          else if(!visited[inA ? next.e.nb : next.f]) cutSet.add(next.e.edgeKey);
+          pV=qV; qV=next.wV; qK=next.wK; curKey=next.e.edgeKey;
+        }
+      }
+    }
 
     while(pq.length){
-      const {fi,nb,liSrc,liNb,isDiagonal,edgeKey,dihedralDeg}=pqPop();
+      const pqItem=pqPop();
+      const {fi,nb,liSrc,liNb,isDiagonal,edgeKey,dihedralDeg}=pqItem;
       const tri2=placed2D[fi];
-      if(!tri2) continue; // face not yet placed (shouldn't happen, but guard)
+      if(!tri2) continue; // face not placed (it was taken off again by rehinge)
 
       // Wrap in an IIFE so adj[fi].forEach structure is preserved below
       ;(({nb,liSrc,liNb,isDiagonal,edgeKey})=>{
@@ -10020,13 +10440,77 @@ function unfoldMesh(geom, objIdx, noAutocut){
         cand[matchedNA]=pA; cand[matchedNB]=pB; cand[matchedNC]=p3;
         const candTri=[cand[0],cand[1],cand[2]];
 
+        // Faces of this island that already share a 3D edge with nb, besides the parent.
+        const nbVk = faces[nb].vkeys;
+        const flushNbrs = [];   // both copies of the shared edge coincide → a plain fold, not an overlap
+        let wrapRival = -1;     // a face nb would run alongside with only a sliver between them
+        let wrapCorners = null; // the two corners that sliver runs past
+        if(!noAutocut){
+          for(const e2 of adj[nb]){
+            const g=e2.nb; if(g===fi) continue;
+            const g2=placed2D[g]; if(!g2) continue;
+            const gVk=faces[g].vkeys;
+            if(pcEdgeFlush2D(candTri, nbVk, e2.liSrc, g2, gVk, e2.liNb)){
+              flushNbrs.push(g);
+              // Edge-to-edge is fine for one fold. But if the fold before it along the
+              // same crease is also a fold between two other facets, and the crease
+              // bends there, the two bands are joined along a curved crease.
+              if(wrapRival<0 && !e2.isDiagonal && !cutsBefore.has(e2.edgeKey)){
+                const a0=e2.liSrc, a1=(a0+1)%3;
+                for(const [iv,iw] of [[a0,a1],[a1,a0]]){
+                  const far=creaseBends(nbVk[iv], candTri[iv], candTri[iw], nb, g, e2);
+                  if(far!==null){ wrapRival=g; wrapCorners=[nbVk[iv], far]; break; }
+                }
+              }
+              continue;
+            }
+            if(wrapRival>=0 || e2.isDiagonal || cutsBefore.has(e2.edgeKey)) continue;
+            const i0=e2.liSrc, i1=(i0+1)%3;
+            let j0=e2.liNb, j1=(j0+1)%3;
+            if(nbVk[i0]!==gVk[j0]){ const t=j0; j0=j1; j1=t; }
+            if(nbVk[i0]!==gVk[j0] || nbVk[i1]!==gVk[j1] || nbVk[i0]===nbVk[i1]) continue;
+            const L =Math.hypot(candTri[i0].x-candTri[i1].x, candTri[i0].y-candTri[i1].y);
+            const d0=Math.hypot(candTri[i0].x-g2[j0].x, candTri[i0].y-g2[j0].y);
+            const d1=Math.hypot(candTri[i1].x-g2[j1].x, candTri[i1].y-g2[j1].y);
+            // A dart opening from a shared corner is fine, and so are faces well apart.
+            if(Math.min(d0,d1)<=L*1e-3 || Math.min(d0,d1)>=L*WRAP_GAP) continue;
+            const iv = d0<=d1 ? i0 : i1, jv = d0<=d1 ? j0 : j1;
+            const dartCorner = seamContinues(nbVk[iv], candTri[iv], g2[jv], nb, g, e2.edgeKey, L*1e-3);
+            if(dartCorner!==null){ wrapRival=g; wrapCorners=[nbVk[iv], dartCorner]; }
+          }
+        }
+
         const nbDiagSibling = diagonalSiblingMap.get(nb); // sibling of the face we're about to place (if any)
-        const wouldOverlap = grid.candidates(candTri).some(({tri:other,fi:ofi})=>{
-          if(ofi===fi) return false; // parent — shares edge, not an overlap
-          if(ofi===nbDiagSibling) return false; // diagonal sibling of nb — co-planar, same 2D footprint
-          if(diagonalSiblingMap.get(ofi)===nb) return false; // nb is sibling of this face
-          return trisOverlap(candTri, other);
-        });
+        // overlapNear: a face that shares a corner with nb — the surface cannot be
+        // flattened around that corner. overlapFar: two distant parts of the net collide.
+        let overlapNear=-1, overlapFar=false;
+        const nearCorners=[]; let nearShared=0;
+        for(const {tri:other,fi:ofi} of grid.candidates(candTri)){
+          if(ofi===fi) continue; // parent — shares edge, not an overlap
+          if(ofi===nbDiagSibling) continue; // diagonal sibling of nb — co-planar, same 2D footprint
+          if(diagonalSiblingMap.get(ofi)===nb) continue; // nb is sibling of this face
+          if(flushNbrs.includes(ofi)) continue; // lies edge-to-edge with nb
+          if(!trisOverlap(candTri, other)) continue;
+          if(noAutocut){ overlapFar=true; break; }
+          const shared=nbVk.filter(k=>faces[ofi].vkeys.includes(k));
+          if(!shared.length){ overlapFar=true; continue; }
+          for(const k of shared) if(!nearCorners.includes(k)) nearCorners.push(k);
+          if(shared.length>nearShared){ nearShared=shared.length; overlapNear=ofi; }
+        }
+        const wouldOverlap = overlapNear>=0 || overlapFar;
+
+        if(!noAutocut){
+          const isWrap = overlapNear<0;
+          const rival = isWrap ? (overlapFar ? -1 : wrapRival) : overlapNear;
+          // The corners the conflict is about: the ones nb shares with the faces it
+          // collides with, or the two a sliver runs past.
+          const corners = isWrap ? wrapCorners : nearCorners;
+          if(rival>=0 && rehinge(fi, rival, dihedralDeg, isWrap, corners)){
+
+            if(placed2D[fi]) pqPush(pqItem); // the other side came off the sheet: try this join again
+            return;
+          }
+        }
 
         if(wouldOverlap){
           if(isDiagonal){
@@ -10035,6 +10519,10 @@ function unfoldMesh(geom, objIdx, noAutocut){
             // (The sibling is already excluded in the wouldOverlap check above, so
             // wouldOverlap=true here means a genuine collision with an unrelated face.)
             if(!noAutocut){
+              // Keep the flat facet whole: rather than cutting it along its diagonal,
+              // take its first half off again and cut the fold that half hung from.
+              const pe=parentEdge[fi];
+              if(pe && !pe.isDiagonal && !(kids[fi] && kids[fi].length) && takeOff(fi, false)) return;
               cutSet.add(edgeKey);
               return;
             }
@@ -10079,6 +10567,9 @@ function unfoldMesh(geom, objIdx, noAutocut){
         placedEdgeKeys[nb]=[faces[nb].keys[0],faces[nb].keys[1],faces[nb].keys[2]];
         traversedEdges.add(edgeKey); // record this edge as a BFS tree edge
         visited[nb]=1;
+        parentFace[nb]=fi; parentEdge[nb]={edgeKey,dihedralDeg,isDiagonal};
+        depthOf[nb]=depthOf[fi]+1; kids[nb]=null;
+        (kids[fi]||(kids[fi]=[])).push(nb);
         // Push all adjacent edges of the newly placed face into the priority queue
         adj[nb].forEach(edge=>{ if(!visited[edge.nb]) pqPush({fi:nb,...edge}); });
       })({nb,liSrc,liNb,isDiagonal,edgeKey}); // end IIFE
@@ -10091,21 +10582,32 @@ function unfoldMesh(geom, objIdx, noAutocut){
       if(placedEdgeKeys[fi] !== null) islandFaces.push(fi);
     }
     islandFaces.forEach(fi=>{
-      adj[fi].forEach(({nb,liSrc,edgeKey,isDiagonal})=>{
+      adj[fi].forEach(({nb,liSrc,liNb,edgeKey,isDiagonal})=>{
         if(placedEdgeKeys[nb] === null) return;
         if(isDiagonal) return; // coplanar quad-diagonal — never auto-cut
-        if(!traversedEdges.has(edgeKey)) cutSet.add(edgeKey);
+        if(traversedEdges.has(edgeKey)) return;
+        // The two faces were reached by different routes but ended up edge-to-edge
+        // on the sheet anyway (two bands that flatten together): that is a fold.
+        if(pcEdgeFlush2D(placed2D[fi], faces[fi].vkeys, liSrc, placed2D[nb], faces[nb].vkeys, liNb)) return;
+        cutSet.add(edgeKey);
       });
     });
 
     // Collect this island's faces and track full AABB (X and Y) for next island offset.
     // islandMaxX is updated to the rightmost X of ALL placed faces so that the next
     // island seed is placed strictly to the right — preventing any Y-axis overlap.
+    // Move the finished island right until it clears everything laid out before it.
+    let islandShiftX = 0;
+    if(allPolys.length>0){
+      let iMnX=Infinity;
+      islandFaces.forEach(fi=>{ placed2D[fi].forEach(p=>{ if(p.x<iMnX) iMnX=p.x; }); });
+      if(iMnX<ox) islandShiftX = ox-iMnX;
+    }
     let islandLocalMaxX = islandMaxX;
     let iMnY=Infinity, iMxY=-Infinity;
     for(let fi=0;fi<faceCount;fi++){
       if(placed2D[fi] && placed2D[fi][0] && placed2D[fi][1] && placed2D[fi][2]){
-        const pts=placed2D[fi].map(p=>({x:p.x,y:p.y}));
+        const pts=placed2D[fi].map(p=>({x:p.x+islandShiftX,y:p.y}));
         const uvs=placedUV2D[fi]||[{u:0,v:0},{u:1,v:0},{u:.5,v:1}];
         pts.forEach(p=>{
           if(p.x>islandLocalMaxX) islandLocalMaxX=p.x;
@@ -10121,6 +10623,26 @@ function unfoldMesh(geom, objIdx, noAutocut){
   }
 
   return allPolys;
+}
+
+// Do two faces that share a 3D edge lie edge-to-edge on the sheet? triA/triB are
+// their 2D corners, vkA/vkB their 3D corner keys, liA/liB the shared edge's index
+// in each (edge i runs from corner i to corner i+1). True only when both copies of
+// the edge coincide and the faces are on opposite sides of it.
+function pcEdgeFlush2D(triA, vkA, liA, triB, vkB, liB){
+  if(!triA || !triB) return false;
+  const i0=liA, i1=(liA+1)%3, i2=(liA+2)%3, j2=(liB+2)%3;
+  let j0=liB, j1=(liB+1)%3;
+  if(vkA[i0]!==vkB[j0]){ const t=j0; j0=j1; j1=t; }
+  if(vkA[i0]!==vkB[j0] || vkA[i1]!==vkB[j1]) return false;
+  const a=triA[i0], b=triA[i1], ex=b.x-a.x, ey=b.y-a.y, L=Math.hypot(ex,ey);
+  if(L<1e-9) return false;
+  const tol=L*1e-3;
+  if(Math.hypot(a.x-triB[j0].x, a.y-triB[j0].y)>tol) return false;
+  if(Math.hypot(b.x-triB[j1].x, b.y-triB[j1].y)>tol) return false;
+  const sA=ex*(triA[i2].y-a.y)-ey*(triA[i2].x-a.x);
+  const sB=ex*(triB[j2].y-a.y)-ey*(triB[j2].x-a.x);
+  return sA*sB<0;
 }
 
 // Place third point of a triangle: given anchor points p0,p1 and distances d02,d12
@@ -10221,9 +10743,10 @@ function unfoldMeshPartial(geom, objIdx, affectedFaceIdxSet, startX, noAutocut){
     adj[b.fi].push({nb:a.fi,liSrc:b.li,liNb:a.li,isDiagonal:isDiag,edgeKey:k});
   });
 
-  // SAT overlap test
+  // SAT overlap test (overlapEps is set from the model's size below, as in unfoldMesh)
+  let overlapEps = 1e-5;
   function trisOverlap(p,q){
-    const EPS=1e-5;
+    const EPS=overlapEps;
     function project(pts,nx,ny){ let mn=Infinity,mx=-Infinity; for(const v of pts){const d=v.x*nx+v.y*ny;if(d<mn)mn=d;if(d>mx)mx=d;} return [mn,mx]; }
     const tris=[p,q];
     for(let t=0;t<2;t++){ const tri=tris[t]; for(let i=0;i<3;i++){ const a=tri[i],b=tri[(i+1)%3]; const nx=-(b.y-a.y),ny=b.x-a.x; const len=Math.hypot(nx,ny); if(len<1e-12) continue; const [pn,px]=project(p,nx/len,ny/len); const [qn,qx]=project(q,nx/len,ny/len); if(px<=qn+EPS||qx<=pn+EPS) return false; } }
@@ -10244,6 +10767,7 @@ function unfoldMeshPartial(geom, objIdx, affectedFaceIdxSet, startX, noAutocut){
   let cellSize = 1;
   if(faceCount>0){ const fv=faces[0].v; cellSize=Math.max(0.01,(fv[0].distanceTo(fv[1])+fv[1].distanceTo(fv[2])+fv[2].distanceTo(fv[0]))/3)*2; }
   const grid = makeGrid(cellSize);
+  overlapEps = Math.max(1e-5, cellSize*5e-4); // a thousandth of a typical edge
 
   const placed2D = new Array(faceCount).fill(null);
   const visited  = new Uint8Array(faceCount);
@@ -10367,10 +10891,13 @@ function unfoldMeshPartial(geom, objIdx, affectedFaceIdxSet, startX, noAutocut){
     const islandFaces = [];
     for(let fi=0;fi<faceCount;fi++){ if(placedEdgeKeys[fi]!==null) islandFaces.push(fi); }
     islandFaces.forEach(fi=>{
-      adj[fi].forEach(({nb,edgeKey,isDiagonal})=>{
+      adj[fi].forEach(({nb,liSrc,liNb,edgeKey,isDiagonal})=>{
         if(placedEdgeKeys[nb]===null) return;
         if(isDiagonal) return;
-        if(!traversedEdges.has(edgeKey)) cutSet.add(edgeKey);
+        if(traversedEdges.has(edgeKey)) return;
+        // Faces that ended up edge-to-edge on the sheet are folded, not cut.
+        if(pcEdgeFlush2D(placed2D[fi], faces[fi].vkeys, liSrc, placed2D[nb], faces[nb].vkeys, liNb)) return;
+        cutSet.add(edgeKey);
       });
     });
 
@@ -20577,6 +21104,13 @@ function pcShowAuth(panel){
   var modal = document.getElementById('pc-auth-modal');
   modal.style.display = 'flex';
 
+  // Load the wp-login iframes only now (their src is held in data-src so they don't
+  // load on every page view).
+  ['pc-iframe-login','pc-iframe-register'].forEach(function(id){
+    var f = document.getElementById(id);
+    if(f && !f.getAttribute('src') && f.dataset.src){ f.src = f.dataset.src; }
+  });
+
   var panels  = ['login','register'];
   var tabLogin    = document.getElementById('pc-tab-login');
   var tabRegister = document.getElementById('pc-tab-register');
@@ -20767,6 +21301,7 @@ document.addEventListener('keydown', function(e){ if(e.key==='Escape') pcCloseAu
 
 <script>
 function pcShowLogin(msg){
+  pcLoadRecaptcha();
   document.getElementById('pc-loginbackground').style.display='block';
   document.getElementById('pc-loginpopup').style.display='block';
   document.getElementById('pc-registerpopup').style.display='none';
@@ -21441,6 +21976,19 @@ function pcOnRecaptchaLoad(){
     pcLoginCaptchaId = grecaptcha.render('pc-login-captcha', { sitekey:'6LeyQQsTAAAAAJkTZ_s91BLQzLzGBx1LeI6ZIpC6' });
   }
 }
+// Load Google reCAPTCHA on demand (only when an auth popup opens). Loading it on
+// every page view rendered the login widget eagerly, whose bframe "heartbeat" kept
+// the browser tab's loading spinner going forever. This defers it to first use.
+var pcRecaptchaRequested = false;
+function pcLoadRecaptcha(){ return;
+  if(pcRecaptchaRequested) return;
+  pcRecaptchaRequested = true;
+  if(typeof grecaptcha !== 'undefined'){ pcOnRecaptchaLoad(); return; }
+  var s = document.createElement('script');
+  s.src = '';
+  s.async = true; s.defer = true;
+  document.head.appendChild(s);
+}
 
 function pcDoLogout(){
   if(!confirm('Are you sure you want to log out?')) return;
@@ -21463,7 +22011,8 @@ function pcConfirmLeave(e){
   return true;
 }
 </script>
-
+<!-- reCAPTCHA is now loaded on demand by pcLoadRecaptcha() when the login popup opens,
+     not eagerly on page load (eager load kept the browser tab's loading spinner going). -->
 
 
 
