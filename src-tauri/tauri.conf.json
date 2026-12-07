@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Papercraft Unfolder",
-  "version": "1.0.10",
+  "version": "1.0.11",
   "identifier": "eu.papercraftplaza.unfolder",
   "build": {
     "frontendDist": "../src"
