@@ -1,6 +1,6 @@
 [package]
 name = "papercraft-unfolder"
-version = "1.0.11"
+version = "1.0.12"
 description = "Papercraft Unfolder — unfold 3D models into printable papercraft patterns"
 authors = ["Papercraft Plaza"]
 edition = "2021"
