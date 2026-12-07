@@ -7866,13 +7866,21 @@ function toggleCutEdge(){
       manualCutSet.add(pe.key);
     });
     lastCutEdgeIdx = hoveredEdgeIdx;
+    // Remember the path's last edge BEFORE the path is cleared (it used to be
+    // read after, so it was always undefined).
+    const lastPe = edgeMeta[pathEdgeIndices[pathEdgeIndices.length-1]];
     hoveredEdgeIdx = -1;
     pathEdgeIndices = [];
     rebuildHoverLine();
     if(unfolded){
-      const lastPe = edgeMeta[pathEdgeIndices[pathEdgeIndices.length-1]];
       const pathIid = lastPe && faceIslandMap ? faceIslandMap.get(lastPe.objIdx*1000000+lastPe.faces[0]) : undefined;
-      unfold(true, lastPe && lastPe.key, pathIid);
+      // PDO: regroup the stored layout around the new cuts (it reads every cut,
+      // not just this edge). Without an edge the PDO fell through to a full
+      // re-unfold from the 3D mesh, which threw the file's whole layout away.
+      // Other models: a path can cross several pieces, and the one-edge
+      // incremental update only re-lays the pieces touching that edge — so they
+      // keep the full layout-preserving re-unfold.
+      unfold(true, (isPDOFile && lastPe) ? lastPe.key : undefined, pathIid);
     } else {
       faceIslandMap = null;
       buildCutList();
@@ -9359,6 +9367,48 @@ function unfold(preserveLayout, changedEdgeKey, clickedIslandId){
           break outer;
         }
       }
+      // Which way a split-off piece moves: straight away from the cut, along the
+      // normal of the edge that was cut, on that piece's own side. (It used to be
+      // a fixed down-right step, which pushed half of all pieces INTO the piece
+      // they were just cut from.) Rotations were baked above, so directions in
+      // pts are world directions.
+      const _splitDirCache = new Map();
+      const _splitDir = (tid, oid) => {
+        if(_splitDirCache.has(tid)) return _splitDirCache.get(tid);
+        let dir = null;
+        const touching = (changedEdgeKey && edgeToPolys.get(changedEdgeKey)) || [];
+        for(const pi of touching){
+          if(tempId[pi] !== tid) continue;
+          const poly = unfoldedPolys[pi], n = poly.pts.length;
+          const ei = poly.edgeKeys3D.indexOf(changedEdgeKey);
+          if(ei < 0) continue;
+          const va = poly.pts[ei], vb = poly.pts[(ei+1)%n];
+          const ex = vb.x-va.x, ey = vb.y-va.y, len = Math.hypot(ex, ey);
+          if(len < 1e-6) continue;
+          let px = -ey/len, py = ex/len, cx = 0, cy = 0;
+          poly.pts.forEach(v => { cx += v.x; cy += v.y; });
+          if(px*(cx/n-(va.x+vb.x)/2) + py*(cy/n-(va.y+vb.y)/2) < 0){ px = -px; py = -py; }
+          dir = { x: px, y: py };
+          break;
+        }
+        if(!dir){
+          // The piece doesn't touch the clicked edge: move it away from the rest
+          // of the island it came from.
+          let gx=0, gy=0, gn=0, rx=0, ry=0, rn=0;
+          unfoldedPolys.forEach((poly, pi) => {
+            if(poly.islandId !== oid) return;
+            const mine = tempId[pi] === tid;
+            poly.pts.forEach(v => { if(mine){ gx+=v.x; gy+=v.y; gn++; } else { rx+=v.x; ry+=v.y; rn++; } });
+          });
+          if(gn && rn){
+            const dx = gx/gn - rx/rn, dy = gy/gn - ry/rn, d = Math.hypot(dx, dy);
+            if(d > 1e-6) dir = { x: dx/d, y: dy/d };
+          }
+        }
+        if(!dir) dir = { x: Math.SQRT1_2, y: Math.SQRT1_2 };
+        _splitDirCache.set(tid, dir);
+        return dir;
+      };
       // Apply new IDs and offsets
       const newOffsets = islandOffsets.slice();
       const newAngles = islandAngles.slice();
@@ -9384,7 +9434,8 @@ function unfold(preserveLayout, changedEdgeKey, clickedIslandId){
             const sz = groupSize.get(tid)||1;
             // Split non-heir: nudge offset so piece moves slightly away (like OBJ/STL)
             const nudge = (!groupIsJoin && !isHeir) ? Math.max(3, Math.sqrt(sz)*0.35) : 0;
-            newOffsets[fid] = { x: hIo.x + nudge, y: hIo.y + nudge };
+            const sd = nudge ? _splitDir(tid, oid) : { x: 0, y: 0 };
+            newOffsets[fid] = { x: hIo.x + sd.x*nudge, y: hIo.y + sd.y*nudge };
             newAngles[fid] = islandAngles[oid]||0;
           }
           // For joins of polys from DIFFERENT original islands: adjust pts
@@ -9866,6 +9917,56 @@ function unfold(preserveLayout, changedEdgeKey, clickedIslandId){
     });
     const heirSet = new Set(oldIslandHeir.values());
 
+    // Which way a split-off piece moves: away from the seam it was just cut
+    // along. The seam is every edge of the piece that was a fold to a face of
+    // the same old island which now sits in a different piece; the direction is
+    // the length-weighted average of those edges' normals, pointing into the
+    // piece. (This path has no single clicked edge — a Shift path cut cuts a
+    // whole run of edges at once.)
+    const newIidByFace = new Map();
+    unfoldedPolys.forEach(p => newIidByFace.set(p.objIdx*1000000+p.faceIdx, p.islandId));
+    const oldByKey = new Map();
+    oldPolys.forEach(op => (op.edgeKeys3D||[]).forEach((k, ei) => {
+      if(!k) return;
+      if(!oldByKey.has(k)) oldByKey.set(k, []);
+      oldByKey.get(k).push({ op, ei });
+    }));
+    function seamNormal(polys, nid, ang){
+      const ca = Math.cos(ang), sa = Math.sin(ang);
+      let sx = 0, sy = 0;
+      polys.forEach(p => {
+        const myOld = oldPolyByFace.get(p.objIdx*1000000+p.faceIdx);
+        if(!myOld || !p.edgeKeys3D) return;
+        for(let ei = 0; ei < 3; ei++){
+          const k = p.edgeKeys3D[ei];
+          const list = k && oldByKey.get(k);
+          if(!list) continue;
+          const mine = list.find(t => t.op === myOld);
+          if(!mine) continue;
+          const a0 = myOld.pts[mine.ei], a1 = myOld.pts[(mine.ei+1)%3];
+          const L = Math.hypot(a1.x-a0.x, a1.y-a0.y);
+          if(L < 1e-6) continue;
+          const tol = L*1e-3;
+          const wasJoined = list.some(t => {
+            if(t.op === myOld || t.op.islandId !== myOld.islandId) return false;
+            if(newIidByFace.get(t.op.objIdx*1000000+t.op.faceIdx) === nid) return false;
+            const b0 = t.op.pts[t.ei], b1 = t.op.pts[(t.ei+1)%3];
+            return (Math.hypot(a0.x-b1.x, a0.y-b1.y) < tol && Math.hypot(a1.x-b0.x, a1.y-b0.y) < tol) ||
+                   (Math.hypot(a0.x-b0.x, a0.y-b0.y) < tol && Math.hypot(a1.x-b1.x, a1.y-b1.y) < tol);
+          });
+          if(!wasJoined) continue;
+          const va = p.pts[ei], vb = p.pts[(ei+1)%3];
+          let px = -(vb.y-va.y), py = vb.x-va.x;          // length = edge length
+          const dx = (p.pts[0].x+p.pts[1].x+p.pts[2].x)/3 - (va.x+vb.x)/2;
+          const dy = (p.pts[0].y+p.pts[1].y+p.pts[2].y)/3 - (va.y+vb.y)/2;
+          if(px*dx + py*dy < 0){ px = -px; py = -py; }
+          sx += px*ca - py*sa; sy += px*sa + py*ca;
+        }
+      });
+      const d = Math.hypot(sx, sy);
+      return d > 1e-6 ? { x: sx/d, y: sy/d } : null;
+    }
+
     newIslandPolys.forEach((polys, nid) => {
       let refNewPoly = null, refOldPoly = null;
       for(const np of polys){
@@ -9895,7 +9996,9 @@ function unfold(preserveLayout, changedEdgeKey, clickedIslandId){
         let maxR=0;
         polys.forEach(p=>p.pts.forEach(v=>{const d=Math.hypot(v.x-nc.x,v.y-nc.y);if(d>maxR)maxR=d;}));
         const nudge = Math.max(3, maxR*0.35);
-        offX += nudge; offY += nudge;
+        const sn = seamNormal(polys, nid, ang);
+        if(sn){ offX += sn.x*nudge; offY += sn.y*nudge; }
+        else { offX += nudge; offY += nudge; } // no seam found: legacy diagonal step
       }
 
       islandOffsets[nid] = {x: offX, y: offY};
