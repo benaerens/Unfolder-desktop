@@ -3675,7 +3675,7 @@ function init(){
       pc.classList.add('grabbing');
       return;
     }
-    // Right-click on an image overlay → context menu (projected ⇄ layout).
+    // Right-click on an image or text overlay → context menu (projected ⇄ layout).
     // Only when nothing is mid-gesture: if the left button is already dragging an
     // overlay/island (or rotating/scaling/box-selecting), a right press means
     // "pan", so fall through and don't pop the menu.
@@ -3683,7 +3683,7 @@ function init(){
                         islandDrag || islandRotate || selectionBox;
     if(e.button===2 && !_midGesture){
       const hitOv = pickOverlayAtScreen(mx, my);
-      if(hitOv && hitOv.type==='image'){
+      if(hitOv){
         selectOverlay(hitOv);
         pcShowOverlayMenu(hitOv, e.clientX, e.clientY);
         e.preventDefault();
@@ -13586,6 +13586,7 @@ function applyTextFormat(){
   // Also update the live textarea if editing
   updateTextEditorStyle(ov);
   drawPaper();
+  pcTextureChanged(ov);
 }
 
 function toggleTextStyle(style){
@@ -13595,6 +13596,7 @@ function toggleTextStyle(style){
   updateTextEditorStyle(selectedOverlay);
   syncTextFormatBar(selectedOverlay);
   drawPaper();
+  pcTextureChanged(selectedOverlay);
 }
 
 function setTextAlign(align){
@@ -13604,6 +13606,7 @@ function setTextAlign(align){
   updateTextEditorStyle(selectedOverlay);
   syncTextFormatBar(selectedOverlay);
   drawPaper();
+  pcTextureChanged(selectedOverlay);
 }
 
 function deleteSelectedOverlay(){
@@ -13627,25 +13630,54 @@ function pcSheetSize(){
   const [w, h] = { a4:[210,297], a3:[297,420], letter:[215.9,279.4], tabloid:[279.4,431.8] }[document.getElementById('paper-sz')?.value] || [210, 297];
   return document.getElementById('paper-orient')?.value === 'land' ? [h, w] : [w, h];
 }
-// The area an overlay takes on the sheets, in mm, turned along with its angle.
+// The box of an overlay in mm, before turning, with its own px,py as 0,0.
 const _ovTextSize = new WeakMap();                             // measured texts, until they change
-function pcOverlayBounds(ov){
-  let x, w, h;
-  if(ov.type === 'image'){ w = ov.imgW || 100; h = ov.imgH || 100; x = -w/2; }
-  else {
-    const now = [ov.text, ov.fontFamily, ov.fontSize, ov.bold, ov.italic, ov.align, ov.lineK].join('|');
-    let s = _ovTextSize.get(ov);
-    if(!s || s.now !== now){
-      const m = measureTextBlock(document.createElement('canvas').getContext('2d'), ov, 10);
-      s = { now, x: m.x/10, w: m.w/10, h: m.h/10 };
-      _ovTextSize.set(ov, s);
-    }
-    x = s.x; w = s.w; h = s.h;
+function pcOverlayBox(ov){
+  if(ov.type === 'image'){ const w = ov.imgW || 100, h = ov.imgH || 100; return { x: -w/2, y: -h/2, w, h }; }
+  const now = [ov.text, ov.fontFamily, ov.fontSize, ov.bold, ov.italic, ov.align, ov.lineK].join('|');
+  let s = _ovTextSize.get(ov);
+  if(!s || s.now !== now){
+    const m = measureTextBlock(document.createElement('canvas').getContext('2d'), ov, 10);
+    s = { now, x: m.x/10, y: m.y/10, w: m.w/10, h: m.h/10 };
+    _ovTextSize.set(ov, s);
   }
+  return s;
+}
+// The area an overlay takes on the sheets, in mm, turned along with its angle.
+function pcOverlayBounds(ov){
+  const { x, w, h } = pcOverlayBox(ov);
   const c = Math.cos(ov.angle || 0), s = Math.sin(ov.angle || 0);
   const at = [[x,-h/2], [x+w,-h/2], [x+w,h/2], [x,h/2]].map(([a, b]) => [ov.px + c*a - s*b, ov.py + s*a + c*b]);
   const xs = at.map(p => p[0]), ys = at.map(p => p[1]);
   return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+}
+// Part of the texture of the pieces. A text is loose again while it is being typed.
+function pcInTexture(ov){ return !!ov.projected && !ov._editing; }
+// The letters of a text, around 0,0. base = pixels per mm.
+function pcPaintText(ctx, ov, base){
+  const fs = (ov.fontSize || 14) * base, align = ov.align || 'center';
+  ctx.font = (ov.italic ? 'italic ' : '') + (ov.bold ? 'bold ' : '') + fs + 'px ' + (ov.fontFamily || 'Arial,sans-serif');
+  ctx.fillStyle = ctx.strokeStyle = ov.color || '#000000';
+  ctx.textAlign = align;
+  ctx.textBaseline = 'middle';
+  const lines = (ov.text || 'Text').split('\n');
+  lines.forEach((line, i) => {
+    const y = (i - (lines.length-1)/2) * fs * (ov.lineK || 1.3);
+    ctx.fillText(line, 0, y);
+    if(!ov.underline) return;
+    const w = ctx.measureText(line).width, x = align === 'center' ? -w/2 : align === 'right' ? -w : 0;
+    ctx.beginPath();
+    ctx.moveTo(x, y + fs*0.15);
+    ctx.lineTo(x + w, y + fs*0.15);
+    ctx.lineWidth = Math.max(1, fs*0.06);
+    ctx.stroke();
+  });
+}
+// An image or text, around 0,0.
+function pcPaintOverlay(ctx, ov, base){
+  if(ov.type === 'text') return pcPaintText(ctx, ov, base);
+  const b = pcOverlayBox(ov);
+  ctx.drawImage(ov._img, b.x*base, b.y*base, b.w*base, b.h*base);
 }
 // Pictures of a .pdo can lie under the pieces.
 function pcOverlayUnder(ov){ return ov.type === 'image' && !!ov.behind && !ov.projected; }
@@ -13682,36 +13714,11 @@ function drawOverlays(ctx, under){
     if(ov.angle) ctx.rotate(ov.angle);
 
     if(ov.type === 'text'){
-      // fontSize is stored in paper-space mm units — multiply by base to get screen pixels
-      const fsMM = (ov.fontSize || 14);
-      const fs = fsMM * base;
-      let fontStr = '';
-      if(ov.italic)  fontStr += 'italic ';
-      if(ov.bold)    fontStr += 'bold ';
-      fontStr += fs + 'px ' + (ov.fontFamily || 'Arial,sans-serif');
-      ctx.font = fontStr;
-      ctx.fillStyle = ov.color || '#000000';
-      ctx.textAlign = ov.align || 'center';
-      ctx.textBaseline = 'middle';
-      const lines = (ov.text || 'Text').split('\n');
-      lines.forEach((line, i) => {
-        const ly = (i - (lines.length-1)/2) * fs * (ov.lineK || 1.3);
-        ctx.fillText(line, 0, ly);
-        if(ov.underline){
-          const tw = ctx.measureText(line).width;
-          const ulx = ov.align==='center' ? -tw/2 : ov.align==='right' ? -tw : 0;
-          ctx.beginPath();
-          ctx.moveTo(ulx, ly + fs*0.15);
-          ctx.lineTo(ulx + tw, ly + fs*0.15);
-          ctx.strokeStyle = ov.color || '#000000';
-          ctx.lineWidth = Math.max(1, fs*0.06);
-          ctx.stroke();
-        }
-      });
+      if(!pcInTexture(ov)) pcPaintText(ctx, ov, base);
       // Selection outline + edit cursor
       if(selectedOverlays.has(ov)){
         const metrics = measureTextBlock(ctx, ov, base);
-        ctx.strokeStyle = 'rgba(79,209,197,0.9)';
+        ctx.strokeStyle = ov.projected ? 'rgba(255,133,0,0.9)' : 'rgba(79,209,197,0.9)';
         ctx.lineWidth = ov._editing ? 2 : 1.5;
         ctx.setLineDash([4,3]);
         ctx.strokeRect(metrics.x - 4, metrics.y - 4, metrics.w + 8, metrics.h + 8);
@@ -13739,8 +13746,8 @@ function drawOverlays(ctx, under){
     } else if(ov.type === 'image' && ov._img && ov._img.complete){
       const w = (ov.imgW || 100) * base;
       const h = (ov.imgH || 100) * base;
-      // Projected images are drawn as part of the texture (clipped to their
-      // faces) by pcDrawProjectedOverlays — here only the selection box shows,
+      // Projected images (and texts) are drawn as part of the texture (clipped to
+      // their faces) by pcDrawProjectedOverlays — here only the selection box shows,
       // so the overlay stays selectable/movable without floating above the art.
       if(!ov.projected && pcOverlayUnder(ov) === !!under){
         ctx.drawImage(ov._img, -w/2, -h/2, w, h);
@@ -14048,6 +14055,7 @@ function commitTextEdit(){
   selectedOverlay._editing = false;
   drawPaper();
   updateOverlayHandles();
+  pcTextureChanged(selectedOverlay);
 }
 
 function updateTextEditorStyle(ov){
@@ -15280,7 +15288,7 @@ function rebuildFaceTexMeshes(){
 }
 
 // ═══ PROJECTED TEXTURE OVERLAYS ═══════════════════════════════════════════════
-// An image overlay can be "projected": the image area is baked onto the faces it
+// An image or text overlay can be "projected": its area is baked onto the faces it
 // covers in the 2D pattern — shown in the pattern's texture layer AND on the 3D
 // model — instead of floating above the layout. Toggled per overlay from the
 // pattern-view right-click menu.
@@ -15302,11 +15310,33 @@ function pcFacePaper(x, y, iid){
 // Map a paper-space point into an overlay's local [0,1] texture UV. v=0 is the
 // image's top edge, matching how the floating overlay draws it (drawImage from
 // -h/2) and the flipY=false texture used for the 3D meshes.
-function pcOverlayUV(ov, px, py){
+function pcOverlayUV(ov, box, px, py){
   const a = -(ov.angle||0), ca = Math.cos(a), sa = Math.sin(a);
   const lx = px - ov.px, ly = py - ov.py;
   const rx = lx*ca - ly*sa, ry = lx*sa + ly*ca;
-  return { u: rx/(ov.imgW||1) + 0.5, v: ry/(ov.imgH||1) + 0.5 };
+  return { u: (rx - box.x)/box.w, v: (ry - box.y)/box.h };
+}
+// The box that is projected. Letters can stick out of their measured box a little.
+function pcProjectedBox(ov){
+  const b = pcOverlayBox(ov);
+  if(ov.type === 'image') return b;
+  const m = (ov.fontSize || 14) * 0.25;
+  return { x: b.x - m, y: b.y - m, w: b.w + 2*m, h: b.h + 2*m };
+}
+// A text as a picture, for the 3D model.
+const pcTextPics = new Map();                                  // how a text looks → { cv, tex }
+function pcTextPic(ov){
+  const key = [ov.fontFamily, ov.fontSize, ov.bold, ov.italic, ov.underline, ov.color, ov.align, ov.lineK, ov.text].join('|');
+  let p = pcTextPics.get(key);
+  if(!p){
+    const b = pcProjectedBox(ov), k = Math.min(2048/Math.max(b.w, b.h), 160/(ov.fontSize || 14));
+    const cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(b.w*k)); cv.height = Math.max(1, Math.round(b.h*k));
+    const cx = cv.getContext('2d');
+    cx.translate(-b.x*k, -b.y*k);
+    pcPaintText(cx, ov, k);
+    pcTextPics.set(key, p = { cv, tex: null });
+  }
+  return p;
 }
 // The faces (triangles) a projected overlay covers, each with per-vertex UVs.
 // A face is included when its triangle OVERLAPS the image rectangle (its UV
@@ -15316,11 +15346,12 @@ function pcOverlayUV(ov, px, py){
 // which produced ragged triangular edges.
 function pcProjectedFaces(ov){
   const out = [];
-  if(!ov || ov.type !== 'image' || !unfoldedPolys) return out;
+  if(!ov || !unfoldedPolys) return out;
+  const box = pcProjectedBox(ov);
   unfoldedPolys.forEach(poly => {
     const [a,b,c] = poly.pts, iid = poly.islandId;
     const pa = pcFacePaper(a.x,a.y,iid), pb = pcFacePaper(b.x,b.y,iid), pc2 = pcFacePaper(c.x,c.y,iid);
-    const u0 = pcOverlayUV(ov,pa.x,pa.y), u1 = pcOverlayUV(ov,pb.x,pb.y), u2 = pcOverlayUV(ov,pc2.x,pc2.y);
+    const u0 = pcOverlayUV(ov,box,pa.x,pa.y), u1 = pcOverlayUV(ov,box,pb.x,pb.y), u2 = pcOverlayUV(ov,box,pc2.x,pc2.y);
     const minU = Math.min(u0.u,u1.u,u2.u), maxU = Math.max(u0.u,u1.u,u2.u);
     const minV = Math.min(u0.v,u1.v,u2.v), maxV = Math.max(u0.v,u1.v,u2.v);
     if(maxU < 0 || minU > 1 || maxV < 0 || minV > 1) return; // no overlap with the image rect
@@ -15330,6 +15361,16 @@ function pcProjectedFaces(ov){
 }
 // Lazily build the THREE texture that backs a projected overlay.
 function pcEnsureOverlayTex(ov){
+  if(ov.type === 'text'){
+    const p = pcTextPic(ov);
+    if(!p.tex){
+      p.tex = new THREE.CanvasTexture(p.cv);
+      p.tex.flipY = false;
+      p.tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    }
+    p.used = true;
+    return p.tex;
+  }
   if(ov._threeTex && ov._threeTexSrc === ov._img) return ov._threeTex;
   if(!ov._img || !ov._img.complete) return null;
   const tex = new THREE.Texture(ov._img);
@@ -15348,13 +15389,31 @@ function clearProjTexMeshes(){
 function rebuildProjTexMeshes(){
   // Paint-map overlays rebuild on the same triggers (unfold, transforms, loads)
   try{ rebuildPaintMeshes(); }catch(e){}
+  pcBuildProjMeshes();
+}
+// After changing the letters, colour or font of a projected text.
+function pcTextureChanged(ov){
+  if(!ov.projected) return;
+  try{ pcBuildProjMeshes(); }catch(e){}
+  if(typeof poke3D === 'function') poke3D();
+}
+// Text: the letters cut out of the texture, in the colour of the text, with soft edges.
+function pcTextShader(shader){
+  shader.fragmentShader = shader.fragmentShader.replace(
+    '#include <map_fragment>',
+    'if (vUv.x < 0.0 || vUv.x > 1.0 || vUv.y < 0.0 || vUv.y > 1.0) discard;\n\tdiffuseColor.a *= texture2D(map, vUv).a;'
+  );
+}
+function pcBuildProjMeshes(){
   if(typeof scene === 'undefined' || !scene) return;
   clearProjTexMeshes();
   if(!overlays || !objects) return;
   const _ftFlat = document.getElementById('v3d-flat-shading')?.checked || false;
   const _ftRoughness = parseFloat(document.getElementById('v3d-roughness')?.value ?? 0.65);
-  overlays.forEach(ov => {
-    if(!(ov.type === 'image' && ov.projected)) return;
+  pcTextPics.forEach(p => { p.used = false; });
+  overlays.forEach((ov, nr) => {
+    if(!ov.projected) return;
+    const isText = ov.type === 'text';
     const tex = pcEnsureOverlayTex(ov);
     if(!tex) return;
     pcProjectedFaces(ov).forEach(({poly, uv}) => {
@@ -15374,17 +15433,18 @@ function rebuildProjTexMeshes(){
       // Transparent PNGs: cut out texels below the alpha threshold so the model
       // shows through (not a black/opaque box). Cutout (alphaTest, not blending)
       // keeps depth writes clean and avoids the sort-order flicker of blending.
-      const _projHasAlpha = pcImgHasAlpha(tex.image);
+      const _projHasAlpha = !isText && pcImgHasAlpha(tex.image);
       const mp = { color:0xffffff, map:tex, side:THREE.DoubleSide,
         depthTest:true, depthWrite:true, transparent:false,
         alphaTest: _projHasAlpha ? 0.5 : 0.001,
-        polygonOffset:true, polygonOffsetFactor:-4, polygonOffsetUnits:-4 };
+        polygonOffset:true, polygonOffsetFactor:-4, polygonOffsetUnits:-4 - nr };   // the last one on top, as in the pattern
+      if(isText) Object.assign(mp, { color:ov.color || '#000000', transparent:true, depthWrite:false, alphaTest:0.01 });
       const hMat = _ftFlat ? new THREE.MeshBasicMaterial(mp)
                            : new THREE.MeshStandardMaterial({...mp, roughness:_ftRoughness, metalness:0, flatShading:true});
       // Clip the projection to the image rectangle: a face that extends past the
       // photo discards the outside instead of smearing its edge pixel (the pink
       // triangular streaks). r128 exposes the map UV as `vUv`.
-      hMat.onBeforeCompile = (shader) => {
+      hMat.onBeforeCompile = isText ? pcTextShader : (shader) => {
         shader.fragmentShader = shader.fragmentShader.replace(
           '#include <map_fragment>',
           'if (vUv.x < 0.0 || vUv.x > 1.0 || vUv.y < 0.0 || vUv.y > 1.0) discard;\n\t#include <map_fragment>'
@@ -15401,35 +15461,38 @@ function rebuildProjTexMeshes(){
       projTexMeshes.push(hMesh);
     });
   });
+  pcTextPics.forEach((p, key) => { if(!p.used){ if(p.tex) p.tex.dispose(); pcTextPics.delete(key); } });
+  try{ pcSyncTexMeshesToCracks(); }catch(e){}                  // with the gap along the cut lines
 }
-// 2D pattern pass: draw each projected overlay's image clipped to the faces it
-// covers so it reads as part of the texture (drawn under fold/cut lines).
+// Draw each projected overlay clipped to the faces it covers so it reads as part
+// of the texture (drawn under fold/cut lines): on screen, and in the exports.
 function pcDrawProjectedOverlays(ctx, scx, scy, base, ox, oy){
   if(!overlays) return;
   overlays.forEach(ov => {
-    if(!(ov.type === 'image' && ov.projected && ov._img && ov._img.complete)) return;
-    const sx = ox + ov.px*base, sy = oy + ov.py*base;
-    const w = (ov.imgW||100)*base, h = (ov.imgH||100)*base;
-    pcProjectedFaces(ov).forEach(({poly}) => {
-      const [a,b,c]=poly.pts, iid=poly.islandId;
-      ctx.save();
-      ctx.beginPath();
-      ctx.moveTo(scx(a.x,a.y,iid),scy(a.x,a.y,iid));
-      ctx.lineTo(scx(b.x,b.y,iid),scy(b.x,b.y,iid));
-      ctx.lineTo(scx(c.x,c.y,iid),scy(c.x,c.y,iid));
+    if(!pcInTexture(ov) || (ov.type === 'image' && !(ov._img && ov._img.complete && ov._img.naturalWidth))) return;
+    const faces = pcProjectedFaces(ov);
+    if(!faces.length) return;
+    ctx.save();
+    ctx.beginPath();                                           // all faces in one shape: no thin lines where they meet
+    faces.forEach(({poly}) => {
+      const iid = poly.islandId, p = poly.pts.slice(0, 3).map(v => [scx(v.x,v.y,iid), scy(v.x,v.y,iid)]);
+      if((p[1][0]-p[0][0])*(p[2][1]-p[0][1]) < (p[2][0]-p[0][0])*(p[1][1]-p[0][1])) p.reverse();   // all the same way round, or two on top of each other leave a hole
+      p.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
       ctx.closePath();
-      ctx.clip();
-      ctx.translate(sx,sy);
-      if(ov.angle) ctx.rotate(ov.angle);
-      ctx.drawImage(ov._img, -w/2, -h/2, w, h);
-      ctx.restore();
     });
+    ctx.clip();
+    ctx.translate(ox + ov.px*base, oy + ov.py*base);
+    if(ov.angle) ctx.rotate(ov.angle);
+    pcPaintOverlay(ctx, ov, base);
+    ctx.restore();
   });
 }
-// Toggle an image overlay between a floating layout image and a projected texture.
+// Toggle an image or text overlay between floating on the layout and a projected texture.
 function pcToggleOverlayProjected(ov){
-  if(!ov || ov.type !== 'image') return;
-  pushUndo(ov.projected ? 'Image to layout' : 'Image to texture');
+  if(!ov) return;
+  if(ov._editing) commitTextEdit();
+  if(ov.type === 'text') pushUndo(ov.projected ? 'Text to layout' : 'Text to texture');
+  else pushUndo(ov.projected ? 'Image to layout' : 'Image to texture');
   ov.projected = !ov.projected;
   if(ov.projected){
     pcEnsureOverlayTex(ov);
@@ -15440,7 +15503,7 @@ function pcToggleOverlayProjected(ov){
   drawPaper();
   if(typeof poke3D === 'function') poke3D();
 }
-// Right-click menu for an image overlay: swap layout image ⇄ projected texture.
+// Right-click menu for an image or text overlay: swap layout ⇄ projected texture.
 function pcShowOverlayMenu(ov, clientX, clientY){
   pcCloseOverlayMenu();
   const m = document.createElement('div');
@@ -15448,7 +15511,7 @@ function pcShowOverlayMenu(ov, clientX, clientY){
   m.style.cssText = 'position:fixed;z-index:9999;background:var(--panel,#1b1e24);border:1px solid var(--border,#333);'
     + 'border-radius:6px;box-shadow:0 8px 24px rgba(0,0,0,.5);padding:4px;font-family:Rajdhani,sans-serif;'
     + 'font-size:13px;color:var(--text,#e8eaf0);min-width:190px';
-  const label = ov.projected ? 'Swap to layout image' : 'Swap to projected texture';
+  const label = !ov.projected ? 'Swap to projected texture' : ov.type === 'text' ? 'Swap to layout text' : 'Swap to layout image';
   const btn = document.createElement('button');
   btn.textContent = label;
   btn.style.cssText = 'display:block;width:100%;text-align:left;background:none;border:none;color:inherit;'
@@ -16834,54 +16897,83 @@ function pcPaint2DHit(mx,my){
     island:t.islandOfFace.get(key) };
 }
 
-// Bake every projected overlay into the export material atlases. For each face a
-// decal covers, the photo is composited into that material's texture at the
-// face's own UV triangle (sampling the photo by the face's projected UVs). PDO
-// textures are RGB-only, so this flattens the decal onto the texture pixels —
-// the only way the decal can travel in a .pdo. Faces whose material has no
-// usable texture/UVs (flat-colour faces) can't carry a baked decal and are left
-// as-is. Operates on the exporter's matList copies, never the live textures.
-function pcBakeProjectedIntoMatList(matList, polyMat){
-  const projOverlays = overlays.filter(o => o.type==='image' && o.projected && o._img && o._img.complete);
-  if(!projOverlays.length) return;
-  const byMat = new Map();                       // material index → [{poly, uv, ov}]
-  projOverlays.forEach(ov => {
-    pcProjectedFaces(ov).forEach(({poly, uv}) => {
-      const mi = polyMat.get(poly);
-      if(mi==null) return;
-      if(!byMat.has(mi)) byMat.set(mi, []);
-      byMat.get(mi).push({poly, uv, ov});
+// For a .pdo: the faces under a projected image or text get a texture of their own,
+// drawn as they lie in the pattern. In the texture of the model several faces can use
+// the same spot, and flat-coloured faces have none. polyUv: face → its new uvs.
+function pcBakeProjectedIntoMatList(matList, polyMat, polyUv){
+  const list = overlays.filter(ov => ov.projected && (ov.type === 'text' || (ov._img && ov._img.complete && ov._img.naturalWidth)));
+  const parts = new Map();                                     // island → its faces under an overlay
+  list.forEach(ov => pcProjectedFaces(ov).forEach(({poly}) => {
+    if(!parts.has(poly.islandId)) parts.set(poly.islandId, new Set());
+    parts.get(poly.islandId).add(poly);
+  }));
+  const PAD = 3;
+  parts.forEach((faces, iid) => {
+    let x0 = 1e18, y0 = 1e18, x1 = -1e18, y1 = -1e18, k = 10;  // k = pixels per mm, more when the texture itself is sharper
+    const inTexture = (p, im) => {                             // the corners of a face in the pixels of its picture
+      const w = im.naturalWidth || im.width, h = im.naturalHeight || im.height;
+      return p.uvs.map(c => ({ x: c.u*w, y: (p.uvNoFlip ? c.v : 1 - c.v)*h }));
+    };
+    const twice = ([a, b, c]) => (b.x-a.x)*(c.y-a.y) - (c.x-a.x)*(b.y-a.y);   // twice the area
+    faces.forEach(p => {
+      p.pts.forEach(v => { x0 = Math.min(x0, v.x); y0 = Math.min(y0, v.y); x1 = Math.max(x1, v.x); y1 = Math.max(y1, v.y); });
+      const im = matList[polyMat.get(p)].img;
+      if(im && p.uvs) k = Math.max(k, Math.sqrt(Math.abs(twice(inTexture(p, im)) / (twice(p.pts) || 1e9))));
     });
-  });
-  byMat.forEach((list, mi) => {
-    const entry = matList[mi];
-    const base = entry.img;
-    let iw = base ? (base.naturalWidth||base.width) : 0;
-    let ih = base ? (base.naturalHeight||base.height) : 0;
-    if(!iw || !ih){ iw = ih = 1024; }            // flat-colour material → synthesise an atlas
-    const cv = document.createElement('canvas'); cv.width=iw; cv.height=ih;
-    const cx = cv.getContext('2d');
-    if(base){ try{ cx.drawImage(base,0,0,iw,ih); }catch(e){} }
-    else { cx.fillStyle = '#'+((entry.color||0x999999)>>>0).toString(16).padStart(6,'0'); cx.fillRect(0,0,iw,ih); }
-    let painted = 0;
-    list.forEach(({poly, uv, ov}) => {
-      if(!poly.uvs) return;
-      const vf = poly.uvNoFlip ? (v=>v) : (v=>1-v);
-      const dp = [
-        {x: poly.uvs[0].u*iw, y: vf(poly.uvs[0].v)*ih},
-        {x: poly.uvs[1].u*iw, y: vf(poly.uvs[1].v)*ih},
-        {x: poly.uvs[2].u*iw, y: vf(poly.uvs[2].v)*ih}
-      ];
-      // a degenerate atlas triangle (flat-colour face with all-zero UVs) → skip
-      const area = Math.abs((dp[1].x-dp[0].x)*(dp[2].y-dp[0].y)-(dp[2].x-dp[0].x)*(dp[1].y-dp[0].y));
-      if(area < 1e-6) return;
-      const oiw = ov._img.naturalWidth||ov._img.width, oih = ov._img.naturalHeight||ov._img.height;
-      const sp = [ {x:uv[0].u*oiw,y:uv[0].v*oih},{x:uv[1].u*oiw,y:uv[1].v*oih},{x:uv[2].u*oiw,y:uv[2].v*oih} ];
-      pcDrawTexTriAffine(cx, ov._img, sp, dp);
-      painted++;
+    k = Math.min(k, 16, 4000/Math.max(x1-x0, y1-y0, 1));
+    const cv = document.createElement('canvas');
+    cv.width = Math.ceil((x1-x0)*k) + 2*PAD; cv.height = Math.ceil((y1-y0)*k) + 2*PAD;
+    const cx = cv.getContext('2d'), uvs = new Map();
+    faces.forEach(p => {
+      const entry = matList[polyMat.get(p)], im = entry.img;
+      const q = p.pts.map(v => ({ x: (v.x-x0)*k + PAD, y: (v.y-y0)*k + PAD }));
+      uvs.set(p, { uvs: q.map(v => ({ u: v.x/cv.width, v: v.y/cv.height })), uvNoFlip: true });
+      cx.save();
+      cx.beginPath();
+      q.forEach((v, i) => i ? cx.lineTo(v.x, v.y) : cx.moveTo(v.x, v.y));
+      cx.closePath();
+      cx.clip();
+      if(im && p.uvs){
+        if(pcImgHasAlpha(im)){ cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height); }
+        const s = inTexture(p, im), det = twice(s);
+        if(Math.abs(det) > 1e-6){
+          const sx1 = s[1].x-s[0].x, sy1 = s[1].y-s[0].y, sx2 = s[2].x-s[0].x, sy2 = s[2].y-s[0].y;
+          const qx1 = q[1].x-q[0].x, qy1 = q[1].y-q[0].y, qx2 = q[2].x-q[0].x, qy2 = q[2].y-q[0].y;
+          const a = (qx1*sy2 - qx2*sy1)/det, c = (qx2*sx1 - qx1*sx2)/det, b = (qy1*sy2 - qy2*sy1)/det, d = (qy2*sx1 - qy1*sx2)/det;
+          cx.setTransform(a, b, c, d, q[0].x - a*s[0].x - c*s[0].y, q[0].y - b*s[0].x - d*s[0].y);
+          pcDrawTex(cx, im, s[0].x, s[0].y, s[1].x, s[1].y, s[2].x, s[2].y);
+        } else {                                               // one spot of the texture colours the whole face
+          const w = im.naturalWidth || im.width, h = im.naturalHeight || im.height, wrap = (v, n) => ((Math.floor(v) % n) + n) % n;
+          cx.drawImage(im, wrap(s[0].x, w), wrap(s[0].y, h), 1, 1, 0, 0, cv.width, cv.height);
+        }
+      } else {
+        cx.fillStyle = '#' + ((entry.color || 0)>>>0).toString(16).padStart(6, '0');
+        cx.fillRect(0, 0, cv.width, cv.height);
+      }
+      cx.restore();
     });
-    if(painted){ entry.img = cv; entry.color = 0xffffff; }
+    // Let the edges run out a little, so no light line shows where faces meet
+    const copy = document.createElement('canvas'); copy.width = cv.width; copy.height = cv.height;
+    copy.getContext('2d').drawImage(cv, 0, 0);
+    cx.globalCompositeOperation = 'destination-over';
+    [1, 2].forEach(n => [[n,0],[-n,0],[0,n],[0,-n],[n,n],[n,-n],[-n,n],[-n,-n]].forEach(([x, y]) => cx.drawImage(copy, x, y)));
+    cx.globalCompositeOperation = 'source-over';
+    // The overlays, from their place on the paper to this part before it was moved and turned
+    const io = islandOffsets[iid] || {x:0, y:0}, ang = islandAngles[iid] || 0, c = ang ? islandCenter(iid) : {x:0, y:0};
+    list.forEach(ov => {
+      const dx = ov.px - io.x - c.x, dy = ov.py - io.y - c.y;
+      const x = c.x + dx*Math.cos(ang) + dy*Math.sin(ang), y = c.y - dx*Math.sin(ang) + dy*Math.cos(ang);
+      cx.save();
+      cx.translate((x-x0)*k + PAD, (y-y0)*k + PAD);
+      cx.rotate((ov.angle || 0) - ang);
+      pcPaintOverlay(cx, ov, k);
+      cx.restore();
+    });
+    const nr = matList.push({ color: 0xffffff, img: cv, name: 'pattern' + (matList.length+1) }) - 1;
+    uvs.forEach((m, p) => { polyMat.set(p, nr); polyUv.set(p, m); });
   });
+  const used = new Set(polyMat.values());
+  matList.forEach((m, i) => { if(!used.has(i)) m.img = null; });   // a texture no face uses any more
 }
 
 // Bake brush paint maps into the material atlases so hand-painted strokes travel
@@ -18238,6 +18330,7 @@ if(!totalPages) return;
 
     // Paint-map overlays on top of the face textures (same as drawPaper)
     try{ pcDrawPaintPolys(ctx, scx, scy); }catch(e){}
+    try{ pcDrawProjectedOverlays(ctx, scx, scy, base, (contentOffX - col*pitchW)*base, (contentOffY - row*pitchH)*base); }catch(e){}
 
     // ── Fold lines ────────────────────────────────────────────────────────
     edgeFaceCount.forEach((cnt,k)=>{
@@ -18381,33 +18474,14 @@ if(!totalPages) return;
         // Overlay screen position on this page canvas
         const sx = (ov.px - col*pitchW + contentOffX) * base;
         const sy = (ov.py - row*pitchH + contentOffY) * base;
-        // Skip what isn't on this page, or already lies under the pieces
+        // Skip what isn't on this page, or is already drawn: under the pieces or as their texture
         const bb = pcOverlayBounds(ov), x0 = col*pitchW - contentOffX, y0 = row*pitchH - contentOffY;
-        if(pcOverlayUnder(ov) || bb.x1 < x0 || bb.x0 > x0+psW || bb.y1 < y0 || bb.y0 > y0+psH) return;
+        if(pcInTexture(ov) || pcOverlayUnder(ov) || bb.x1 < x0 || bb.x0 > x0+psW || bb.y1 < y0 || bb.y0 > y0+psH) return;
         ctx.save();
         ctx.translate(sx, sy);
         if(ov.angle) ctx.rotate(ov.angle);
         if(ov.type === 'text'){
-          const fsPx = (ov.fontSize || 14) * base; // fontSize in mm → export px
-          let fontStr = '';
-          if(ov.italic)  fontStr += 'italic ';
-          if(ov.bold)    fontStr += 'bold ';
-          fontStr += fsPx + 'px ' + (ov.fontFamily || 'Arial,sans-serif');
-          ctx.font = fontStr;
-          ctx.fillStyle = ov.color || '#000000';
-          ctx.textAlign = ov.align || 'center';
-          ctx.textBaseline = 'middle';
-          const lines = (ov.text || '').split('\n');
-          lines.forEach((line, i) => {
-            const ly = (i - (lines.length-1)/2) * fsPx * (ov.lineK || 1.3);
-            ctx.fillText(line, 0, ly);
-            if(ov.underline){
-              const tw = ctx.measureText(line).width;
-              const ulx = ov.align==='center' ? -tw/2 : ov.align==='right' ? -tw : 0;
-              ctx.beginPath(); ctx.moveTo(ulx, ly+fsPx*0.15); ctx.lineTo(ulx+tw, ly+fsPx*0.15);
-              ctx.strokeStyle = ov.color || '#000000'; ctx.lineWidth = Math.max(1, fsPx*0.06); ctx.stroke();
-            }
-          });
+          pcPaintText(ctx, ov, base);
         } else if(ov.type === 'image' && ov._img && ov._img.complete && ov._img.naturalWidth){
           const w = (ov.imgW || 100) * base; // imgW in mm → export px
           const h = (ov.imgH || 100) * base;
@@ -18890,6 +18964,7 @@ if(!totalPages) return;
 
         // Paint-map overlays onto the no-bleed bitmap
         try{ pcDrawPaintPolys(nbCtx, fscx, fscy); }catch(e){}
+        try{ pcDrawProjectedOverlays(nbCtx, fscx, fscy, fillBase, -offX*fillBase, -offY*fillBase); }catch(e){}
 
         // ── Embed bitmaps then tab vectors in correct order ────────────────────
         // Order: bleed bitmap (bottom) → tab vectors (behind no-bleed texture) → no-bleed bitmap
@@ -19111,8 +19186,8 @@ if(!totalPages) return;
             // Overlay position in mm on this page
             const oxMM = ov.px - offX;
             const oyMM = ov.py - offY;
-            // Skip what isn't on this page, or already lies under the pieces
-            if(pcOverlayUnder(ov) || !onPage(ov)) return;
+            // Skip what isn't on this page, or is already drawn: under the pieces or as their texture
+            if(pcInTexture(ov) || pcOverlayUnder(ov) || !onPage(ov)) return;
 
             const ang = ov.angle || 0; // radians
 
@@ -20399,6 +20474,7 @@ async function buildPapBlob(){
             text: ov.text, fontFamily: ov.fontFamily, fontSize: ov.fontSize,
             bold: ov.bold, italic: ov.italic, underline: ov.underline,
             color: ov.color, align: ov.align,
+            projected: ov.projected || undefined,
           };
         } else if(ov.type === 'image'){
           let dataUrl = null;
@@ -20599,11 +20675,11 @@ async function buildPdoFromScratch(){
   });
   if(!matList.length) matList.push({color:0x99aabb, img:null, name:'default'});
 
-  // Bake projected-texture overlays into the material atlases so decals travel
-  // in the exported .pdo (PDO textures are RGB-only — a decal must be flattened
-  // onto the face texture pixels; it can't be a separate layer).
-  try{ pcBakeProjectedIntoMatList(matList, polyMat); }catch(err){ console.warn('projected bake failed', err); }
+  // Paint and projected overlays have to be part of the textures: a .pdo has no
+  // layers. Paint first, the overlays lie on top of it, as in the pattern.
+  const polyUv = new Map();
   try{ pcBakePaintIntoMatList(matList, polyMat); }catch(err){ console.warn('paint bake failed', err); }
+  try{ pcBakeProjectedIntoMatList(matList, polyMat, polyUv); }catch(err){ console.warn('projected bake failed', err); }
 
   // ── Geometry: one PDO object per app object ──────────────────────────────
   const polysByObj = new Map();
@@ -20661,10 +20737,11 @@ async function buildPdoFromScratch(){
         W.u32(faceVerts[fi][k]);
         W.f64(w.x - bb.mnX);         // 2D local, relative to the part's bbox
         W.f64(w.y - bb.mnY);
-        const u  = p.uvs && p.uvs[k] ? p.uvs[k].u : 0;
-        const v  = p.uvs && p.uvs[k] ? p.uvs[k].v : 0;
+        const m  = polyUv.get(p) || p;
+        const u  = m.uvs && m.uvs[k] ? m.uvs[k].u : 0;
+        const v  = m.uvs && m.uvs[k] ? m.uvs[k].v : 0;
         W.f64(u);
-        W.f64(p.uvNoFlip ? v : 1 - v); // file convention: image-space v
+        W.f64(m.uvNoFlip ? v : 1 - v); // file convention: image-space v
         // Flap record: flag + height + left/right angles + flap/fold line RGB
         const va=pt, vb=p.pts[(k+1)%3];
         const ka=`${Math.round(va.x*1000)},${Math.round(va.y*1000)}`;
@@ -20865,7 +20942,7 @@ async function exportPDO(){
   // any projected overlay or painted map is present we regenerate the file (even
   // for a model loaded from a .pdo) instead of byte-patching the original, whose
   // textures we can't touch.
-  const _hasProjected = overlays.some(o => o.type==='image' && o.projected);
+  const _hasProjected = overlays.some(o => o.projected);
   const _hasPaint = (typeof pcPaintMaps==='function') && pcPaintMaps().some(t => t && t._hasPaint);
   const _fresh = !isPDOFile || !_loadedPdoBytes || _hasProjected || _hasPaint;
   if(_fresh && (!unfolded || !unfoldedPolys.length)){
@@ -21604,6 +21681,7 @@ async function loadPap(pap){
           bold: ov.bold || false, italic: ov.italic || false, underline: ov.underline || false,
           color: ov.color || '#000000', align: ov.align || 'center',
           fromPdo: ov.fromPdo, lineK: ov.lineK,
+          projected: ov.projected || false,
           _editing: false,
         });
       } else if(ov.type === 'image' && ov.dataUrl){
