@@ -1,9 +1,10 @@
 <!DOCTYPE html>
-<html>
+<html >
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Unfolder</title>
+<title></title>
+
 <style>
 
 :root{
@@ -34,6 +35,16 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);fon
   height:50px;overflow:hidden;pointer-events:auto;
 }
 
+/* The language choice in the user menu */
+#pc-languages{border-bottom:1px solid var(--border)}
+#pc-languages .pcp-languages{display:block;font:600 12px 'Rajdhani',sans-serif}
+#pc-languages .pcp-languages button{color:var(--text);border-radius:0;padding:8px 12px}
+#pc-languages .pcp-languages>button{width:100%;border:0;background:none}
+#pc-languages .pcp-languages>button::after{margin-left:auto;border-top-color:var(--muted)}
+#pc-languages .pcp-languages-list{background:var(--panel);border-color:var(--border);border-radius:var(--r);box-shadow:0 8px 24px rgba(0,0,0,.5)}
+#pc-languages .pcp-languages-list button{border-radius:4px;padding:6px 10px}
+#pc-languages .pcp-languages button:hover,#pc-languages .pcp-languages button:focus-visible{background:rgba(128,128,128,.18)}
+#pc-languages .pcp-languages-list button[aria-current]{background:rgba(232,197,71,.2)}
 /* TOPBAR */
 #topbar{
   flex-shrink:0;height:46px;background:var(--surface);border-bottom:1px solid var(--border);
@@ -263,7 +274,7 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);fon
 .p2dtool.active{background:rgba(232,197,71,.12);border-color:var(--accent);color:var(--accent)}
 .p2dtool.active-danger{background:rgba(245,101,101,.1);border-color:var(--danger);color:var(--danger)}
 .p2dtool-sep{width:1px;height:20px;background:var(--border);margin:0 2px;flex-shrink:0}
-#p2d-rotate-hint{font-size:9px;color:var(--muted);margin-left:auto;font-family:'Share Tech Mono',monospace;letter-spacing:.5px;opacity:0;transition:opacity .2s;white-space:nowrap}
+#p2d-rotate-hint{font-size:9px;color:var(--muted);margin-left:auto;font-family:'Share Tech Mono',monospace;letter-spacing:.5px;opacity:0;transition:opacity .2s;min-width:0;line-height:1.25;text-align:right}
 #p2d-rotate-hint.show{opacity:1}
 
 /* TEXT & IMAGE OVERLAY HANDLES (HTML layer over canvas, only for selected item) */
@@ -524,7 +535,7 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);fon
       <span style="font-size:11px;color:var(--muted)">Cut Lines</span>
       <input type="color" id="col-cut" value="#000000" onchange="PC.redrawPaper()" style="width:28px;height:22px;border:1px solid var(--border);border-radius:3px;background:none;cursor:pointer;padding:1px">
       <span></span>
-      <input type="checkbox" id="show-cuts" checked onchange="PC.redrawPaper()" style="margin:0 auto;display:block;cursor:pointer;accent-color:var(--accent2)">
+      <input type="checkbox" id="show-cuts" checked autocomplete="off" onchange="PC.redrawPaper()" style="margin:0 auto;display:block;cursor:pointer;accent-color:var(--accent2)">
     </div>
     <!-- Valley Fold -->
     <div class="ps-row" style="display:grid;grid-template-columns:90px 28px 110px 28px;gap:0 6px;align-items:center;margin-bottom:4px">
@@ -786,7 +797,7 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);fon
         <input type="checkbox" id="exp-regmarks" style="accent-color:var(--accent2)" onchange="PC.regMarksChanged()">
         <span>Registration marks (Silhouette Print &amp; Cut)</span>
       </label>
-      <div style="font-size:9.5px;color:var(--muted);margin-top:4px;line-height:1.5">Silhouette Type&nbsp;1 marks at Studio's defaults. With this on, Nest&nbsp;▦ keeps the mark corners clear. Cut with the DXF in Studio — registration on, import "As&nbsp;Is".</div>
+      <div style="font-size:9.5px;color:var(--muted);margin-top:4px;line-height:1.5">Silhouette Type 1 marks at Studio's defaults. With this on, Nest ▦ keeps the mark corners clear. Cut with the DXF in Studio — registration on, import "As Is".</div>
       <div id="exp-regmarks-warn" style="display:none;font-size:10px;color:var(--danger,#f56565);margin-top:4px;line-height:1.5"></div>
     </div>
 
@@ -854,7 +865,7 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);fon
     <div style="display:grid;grid-template-columns:90px 28px 28px;gap:0 6px;align-items:center;margin-bottom:6px">
       <span style="font-size:11px;color:var(--muted)">Cut Lines</span>
       <input type="color" id="v3d-cut-color" value="#ff3333" style="width:28px;height:22px;border:1px solid var(--border);border-radius:3px;background:none;cursor:pointer;padding:1px" oninput="PC.applyV3dSettings()">
-      <input type="checkbox" id="v3d-show-cuts" checked onchange="PC.applyV3dSettings()" style="margin:0 auto;display:block;cursor:pointer;accent-color:var(--accent2)">
+      <input type="checkbox" id="v3d-show-cuts" checked autocomplete="off" onchange="PC.applyV3dSettings()" style="margin:0 auto;display:block;cursor:pointer;accent-color:var(--accent2)">
     </div>
     <div style="display:grid;grid-template-columns:90px 28px 28px;gap:0 6px;align-items:center;margin-bottom:6px">
       <span style="font-size:11px;color:var(--muted)">Edges</span>
@@ -993,7 +1004,7 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);fon
           <button class="tbtn" onclick="PC.exportTextures('jpg');PC.toggleLoadMenu()" style="width:100%;border:none;border-radius:0;text-align:left;padding:7px 12px">JPG (.jpg)</button>
         </div>
       </div>
-      <button class="tbtn danger" id="btn-reset" onclick="if(confirm('Are you sure you want to reset? This will remove the unfold, all textures and colors, and cannot be undone.')){PC.reset();PC.toggleLoadMenu();}" style="display:none;width:100%;border:none;border-radius:0;text-align:left;padding:7px 12px">Reset</button>
+      <button class="tbtn danger" id="btn-reset" onclick="if(PC.lockStop()) return;if(confirm('Are you sure you want to reset? This will remove the unfold, all textures and colors, and cannot be undone.')){PC.reset();PC.toggleLoadMenu();}" style="display:none;width:100%;border:none;border-radius:0;text-align:left;padding:7px 12px">Reset</button>
       <button class="tbtn" id="btn-new" onclick="PC.fullReset();PC.toggleLoadMenu()" style="display:none !important;visibility:hidden;position:absolute;pointer-events:none;width:100%;border:none;border-radius:0;text-align:left;padding:7px 12px">New Model</button>
     </div>
   </div>
@@ -1013,6 +1024,13 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);fon
     <button class="tbtn" id="btn-undo" onclick="PC.undo()" title="Undo (Ctrl+Z)" disabled style="opacity:.35;cursor:not-allowed;font-size:13px;padding:4px 9px" aria-label="Undo">↩</button>
     <button class="tbtn" id="btn-redo" onclick="PC.redo()" title="Redo (Ctrl+Y)" disabled style="opacity:.35;cursor:not-allowed;font-size:13px;padding:4px 9px" aria-label="Redo">↪</button>
   </div>
+  <!-- Only there while a locked .pdo is open, see LOCKED .PDO FILES in the script -->
+  <button class="tbtn" id="btn-lock" onclick="PC.showLock()" title="This file is locked. Click to enter the password." style="display:none;margin-left:4px;color:#ff8500;border-color:#ff8500">🔒 <span>Locked</span></button>
+  <style>
+    body.pc-locked #btn-lock{display:inline-block!important}
+    body.pc-locked :is(#btn-unfold,#btn-save-pap,#btn-upload-plaza,#btn-save-upload,#btn-set-thumb,#btn-admin-pdo,#btn-export-inner,#btn-reset,#btn-undo,#btn-redo,#btn-pattern-settings,
+      #tool-transform,#tool-rotate,#tool-nest,#tool-cut2d,#tool-tabflip,#tool-facetex,#tool-addtext,#tool-addimage,#btn-settings,#paper-settings select,#v3d-settings-bar input){opacity:.3!important;cursor:not-allowed!important}
+  </style>
   <!-- Help button (visible from the start so the guide + desktop app are reachable before loading a model) -->
   <div id="help-wrap" style="position:relative;margin-left:4px">
     <button class="tbtn" onclick="PC.toggleHelp()" title="Help">Help</button>
@@ -1025,13 +1043,13 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);fon
   </div>
   <div style="margin-left:auto;display:flex;align-items:center;gap:8px">
     <button class="tbtn primary" id="btn-unfold" onclick="PC.unfold()" style="display:none">Unfold</button>
-    <div id="status">Faces: <span id="s-faces">0</span> &nbsp;|&nbsp; Cuts: <span id="s-cuts">0</span></div>
+    <div id="status">Faces: <span id="s-faces">0</span> <b style="font-weight:inherit;margin:0 6px">|</b> Cuts: <span id="s-cuts">0</span></div>
     <div class="sep"></div>
     <div id="pc-auth-area" style="display:flex;align-items:center;gap:8px">
     
       
       <div id="pc-profile" style="position:relative">
-        <button id="pc-profile-btn" type="button" onclick="pcToggleProfileMenu(event)" title="" style="display:flex;align-items:center;gap:7px;background:none;border:1px solid var(--border);border-radius:20px;padding:3px 9px 3px 3px;cursor:pointer;color:var(--text);font-family:'Rajdhani',sans-serif">
+        <button id="pc-profile-btn" type="button" onclick="pcToggleProfileMenu(event)" title="" translate="no" style="display:flex;align-items:center;gap:7px;background:none;border:1px solid var(--border);border-radius:20px;padding:3px 9px 3px 3px;cursor:pointer;color:var(--text);font-family:'Rajdhani',sans-serif">
           <span style="display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--accent);color:#0d0f12;font-weight:700;font-size:12px"></span>
           <span style="font-size:11px;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
           <span style="font-size:9px;color:var(--muted)">▾</span>
@@ -1039,8 +1057,9 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);fon
         <div id="pc-profile-menu" style="display:none;position:absolute;right:0;top:100%;margin-top:6px;background:var(--panel);border:1px solid var(--border);border-radius:var(--r);min-width:170px;box-shadow:0 8px 24px rgba(0,0,0,.5);z-index:220;overflow:hidden">
           <div style="padding:9px 12px;border-bottom:1px solid var(--border)">
             <div style="font-size:9px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin-bottom:2px">Signed in as</div>
-            <div style="font-size:12px;color:var(--accent2);font-family:'Share Tech Mono',monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></div>
+            <div style="font-size:12px;color:var(--accent2);font-family:'Share Tech Mono',monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" translate="no"></div>
           </div>
+          <div id="pc-languages-place"></div>
           <a href="" onclick="pcCloseProfileMenu();return pcConfirmLeave(event)" style="display:block;padding:8px 12px;font-size:12px;color:var(--text);text-decoration:none;font-family:'Rajdhani',sans-serif;font-weight:600" onmouseover="this.style.background='rgba(255,255,255,.05)'" onmouseout="this.style.background='none'">📁 My uploads</a>
           <a href="#" onclick="pcCloseProfileMenu();pcDoLogout();return false;" style="display:block;padding:8px 12px;font-size:12px;color:var(--danger);text-decoration:none;font-family:'Rajdhani',sans-serif;font-weight:600;border-top:1px solid var(--border)" onmouseover="this.style.background='rgba(255,255,255,.05)'" onmouseout="this.style.background='none'">Log out</a>
         </div>
@@ -1049,6 +1068,7 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);fon
       <button class="tbtn" onclick="pcShowLogin()">Login</button>
     
     </div>
+    <div id="pc-languages" hidden></div>
   </div>
 </div>
 
@@ -1300,7 +1320,7 @@ function pcDesktopDirect(){
         <div id="v3d-facetex-notice" style="display:none;position:absolute;top:6px;left:50%;transform:translateX(-50%);font-size:10px;color:#ff8500;pointer-events:none;font-family:'Share Tech Mono',monospace;letter-spacing:.5px;white-space:nowrap;background:rgba(13,15,18,.75);padding:3px 10px;border-radius:4px;border:1px solid rgba(255,133,0,.35)">⚠ Cut lines disabled — Texture tool is active</div>
       <div id="upload-zone">
         <div class="uz-hero">
-        <div class="uz-title">Unfolder</div>
+        <h1 class="uz-title">Papercraft Unfolder</h1>
         <div class="uz-sub">Load a 3D model to begin</div>
         <div class="dz" id="dropzone">
           <input type="file" id="file-input" accept=".obj,.stl,.ply,.3ds,.fbx,.json,.pap,.pdo">
@@ -1387,22 +1407,22 @@ function pcDesktopDirect(){
               window.pcCloseAssistant=function(){var ov=document.getElementById('pc-asst-ov');if(ov)ov.remove();document.removeEventListener('keydown',esc);};
               window.pcShowAssistant=function(which){
                 var U='<div class="pc-asst-url"><code>'+PC_MCP_URL+'</code><button type="button" id="pc-asst-copy">Copy</button></div>';
-                var ASK='<li>Ask e.g. <b>&ldquo;Make me a papercraft fire engine.&rdquo;</b> Open the link it returns, then <b>Unfold</b> &amp; <b>Export</b>.</li>';
+                var ASK='<li>Ask e.g. &ldquo;Make me a papercraft fire engine.&rdquo; Open the link it returns, then &ldquo;Unfold&rdquo; &amp; &ldquo;Export&rdquo;.</li>';
                 var A={
                   claude:{name:'Claude',short:'Claude',free:'Works on a free Claude account.',steps:
-                    '<li>Open <b>Claude</b> (claude.ai or the desktop app).</li>'
-                    +'<li>Go to <b>Settings &rarr; Connectors</b> and choose <b>Add custom connector</b>.</li>'
-                    +'<li>Paste this address, then click <b>Add</b> (no sign-in needed):'+U+'</li>'
-                    +'<li>Turn <b>Papercraft Plaza</b> on in the chat tools menu.</li>'+ASK},
+                    '<li>Open Claude (claude.ai or the desktop app).</li>'
+                    +'<li>Go to &ldquo;Settings &rarr; Connectors&rdquo; and choose &ldquo;Add custom connector&rdquo;.</li>'
+                    +'<li>Paste this address, then click &ldquo;Add&rdquo; (no sign-in needed):'+U+'</li>'
+                    +'<li>Turn &ldquo;Papercraft Plaza&rdquo; on in the chat tools menu.</li>'+ASK},
                   grok:{name:'Grok',short:'Grok',free:'Works on a free Grok account.',steps:
-                    '<li>Open <b>Grok</b> at grok.com and go to <b>Connectors</b> (grok.com/connectors).</li>'
-                    +'<li>Click <b>New Connector</b>, then choose <b>Custom</b>.</li>'
-                    +'<li>Paste this as the <b>MCP server URL</b>, then add it (no authentication needed):'+U+'</li>'
-                    +'<li>Turn the <b>Papercraft Plaza</b> connector on in your chat.</li>'+ASK},
+                    '<li>Open Grok at grok.com and go to &ldquo;Connectors&rdquo; (grok.com/connectors).</li>'
+                    +'<li>Click &ldquo;New Connector&rdquo;, then choose &ldquo;Custom&rdquo;.</li>'
+                    +'<li>Paste this as the &ldquo;MCP server URL&rdquo;, then add it (no authentication needed):'+U+'</li>'
+                    +'<li>Turn the &ldquo;Papercraft Plaza&rdquo; connector on in your chat.</li>'+ASK},
                   mistral:{name:'Mistral Le Chat',short:'Le Chat',free:'Works on a free Le Chat account.',steps:
-                    '<li>Open <b>Le Chat</b> at chat.mistral.ai and open <b>Connectors</b>.</li>'
-                    +'<li>Click <b>+ Add Connector</b>, then switch to the <b>Custom MCP Connector</b> tab.</li>'
-                    +'<li>Name it (e.g. <b>PapercraftPlaza</b>, no spaces), paste this <b>Server URL</b>, then <b>Connect</b>:'+U+'</li>'
+                    '<li>Open Le Chat at chat.mistral.ai and open &ldquo;Connectors&rdquo;.</li>'
+                    +'<li>Click &ldquo;+ Add Connector&rdquo;, then switch to the &ldquo;Custom MCP Connector&rdquo; tab.</li>'
+                    +'<li>Name it (e.g. &ldquo;PapercraftPlaza&rdquo;, no spaces), paste this &ldquo;Server URL&rdquo;, then &ldquo;Connect&rdquo;:'+U+'</li>'
                     +'<li>Turn the connector on, and allow it if Le Chat asks.</li>'+ASK}
                 };
                 var cfg=A[which];if(!cfg)return;
@@ -1569,7 +1589,7 @@ function pcDesktopDirect(){
         <button class="tbtn" onclick="PC.nestSelectNone()" title="Clear the selection (Nest will then pack all pieces)" style="flex-shrink:0">Clear</button>
         <div class="tf-sep"></div>
         <button class="tbtn" id="nest-run-btn" onclick="PC.nestPieces()" title="Pack the selected pieces (or all pieces when nothing is selected) onto the pages, inside the margins" style="flex-shrink:0;color:var(--accent);border-color:var(--accent);font-weight:700">▦ Nest all</button>
-        <span style="font-size:9px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-left:6px">page margin = Settings ⚙ › Margin guide</span>
+        <span style="font-size:9px;color:var(--muted);line-height:1.25;min-width:0;margin-left:6px">page margin = Settings ⚙ › Margin guide</span>
       </div>
       <div id="paper-wrap">
         <canvas id="paper-canvas"></canvas>
@@ -2745,6 +2765,8 @@ let islandOffsets = []; // [{x,y}] per island id
 let isPDOFile = false; // true when a PDO file is loaded
 let _loadedPdoBytes = null;  // raw ArrayBuffer of the loaded .pdo (for admin re-upload)
 let _loadedPdoName  = null;  // original .pdo filename
+let pcLock = null;     // the lock of the .pdo that is open, null = not locked (see LOCKED .PDO FILES)
+let pcLockPassword = '';   // the last password that unlocked a file
 let islandDrag = null; // {islandId, startX, startY, origOff} OR {multi:true, origOffs:Map, startX, startY}
 let selectedIslands = new Set(); // set of islandIds currently selected
 let selectionBox = null; // {startX, startY, curX, curY} in canvas coords — rubber-band in progress
@@ -2795,9 +2817,9 @@ function _serializeOverlay(ov){
 function _deserializeOverlay(o){
   const ov = Object.assign({}, o);
   if(ov.type==='image' && ov._src){
-    const img = new Image();
-    img.src = ov._src;
-    ov._img = img;
+    const live = overlays.find(o => o._img && o._src === ov._src);   // already loaded: no blank moment
+    if(live) ov._img = live._img;
+    else { ov._img = new Image(); ov._img.onload = redrawPaper; ov._img.src = ov._src; }
   }
   return ov;
 }
@@ -3285,6 +3307,65 @@ function init(){
   function archiveOtherNames(names){
     return names.filter(n => !_isArchiveJunk(n) && !_isModelName(n));
   }
+  // Plain meshes (archive fallback when there is no .pdo/.pap), and the files an
+  // OBJ's materials may need.
+  const _isMeshName     = (n) => /\.(obj|stl|3ds|fbx)$/i.test(String(n||''));
+  const _isMaterialName = (n) => /\.(mtl|png|jpe?g|webp|gif|bmp|svg)$/i.test(String(n||''));
+  // &tex=<name>|<url> → {name, url}; a bare url is named after its file
+  // ("face.svg.txt" → "face"). Only our own domain, like ?load=.
+  function pcParseTexParam(v){
+    v = String(v||'').trim(); if(!v) return null;
+    let name, url;
+    const bar = v.indexOf('|');
+    if(bar > 0){ name = v.slice(0, bar).trim(); url = v.slice(bar + 1).trim(); }
+    else {
+      url = v;
+      try { name = decodeURIComponent(url.split('?')[0].split('/').pop() || ''); } catch(e){ name = ''; }
+      name = name.replace(/(\.svg)?\.[^.]+$/i, '');
+    }
+    if(!name || !url) return null;
+    if(!urlIsAllowed(url)){ console.warn('[tex] url not allowed:', url); return null; }
+    return { name, url };
+  }
+  // An OBJ from an archive: read its .mtl (its mtllib, else any .mtl beside it)
+  // and turn the materials into texture specs for pcApplyObjMaterials:
+  // map_Kd image → {name, blob, file}, plain Kd colour → {name, hex}.
+  async function pcArchiveObjMaterials(objBytes, objPath, allNames, getBytes){
+    const text = new TextDecoder().decode(objBytes);
+    const dir = objPath.includes('/') ? objPath.slice(0, objPath.lastIndexOf('/') + 1) : '';
+    const byBase = new Map();          // lower-case file name → entry (same folder wins)
+    allNames.filter(n => !_isArchiveJunk(n)).forEach(n => {
+      const b = n.split('/').pop().toLowerCase();
+      if(!byBase.has(b) || n.startsWith(dir)) byBase.set(b, n);
+    });
+    const libs = [...text.matchAll(/^[ \t]*mtllib[ \t]+(.+?)[ \t]*$/gm)].map(m => m[1].split(/[\\/]/).pop().toLowerCase());
+    let mtlEntries = libs.map(b => byBase.get(b)).filter(Boolean);
+    if(!mtlEntries.length) mtlEntries = allNames.filter(n => !_isArchiveJunk(n) && /\.mtl$/i.test(n) && n.startsWith(dir));
+    const specs = [];
+    for(const me of mtlEntries){
+      const mb = await getBytes(me); if(!mb) continue;
+      const mats = []; let cur = null;
+      for(const raw of new TextDecoder().decode(mb).split(/\r?\n/)){
+        const ln = raw.trim(); let m;
+        if((m = ln.match(/^newmtl\s+(.+)$/))){ cur = { name:m[1].trim(), kd:null, map:null }; mats.push(cur); }
+        else if(cur && (m = ln.match(/^Kd\s+([-\d.eE+]+)\s+([-\d.eE+]+)\s+([-\d.eE+]+)/))) cur.kd = [+m[1], +m[2], +m[3]];
+        else if(cur && (m = ln.match(/^map_Kd\s+(.+)$/))) cur.map = m[1].trim();
+      }
+      for(const mt of mats){
+        if(mt.map){
+          const toks = mt.map.split(/\s+/);                 // options first, file name last
+          const entry = [mt.map, toks[toks.length - 1]]
+            .map(s => byBase.get(s.split(/[\\/]/).pop().toLowerCase())).find(Boolean);
+          const ib = entry ? await getBytes(entry) : null;
+          if(ib){ specs.push({ name:mt.name, blob:new Blob([ib]), file:entry }); continue; }
+        }
+        if(mt.kd){
+          specs.push({ name:mt.name, hex:'#' + mt.kd.map(v => Math.max(0, Math.min(255, Math.round(v * 255))).toString(16).padStart(2, '0')).join('') });
+        }
+      }
+    }
+    return specs;
+  }
   // Exact resolution for the optional &file= hint (full path or bare filename).
   function resolveWantedEntry(names, wantName){
     const want = (wantName || '').toLowerCase();
@@ -3341,6 +3422,7 @@ function init(){
       const cleanup = (val) => { document.removeEventListener('keydown', onKey); overlay.remove(); resolve(val); };
 
       // Split "folder/" prefix from the file name for two-line display.
+      // File names are not translated.
       const splitName = (n) => {
         const base = n.split('/').pop();
         const dir  = n.length > base.length ? n.slice(0, n.length - base.length) : '';
@@ -3357,6 +3439,7 @@ function init(){
         const nameSpan = document.createElement('span');
         nameSpan.style.cssText = 'font-weight:600';
         nameSpan.textContent = base;                       // textContent → filename is never HTML
+        b.translate = false;
         b.appendChild(nameSpan);
         if(dir){
           const dirSpan = document.createElement('span');
@@ -3382,6 +3465,7 @@ function init(){
           row.title = "This file type can't be opened in papercraft studio";
           const nameSpan = document.createElement('span');
           nameSpan.textContent = base;
+          row.translate = false;
           row.appendChild(nameSpan);
           if(dir){
             const dirSpan = document.createElement('span');
@@ -3429,7 +3513,9 @@ function init(){
         const u = new URL(src, window.location.href);
         if(u.origin === window.location.origin){ u.searchParams.set('_pc', Date.now()); fetchUrl = u.toString(); }
       } catch(e){}
-      const res = await fetch(fetchUrl, { credentials:'omit', cache:'no-store' });
+      // Send the visitor's cookies along: without them the host's bot check answers
+      // with a 503 instead of the file.
+      const res = await fetch(fetchUrl, { credentials:'same-origin', cache:'no-store' });
       if(!res.ok) throw new Error('Download failed (HTTP '+res.status+').');
       const buf = new Uint8Array(await res.arrayBuffer());
       // Fingerprint what actually arrived, so a stale copy is obvious: this
@@ -3478,9 +3564,28 @@ function init(){
           getBytes = async (n) => extractRarEntry(buf, n);
         }
 
-        const modelNames = archiveModelNames(allNames);
-        const otherNames = archiveOtherNames(allNames);
-        if(!modelNames.length) throw new Error('No .pdo or .pap found inside the archive.');
+        let modelNames = archiveModelNames(allNames);
+        let otherNames = archiveOtherNames(allNames);
+        // No .pdo/.pap: fall back to a plain mesh (.obj/.stl/.3ds/.fbx). An OBJ
+        // brings the colours/textures of its .mtl along (pcArchiveObjMaterials).
+        let meshMode = false;
+        if(!modelNames.length){
+          modelNames = allNames.filter(n => !_isArchiveJunk(n) && _isMeshName(n));
+          otherNames = allNames.filter(n => !_isArchiveJunk(n) && !_isMeshName(n));
+          meshMode = modelNames.length > 0;
+          if(meshMode && isZip){
+            // the first pass only decompressed .pdo/.pap entries
+            const entries2 = fflate.unzipSync(buf, {
+              filter: f => !_isArchiveJunk(f && f.name) && (_isMeshName(f && f.name) || _isMaterialName(f && f.name))
+            });
+            getBytes = async (n) => entries2[n];
+          }
+        }
+        if(!modelNames.length){
+          const shown = otherNames.map(n => n.split('/').pop());
+          throw new Error('This archive has no model the studio can open (.pdo, .pap, .obj, .stl, .3ds or .fbx).'
+            + (shown.length ? ' It contains: ' + shown.slice(0, 12).join(', ') + (shown.length > 12 ? ', …' : '') : ''));
+        }
 
         // Decide which entry to open: an explicit &file= wins; otherwise open
         // the only model, or ask the user when there are several.
@@ -3501,11 +3606,38 @@ function init(){
         outBytes = await getBytes(chosen);
         if(!outBytes) throw new Error('Could not extract the selected model from the archive.');
         outName  = chosen.split('/').pop();
+        if(meshMode && /\.obj$/i.test(chosen)){
+          try {
+            const specs = await pcArchiveObjMaterials(outBytes, chosen, allNames, getBytes);
+            if(specs.length) window._pcPendingTexSpecs = specs;
+          } catch(e){ console.warn('[archive materials]', e); }
+        }
       } else {
         throw new Error('That download isn’t a .pdo, .pap, .zip, or .rar.');
       }
 
       // Hand the extracted bytes to the normal loader, exactly like an upload.
+      // Link options (the MCP connector sets them; all optional):
+      //   &autounfold=1  unfold + nest once the model is in (end of afterLoad):
+      //                  meshes always, a .pap only if it was saved before
+      //                  unfolding (end of loadPap); a .pdo keeps its layout
+      //   &size=<mm>     final largest dimension of a mesh, or &height=<mm> its
+      //                  Y height, instead of computeBaseBBox's unit guess
+      //   &tex=<name>|<url>  texture image for the OBJ faces after
+      //                  `usemtl <name>` (repeatable; a bare url is named
+      //                  after its file)
+      const isMesh = /\.(obj|stl|3ds|fbx)$/i.test(outName||'');
+      if(isMesh){
+        const ht = parseFloat(params.get('height')), sz = parseFloat(params.get('size'));
+        if(ht > 0)      window._pcPendingSize = { axis:'h',   mm:ht };
+        else if(sz > 0) window._pcPendingSize = { axis:'max', mm:sz };
+        const specs = params.getAll('tex').map(pcParseTexParam).filter(Boolean);
+        if(specs.length) window._pcPendingTexSpecs = (window._pcPendingTexSpecs || []).concat(specs);
+      }
+      if(params.get('autounfold')==='1'){
+        if(isMesh) window._pcAutoUnfoldPending = true;
+        else if(/\.pap$/i.test(outName||'')) window._pcAutoUnfoldPapPending = true;
+      }
       loadFile(new File([outBytes], outName, { type:'application/octet-stream' }));
       // Ask WordPress which post this download belongs to and whether the current
       // user may overwrite it. Passing the source URL as well as any ?post= id
@@ -3517,6 +3649,8 @@ function init(){
       } catch(e){ console.warn('[origin]', e); }
     } catch(err){
       console.error('[studio auto-load]', err);
+      window._pcPendingSize = null; window._pcPendingTexSpecs = null;
+      window._pcAutoUnfoldPending = false; window._pcAutoUnfoldPapPending = false;
       hideLoading();
       alert('Could not open the model: ' + ((err && err.message) ? err.message : err));
     }
@@ -3534,6 +3668,11 @@ function init(){
       const hit = (typeof pickEdge2D==='function') ? pickEdge2D(mx,my) : null;
       pcDebugEdge(hit ? hit.edgeKey3D : null, 'pattern view');
       e.preventDefault();
+      return;
+    }
+    if(pcLock){
+      pDrag={x:e.clientX,y:e.clientY,ox:pOff.x,oy:pOff.y};
+      pc.classList.add('grabbing');
       return;
     }
     // Right-click on an image overlay → context menu (projected ⇄ layout).
@@ -3805,6 +3944,15 @@ function init(){
     }
   });
   pc.addEventListener('mouseup', e=>{
+    if(pcLock){
+      const d=pDrag; pDrag=null; pc.classList.remove('grabbing');
+      if(e.button===0 && activeTool==='facecheck' && d && Math.abs(e.clientX-d.x)+Math.abs(e.clientY-d.y)<=4){
+        const r=pc.getBoundingClientRect();
+        pickFaceCheck(e.clientX-r.left, e.clientY-r.top);
+        drawPaper();
+      }
+      return;
+    }
     if(e.button===2||e.button===1){
       pDrag=null;
       if(islandDrag && islandDrag.multi){
@@ -3909,7 +4057,7 @@ function init(){
   });
   pc.addEventListener('mouseleave', ()=>{pDrag=null;islandDrag=null;islandRotate=null;selectionBox=null;hoveredEdge2D=null;hoveredFacePoly=null;pc.classList.remove('grabbing');drawPaper();});
   pc.addEventListener('dblclick', e=>{
-    if(e.button !== 0) return;
+    if(e.button !== 0 || pcLock) return;
     const rect=pc.getBoundingClientRect();
     const mx=e.clientX-rect.left, my=e.clientY-rect.top;
     const hit = pickOverlayAtScreen(mx, my);
@@ -4317,6 +4465,7 @@ function afterLoad(){
   modelScaleFactor = 1;
   objects.forEach(o=>o.mesh.scale.setScalar(1));
   computeBaseBBox();
+  pcApplyPendingSize();          // &size= / &height= from the link (meshes only)
   buildEdgeMeta();
   buildObjList();
   buildTexList();
@@ -4330,6 +4479,175 @@ function afterLoad(){
   modelLoaded = true;
   applyV3dSettings();
   rebuildEdgeLines();
+  // OBJ `usemtl` hex colors stashed by parseOBJ: turn each distinct color into
+  // a color-map texture (same structure confirmColorTex builds) and assign the
+  // faces. Must run after computeBaseBBox's unit auto-scale, because the
+  // face-texture overlays copy each mesh's world matrix.
+  if(_pendingObjFaceColors && _pendingObjFaceColors.length){
+    try{
+      _pendingObjFaceColors.forEach(({oi,fi,hex})=>faceTexMap.set(oi+':'+fi, pcColorTexIdx(hex)));
+      buildTexList(); buildTexList2();
+      try{ buildFacetexBar(); }catch(e){}
+      rebuildFaceTexMeshes();
+    }catch(err){ console.warn('[obj usemtl colors]', err); }
+    _pendingObjFaceColors = null;
+  }
+  // Texture images for `usemtl <name>` faces (&tex= link params, or the .mtl of
+  // an OBJ from an archive). They load async, so the auto-unfold waits for them.
+  if(window._pcPendingTexSpecs && window._pcPendingTexSpecs.length){
+    pcApplyObjMaterials().catch(err=>console.warn('[obj textures]', err)).then(pcRunAutoUnfold);
+  } else {
+    _pendingObjFaceMtls = null; window._pcPendingTexSpecs = null;
+    pcRunAutoUnfold();
+  }
+}
+
+// ?autounfold=1 (MCP links): unfold and nest without any clicks, so the AI's
+// link lands on a finished, printable sheet.
+function pcRunAutoUnfold(){
+  if(!window._pcAutoUnfoldPending) return;
+  window._pcAutoUnfoldPending = false;
+  setTimeout(()=>{
+    try{ unfold(); }catch(err){ console.error('[autounfold] unfold failed', err); return; }
+    setTimeout(()=>{ try{ nestPieces(); }catch(err){ console.warn('[autounfold] nest failed', err); } }, 80);
+  }, 120);
+}
+
+// &size=<mm> (largest dimension) / &height=<mm> (Y) from the studio link: set
+// the final size directly instead of trusting computeBaseBBox's unit guess
+// (a model drawn 2 units tall would otherwise come out 2 m tall).
+function pcApplyPendingSize(){
+  const ps = window._pcPendingSize; window._pcPendingSize = null;
+  if(!ps || !baseBBox || !(ps.mm > 0)) return;
+  const base = ps.axis === 'h' ? baseBBox.h : Math.max(baseBBox.w, baseBBox.h, baseBBox.d);
+  if(!(base > 0.001)) return;
+  modelScaleFactor = ps.mm / base;
+  objects.forEach(o=>{ o.mesh.scale.setScalar(modelScaleFactor); o.mesh.updateMatrixWorld(true); });
+  try{ if(bboxOverlayGroup) buildBboxOverlay(); }catch(e){}
+}
+
+// Index of the colour-map texture for a hex colour, creating it if needed
+// (same structure confirmColorTex builds: 1×1 canvas, url = the hex).
+function pcColorTexIdx(hex){
+  hex = String(hex).toLowerCase();
+  const found = textures.findIndex(t => t && t.isColor && String(t.url).toLowerCase() === hex);
+  if(found >= 0) return found;
+  const cv=document.createElement('canvas'); cv.width=1; cv.height=1;
+  const c2=cv.getContext('2d'); c2.fillStyle=hex; c2.fillRect(0,0,1,1);
+  const img=new Image(); img.src=cv.toDataURL();
+  const tex=new THREE.Texture(cv); tex.needsUpdate=true; tex.flipY=true;
+  textures.push({name:hex, url:hex, threeTexture:tex, img, isColor:true});
+  return textures.length-1;
+}
+
+// ── OBJ material textures (&tex= link params / an archive's .mtl) ────────────
+// Specs in window._pcPendingTexSpecs: {name, url} | {name, blob, file} | {name, hex}.
+// Faces after `usemtl <name>` (case-insensitive) get that texture through their
+// own vt UVs: the whole object when all its faces share one image (assignTex),
+// otherwise per face (faceTexMap). One image and no matching names: it goes on
+// every object that has UVs. They join the normal texture list, so the texture
+// tool can edit or replace them afterwards.
+async function pcApplyObjMaterials(){
+  const faceMtls = _pendingObjFaceMtls || []; _pendingObjFaceMtls = null;
+  const specs = window._pcPendingTexSpecs || []; window._pcPendingTexSpecs = null;
+  if(!specs.length) return;
+  await null;                    // loadFile hides the overlay right after afterLoad
+  showLoading('Loading textures…');
+  try{
+    const byName = new Map(), bySrc = new Map();
+    for(const sp of specs){
+      try{
+        let ti;
+        if(sp.hex) ti = pcColorTexIdx(sp.hex);
+        else {
+          const key = sp.url || sp.file || sp.name;
+          ti = bySrc.has(key) ? bySrc.get(key) : await pcLoadTexFromSource(sp);
+          bySrc.set(key, ti);
+        }
+        byName.set(String(sp.name).toLowerCase(), ti);
+      }catch(err){ console.warn('[obj textures] ' + sp.name + ':', err); }
+    }
+    if(!byName.size) return;
+    const perObj = new Map();    // objIdx → Map(faceIdx → texIdx)
+    faceMtls.forEach(({oi, fi, name})=>{
+      const ti = byName.get(String(name).toLowerCase());
+      if(ti === undefined) return;
+      let m = perObj.get(oi); if(!m){ m = new Map(); perObj.set(oi, m); }
+      m.set(fi, ti);
+    });
+    if(!perObj.size){
+      const imgs = [...new Set(specs.filter(s=>!s.hex).map(s=>byName.get(String(s.name).toLowerCase())).filter(v=>v !== undefined))];
+      if(imgs.length === 1) objects.forEach((o, oi)=>{ if(o.hasUV) assignTex(imgs[0], oi); });
+    } else {
+      perObj.forEach((m, oi)=>{
+        const o = objects[oi]; if(!o) return;
+        const nFaces = o.mesh.geometry.attributes.position.count / 3;
+        const tis = [...new Set(m.values())];
+        if(m.size === nFaces && tis.length === 1 && !textures[tis[0]].isColor) assignTex(tis[0], oi);
+        else m.forEach((ti, fi)=>faceTexMap.set(oi + ':' + fi, ti));
+      });
+    }
+    buildTexList(); buildTexList2();
+    try{ buildFacetexBar(); }catch(e){}
+    rebuildFaceTexMeshes();
+    if(unfolded) drawPaper();
+  } finally { hideLoading(); }
+}
+
+// Fetch/decode one texture image into the texture list → its index. SVG (also
+// when stored as .svg.txt / served as text/plain) is drawn at up to 2048 px and
+// kept as a PNG, so .pap saves, PDFs and the desktop app see a plain bitmap.
+async function pcLoadTexFromSource(sp){
+  let blob = sp.blob;
+  if(!blob){
+    const res = await fetch(sp.url, { credentials:'same-origin', cache:'no-store' });
+    if(!res.ok) throw new Error('HTTP ' + res.status);
+    blob = await res.blob();
+  }
+  let isSvg = /svg/i.test(blob.type) || /\.svg(\.txt)?$/i.test(sp.file || String(sp.url||'').split('?')[0]);
+  if(!isSvg && !/^image\/(png|jpe?g|webp|gif|bmp)/i.test(blob.type)){
+    isSvg = /<svg[\s>]/i.test(await blob.slice(0, 4096).text());
+  }
+  if(isSvg) blob = new Blob([pcSizedSvg(await blob.text(), 2048)], { type:'image/svg+xml' });
+  const src = URL.createObjectURL(blob);
+  const img = await new Promise((ok, bad)=>{
+    const im = new Image();
+    im.onload = ()=>ok(im); im.onerror = ()=>bad(new Error('not a readable image'));
+    im.src = src;
+  });
+  const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+  if(!w || !h) throw new Error('image has no size');
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  cv.getContext('2d').drawImage(img, 0, 0, w, h);
+  let url = src;
+  if(isSvg){
+    const png = await new Promise(ok => cv.toBlob(ok, 'image/png'));
+    if(png){ URL.revokeObjectURL(src); url = URL.createObjectURL(png); }
+  }
+  const tex = new THREE.CanvasTexture(cv); tex.flipY = true; tex.needsUpdate = true;
+  textures.push({ name: sp.file ? sp.file.split('/').pop() : sp.name, url, threeTexture:tex, img:cv });
+  return textures.length - 1;
+}
+
+// Give an SVG a pixel size (longest side = maxPx, from its viewBox or
+// width/height) so it rasterises crisply; adds the SVG namespace if missing.
+function pcSizedSvg(text, maxPx){
+  try{
+    if(!/<svg\b[^>]*\sxmlns\s*=/i.test(text)) text = text.replace(/<svg\b/i, '<svg xmlns="http://www.w3.org/2000/svg"');
+    const doc = new DOMParser().parseFromString(text, 'image/svg+xml');
+    const svg = doc.documentElement;
+    if(!svg || svg.nodeName.toLowerCase() !== 'svg' || doc.getElementsByTagName('parsererror').length) return text;
+    const vb = (svg.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number);
+    let w, h;
+    if(vb.length === 4 && vb[2] > 0 && vb[3] > 0){ w = vb[2]; h = vb[3]; }
+    else {
+      w = parseFloat(svg.getAttribute('width')) || maxPx; h = parseFloat(svg.getAttribute('height')) || maxPx;
+      svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+    }
+    const k = maxPx / Math.max(w, h);
+    svg.setAttribute('width', Math.round(w * k)); svg.setAttribute('height', Math.round(h * k));
+    return new XMLSerializer().serializeToString(doc);
+  }catch(e){ return text; }
 }
 
 function computeBaseBBox(){
@@ -5053,11 +5371,442 @@ function parsePDO(buffer, fname) {
   //   <= 5 → Pepakura Designer 3/4/5  (single shared vertex pool, objIdx/partNum per face)
   //   >= 6 → Pepakura Designer 6+     (multiple independent parts, each with own vertex pool)
   const appVersion = new DataView(buffer).getUint32(10, true);
+  const lock = pcReadPdoLock(buffer);
   if(appVersion <= 5){
     parsePDO_v3(buffer, fname);
   } else {
     parsePDO_v6(buffer, fname);
   }
+  if(lock && modelLoaded){ pcSetLock(lock); pcShowLock(); }
+}
+
+// ── LOCKED .PDO FILES ────────────────────────────────────────────────────────
+// Pepakura Designer can save a file as read-only, with or without a password.
+// Such a file can be looked at, checked with the face check tool and printed.
+// Everything else waits for the password. The file doesn't hold the password
+// but an MD5 of it: password + texture setting, and in files of version 5 and
+// older the number of edges + faces in front of that. The geometry itself isn't
+// hidden, so the lock is a rule we keep to, as Pepakura does.
+//
+// While pcLock is set, the functions at the end of this module do nothing but
+// show the lock window, except for the ones in PC_LOCK_ALLOWED. So a new tool
+// is off limits for a locked file until it is added there. The mouse has its
+// own checks: look for pcLock.
+const PC_LOCK_ALLOWED = new Set([
+  // opening another model
+  'openFile','handleFile','loadPrimitive','openPap','fullReset','showSamplesSub','hideSamplesSubSoon',
+  'toggleLoadMenu','openLoadMenu','cancelLoadMenuClose','closeLoadMenuSoon',
+  // looking at the model and the pattern
+  'setProj','toggleProj','preset','fit','pFit','pZoom','toggleWire','toggleSeams','toggleHideTex','updateHideTexBtn',
+  'toggleVis','toggleVisPanel','buildVisPanel','toggleV3dSettings','applyV3dSettings','rebuildEdgeLines','applyFov',
+  'toggleBboxDisplay','toggleBboxUnit','toggleViewSettings','redrawPaper',
+  // printing
+  'printPattern',
+  // the studio itself
+  'toggleGlobalSettings','openPreferences','closePreferences','applyUiScale','saveUserPrefs','toggleHelp','showVersionInfo',
+  'closeExportSettings','hideExportSubSoon','hasModel','isPDO','showLock','lockStop',
+  'edgeDebugToggle','edgeDebugActive','edgeDebugByKey','hideObjectsActive',
+]);
+
+function pcMd5(bytes){
+  const n = bytes.length, size = ((n + 8 >> 6) + 1) * 64, all = new Uint8Array(size), dv = new DataView(all.buffer);
+  all.set(bytes); all[n] = 128; dv.setUint32(size - 8, n * 8, true);
+  const turn = [7,12,17,22, 5,9,14,20, 4,11,16,23, 6,10,15,21];
+  let h = [0x67452301, 0xefcdab89, 0x98badcfe, 0x10325476];
+  for(let o = 0; o < size; o += 64){
+    let [a, b, c, d] = h;
+    for(let i = 0; i < 64; i++){
+      const round = i >> 4;
+      const f = [(b & c) | (~b & d), (d & b) | (~d & c), b ^ c ^ d, c ^ (b | ~d)][round];
+      const g = [i, 5*i + 1, 3*i + 5, 7*i][round] % 16;
+      const x = (a + f + Math.floor(Math.abs(Math.sin(i + 1)) * 4294967296) + dv.getUint32(o + g*4, true)) >>> 0;
+      const s = turn[round*4 + i%4];
+      a = d; d = c; c = b;
+      b = (b + (x << s | x >>> (32 - s))) >>> 0;
+    }
+    h = [h[0] + a, h[1] + b, h[2] + c, h[3] + d].map(v => v >>> 0);
+  }
+  return h.map(v => [0,8,16,24].map(s => (v >>> s & 255).toString(16).padStart(2, '0')).join('')).join('');
+}
+
+// Everything in the header of a .pdo that has to do with the lock.
+//   tex:   0 = not locked, 1 / 2 = locked, 2 = Pepakura lets others change the textures
+//   flags: 2 bytes. One says there is a password, the other shows the maker's comment
+//          at startup. Which is which in version 6 isn't sure, so don't trust one alone.
+//   list:  only filled in locked files of version 6. Unknown what is in it.
+function pcPdoLockFields(data){
+  const bytes = new Uint8Array(data), view = new DataView(bytes.buffer);
+  let c = 10;
+  const u32 = () => { const v = view.getUint32(c, true); c += 4; return v; }, skip = n => { c += n; };
+  const version = u32(), step = u32() ? 2 : 1; u32();          // step: bytes per letter
+  const h = { bytes, version, step, shift: 0, flags: [0, 0], list: bytes.slice(0, 0), count: null };
+  if(version > 4){ skip(u32()); h.shift = u32(); }
+  skip(u32()); skip(u32());                                    // locale, codepage
+  h.texAt = c; h.tex = u32();
+  const flags = () => { h.flags = [bytes[c], bytes[c + 1]]; c += 2; };
+  const key = () => {
+    const n = u32(); h.key = '';
+    for(let i = 0; i < n - step; i += step) h.key += String.fromCharCode((bytes[c + i] - h.shift) & 255);
+    c += n; h.end = bytes.slice(c - step, c);                  // the end mark isn't always 0
+  };
+  if(version >= 6){ flags(); key(); const n = 8 * u32(); h.list = bytes.slice(c, c + n); c += n; }
+  else { key(); if(version === 5) flags(); }
+  h.restAt = c;
+  try {
+    let count = 0;                                             // edges + faces
+    skip(32);                                                  // height and origin
+    for(let g = u32(); g > 0; g--){
+      skip(u32()); skip(1); skip(u32() * 24);                  // name, visible, vertices
+      const faces = u32();
+      for(let f = 0; f < faces; f++){ skip(40); skip(u32() * 85); }
+      const edges = u32(); skip(edges * 22);
+      count += faces + edges;
+    }
+    h.count = count;
+  } catch(e){}
+  return h;
+}
+// The lock of a .pdo, or null when it isn't locked.
+function pcReadPdoLock(data){
+  try {
+    const h = pcPdoLockFields(data);
+    const lock = { version: h.version, key: h.key.slice(0, 32).toLowerCase(), tex: String(h.tex), count: String(h.count), list: h.list };
+    lock.noPassword = pcLockFits(lock, '');                    // "No Password (No one can edit this file)"
+    return h.tex === 1 || h.tex === 2 || (h.flags[1] === 1 && !lock.noPassword) ? lock : null;
+  } catch(e){ console.warn('[lock]', e); return null; }
+}
+// The bytes of a .pdo with another lock. want: { password } for a new lock,
+// { keep: lock } for the one the maker put on it, or {} for no lock.
+function pcPdoWithLock(data, want){
+  const h = pcPdoLockFields(data), locked = !!pcReadPdoLock(data), lock = want.keep || want.password;
+  if(want.keep ? locked : !lock && !locked) return data;       // already as it should be
+  const tex = want.keep ? +want.keep.tex : lock ? 1 : 0;
+  let key = want.keep && want.keep.key;
+  if(!key){
+    if(h.version < 6 && h.count === null) throw new Error('The lock could not be written');
+    key = pcMd5(new TextEncoder().encode((h.version < 6 ? h.count : '') + (want.password || '') + tex));
+  }
+  const list = want.keep ? want.keep.list : h.list.slice(0, 0), W = _pdoWriter(), on = lock ? 1 : 0;
+  const flags = () => { W.u8(h.version >= 6 ? on : h.flags[0]); W.u8(on); };
+  W.raw(h.bytes.subarray(0, h.texAt)); W.u32(tex);
+  if(h.version >= 6) flags();
+  W.u32((key.length + 1) * h.step);
+  for(const letter of key){ W.u8(letter.charCodeAt(0) + h.shift); if(h.step === 2) W.u8(h.shift); }
+  W.raw(h.end);
+  if(h.version >= 6){ W.u32(list.length / 8); W.raw(list); } else if(h.version === 5) flags();
+  W.raw(h.bytes.subarray(h.restAt));
+  const out = W.build(), made = pcReadPdoLock(out);            // never hand out a file that can't be opened again
+  if(lock ? !made || (want.password && !pcLockFits(made, want.password)) : made) throw new Error('The lock could not be written');
+  return out;
+}
+function pcLockFits(lock, password){
+  const ansi = s => Uint8Array.from(s, l => l.charCodeAt(0) & 255), utf8 = s => new TextEncoder().encode(s);
+  return [password + lock.tex, lock.count + password + lock.tex]
+    .some(s => pcMd5(utf8(s)) === lock.key || pcMd5(ansi(s)) === lock.key);
+}
+
+// Switches the studio to looking only (lock) or back to everything (null).
+function pcSetLock(lock){
+  pcLock = lock;
+  if(!lock){ const open = document.getElementById('pc-lock'); if(open) open.remove(); }   // another model was opened
+  document.body.classList.toggle('pc-locked', !!lock);
+  document.querySelectorAll('#paper-settings select, #v3d-settings-bar input').forEach(el => { el.disabled = !!lock; });
+  if(lock){
+    undoStack = []; redoStack = []; _updateUndoButtons();      // steps of the model that was open before
+    pcClearXform();
+    hoveredEdgeIdx = -1; pathEdgeIndices = []; rebuildHoverLine();
+    document.getElementById('settings-modal').classList.remove('open');
+    ['export-settings-modal','obj-tex-modal','color-tex-modal'].forEach(id => { const el = document.getElementById(id); if(el) el.style.display = 'none'; });
+  }
+  if(modelLoaded){ setTool('transform'); buildVisPanel(); }
+}
+// For everything that isn't allowed: true when it has to stop, and says why.
+function pcLockStop(){
+  if(pcLock) pcShowLock();
+  return !!pcLock;
+}
+function pcShowLock(){
+  if(!pcLock) return;
+  const old = document.getElementById('pc-lock'); if(old) old.remove();
+  const wrap = document.createElement('div');
+  wrap.id = 'pc-lock';
+  wrap.style.cssText = 'position:fixed;inset:0;z-index:600;background:rgba(0,0,0,.72);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center';
+  wrap.innerHTML = '<form autocomplete="off" role="dialog" aria-modal="true" aria-labelledby="pc-lock-title" style="background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:22px 24px;width:400px;max-width:92vw;box-sizing:border-box;box-shadow:0 16px 48px rgba(0,0,0,.8);font-family:\'Rajdhani\',sans-serif">'
+    + '<h3 id="pc-lock-title" style="color:var(--accent);font-size:15px;letter-spacing:2px;text-transform:uppercase;margin:0 0 8px">🔒 <span>This file is locked</span></h3>'
+    + '<p style="color:var(--text);font-size:13px;line-height:1.6;margin:0 0 8px">You can look at the 3D model and the pattern, use the face check tool and print the pattern.</p>'
+    + (pcLock.noPassword
+      ? '<p style="color:var(--text);font-size:13px;line-height:1.6;margin:0 0 16px">The maker locked it without a password, ' + (window.PC_IS_ADMIN ? 'so only an admin can unlock it.' : 'so nobody can unlock it.') + '</p>'
+      : '<p style="color:var(--text);font-size:13px;line-height:1.6;margin:0 0 12px">For everything else you need the password of the maker.</p>'
+        // not a password field: browsers would fill in, or offer to keep, the password of this website
+        + '<input type="text" id="pc-lock-password" placeholder="Password" aria-label="Password" autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore translate="no" style="width:100%;box-sizing:border-box;background:var(--bg);border:1px solid var(--border);border-radius:var(--r);color:var(--text);font-size:14px;padding:8px 10px;outline:none">'
+        + '<p id="pc-lock-wrong" role="alert" style="visibility:hidden;color:var(--danger);font-size:12.5px;margin:5px 0 10px">That password is not correct.</p>')
+    + '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">'
+    + '<button type="button" class="tbtn" id="pc-lock-view" style="padding:8px 16px;font-size:13px">View only</button>'
+    + (window.PC_IS_ADMIN ? '<button type="button" class="tbtn" id="pc-lock-admin" style="padding:8px 10px;font-size:13px">Unlock as admin</button>' : '')
+    + (pcLock.noPassword ? '' : '<button type="submit" class="tbtn primary" style="padding:8px 22px;font-size:13px">Unlock</button>')
+    + '</div></form>';
+  const close = () => wrap.remove(), input = wrap.querySelector('input'), admin = wrap.querySelector('#pc-lock-admin');
+  const unlock = () => {
+    close(); pcSetLock(null);
+    if(typeof pcNotify === 'function') pcNotify('File unlocked', 'You can use everything now.', 'ok');
+  };
+  wrap.querySelector('#pc-lock-view').onclick = close;
+  if(admin) admin.onclick = unlock;                            // the website's own admins need no password
+  wrap.addEventListener('mousedown', e => { if(e.target === wrap) close(); });
+  wrap.addEventListener('keydown', e => { e.stopPropagation(); if(e.key === 'Escape') close(); });
+  wrap.querySelector('form').addEventListener('submit', e => {
+    e.preventDefault();
+    if(!pcLock || !input){ close(); return; }
+    const typed = input.value;
+    const right = typed && [typed, typed.trim()].find(p => p && pcLockFits(pcLock, p));
+    if(right){
+      pcLockPassword = right;
+      unlock();
+      return;
+    }
+    wrap.querySelector('#pc-lock-wrong').style.visibility = 'visible';
+    input.select();
+  });
+  document.body.appendChild(wrap);
+  (input || wrap.querySelector('#pc-lock-view')).focus();
+}
+// The window before saving as .pdo: lock the file or not? Gives what
+// pcPdoWithLock wants, or null when it was cancelled. fresh: the file is made
+// from scratch, so only a lock of version 6 can be taken over from the old one.
+function pcAskPdoLock(fresh){
+  const old = isPDOFile && _loadedPdoBytes ? pcReadPdoLock(_loadedPdoBytes) : null;
+  const known = old && !old.noPassword && pcLockFits(old, pcLockPassword) ? pcLockPassword : '';
+  const canKeep = !!old && (!fresh || old.version >= 6);
+  const before = document.getElementById('pc-pdo-save'); if(before) before.remove();
+  return new Promise(done => {
+    const wrap = document.createElement('div');
+    wrap.id = 'pc-pdo-save';
+    wrap.style.cssText = 'position:fixed;inset:0;z-index:600;background:rgba(0,0,0,.72);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center';
+    wrap.innerHTML = '<form autocomplete="off" role="dialog" aria-modal="true" aria-labelledby="pc-pdo-title" style="background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:22px 24px;width:400px;max-width:92vw;box-sizing:border-box;box-shadow:0 16px 48px rgba(0,0,0,.8);font-family:\'Rajdhani\',sans-serif">'
+      + '<h3 id="pc-pdo-title" style="color:var(--accent);font-size:15px;letter-spacing:2px;margin:0 0 12px">Pepakura (.pdo)</h3>'
+      + '<label style="display:flex;align-items:center;gap:9px;color:var(--text);font-size:14px;cursor:pointer;margin:0 0 16px"><input type="checkbox" id="pc-pdo-lock" style="accent-color:var(--accent);width:16px;height:16px;margin:0;flex:none"><span>Lock this file with a password</span></label>'
+      + '<div id="pc-pdo-more" style="display:none">'
+      // not a password field, for the same reason as in the lock window
+      + '<input type="text" id="pc-pdo-password" placeholder="Password" aria-label="Password" autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore translate="no" style="width:100%;box-sizing:border-box;background:var(--bg);border:1px solid var(--border);border-radius:var(--r);color:var(--text);font-size:14px;padding:8px 10px;outline:none">'
+      + '<p id="pc-pdo-wrong" role="alert" style="display:none;color:var(--danger);font-size:12.5px;line-height:1.5;margin:6px 0 0">Type a password. Use only the letters a–z, numbers and symbols.</p>'
+      + (canKeep && !known ? '<p style="color:var(--text);font-size:13px;line-height:1.6;margin:8px 0 0">Leave it empty to keep the lock of the maker.</p>' : '')   // only an admin gets here without the password
+      + '<p style="color:var(--text);font-size:13px;line-height:1.6;margin:8px 0 16px">Without the password, others can only look at the model and the pattern and print it. Write the password down: nobody can get it back for you.</p>'
+      + '</div>'
+      + '<div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">'
+      + '<button type="button" class="tbtn" id="pc-pdo-cancel" style="padding:8px 16px;font-size:13px">Cancel</button>'
+      + '<button type="submit" class="tbtn primary" id="pc-pdo-go" style="padding:8px 22px;font-size:13px">Save</button>'
+      + '</div></form>';
+    const at = id => wrap.querySelector('#pc-pdo-' + id), tick = at('lock'), input = at('password');
+    const close = answer => { wrap.remove(); done(answer); };
+    const show = () => { at('more').style.display = tick.checked ? '' : 'none'; };
+    tick.checked = !!old; input.value = known; show();
+    tick.onchange = () => { show(); if(tick.checked) input.focus(); };
+    input.oninput = () => { at('wrong').style.display = 'none'; };
+    at('cancel').onclick = () => close(null);
+    wrap.addEventListener('mousedown', e => { if(e.target === wrap) close(null); });
+    wrap.addEventListener('keydown', e => { e.stopPropagation(); if(e.key === 'Escape') close(null); });
+    wrap.querySelector('form').addEventListener('submit', e => {
+      e.preventDefault();
+      if(!tick.checked) return close({});
+      if(canKeep && input.value === known) return close({ keep: old });
+      // other letters: no telling how Pepakura would turn them into bytes
+      const password = input.value.trim();
+      if(/^[\x20-\x7e]+$/.test(password)) return close({ password });
+      at('wrong').style.display = ''; input.focus();
+    });
+    document.body.appendChild(wrap);
+    at('go').focus();
+  });
+}
+// The functions the page can call, with the lock in front of them.
+function pcWithLock(api){
+  const out = {};
+  Object.keys(api).forEach(name => {
+    if(PC_LOCK_ALLOWED.has(name) || typeof api[name] !== 'function'){ out[name] = api[name]; return; }
+    out[name] = function(...args){
+      if(!pcLock) return api[name](...args);
+      if(name === 'setTool' && args[0] === 'facecheck') return setTool(activeTool === 'facecheck' ? 'transform' : 'facecheck');
+      if(name === 'showExportSub') return;                     // opens by just pointing at it
+      if(['buildPapBlob','captureScreenshot','getLoadedPdo'].includes(name)) throw new Error('This file is locked');
+      pcShowLock();
+    };
+  });
+  return out;
+}
+
+// ── TEXTS AND PICTURES OF A .PDO ─────────────────────────────────────────────
+// Besides the pieces, a .pdo holds the texts and pictures its maker put on the
+// sheets: titles, instructions, logos, whole coloured pages. They become normal
+// overlays, with fromPdo set. Both binary parsers use this.
+
+// One text of the file: its length in bytes, then the letters (every byte minus
+// the shift, 1 or 2 bytes a letter). The last letter is an end mark, which isn't
+// always 0.
+function pcPdoText(bytes, view, at, shift, wide, codepage){
+  const n = view.getUint32(at, true), raw = bytes.slice(at + 4, at + 4 + n).map(b => b - (shift || 0));
+  const page = codepage || '';
+  const letters = wide ? 'utf-16le'
+    : { 932:'shift_jis', 936:'gbk', 949:'euc-kr', 950:'big5', 874:'windows-874', 65001:'utf-8' }[parseInt(page, 10)]
+    || (/jis/i.test(page) ? 'shift_jis' : /^125\d$/.test(page) ? 'windows-' + page : 'windows-1252');
+  const text = new TextDecoder(letters).decode(raw.subarray(0, Math.max(0, n - (wide ? 2 : 1))));
+  return { text: text.replace(/[\0\r]/g, ''), end: at + 4 + n };
+}
+
+// Reads the texts and the two lists of pictures; they start right after the
+// pieces. The first list lies on top of the pieces, the second one under them.
+// Boxes are in mm, in the space of the file: the printable parts of all sheets,
+// packed edge to edge.
+function pcPdoReadExtras(bytes, view, at, shift, wide, codepage){
+  const out = { texts: [], pics: [], end: at };
+  const u32 = () => { const v = view.getUint32(at, true); at += 4; return v; };
+  const box = () => { const [x, y, w, h] = [0,8,16,24].map(o => view.getFloat64(at + o, true)); at += 32; return { fileAt: at - 32, x, y, w, h }; };
+  const str = () => { const s = pcPdoText(bytes, view, at, shift, wide, codepage); at = s.end; return s.text; };
+  const usable = b => [b.x, b.y, b.w, b.h].every(v => Math.abs(v) < 2e4) && b.w > 0 && b.h > 0;
+  for(let i = u32(); i > 0; i--){
+    const b = box();
+    b.gap = view.getFloat64(at, true); at += 8;                // extra room between lines, mm
+    b.color = u32(); b.size = u32(); b.font = str(); b.lines = [];
+    for(let n = u32(); n > 0; n--) b.lines.push(str());
+    if(usable(b) && b.size > 0 && b.lines.some(l => l.trim())) out.texts.push(b);
+  }
+  for(const under of [false, true]){
+    for(let i = u32(); i > 0; i--){
+      const b = box(), w = u32(), h = u32(), compLen = u32();
+      b.under = under; b.tex = { offset: at, compLen, w, h, expectedBytes: w*h*3 };
+      at += compLen;
+      if(usable(b) && w >= 1 && w <= 8192 && h >= 1 && h <= 8192 && compLen > 6 && at <= bytes.length) out.pics.push(b);
+    }
+  }
+  out.end = at;
+  return out;
+}
+
+// Puts them on the pattern, which has whole sheets (sheetW × sheetH, with margins
+// mx and my) where the file only has the printable parts. A text goes on the sheet
+// of its centre, like a piece. A picture across several sheets is cut up, as
+// Pepakura prints it. What is parked left of or above the sheets stays there.
+// Returns where the last one on a sheet ends, in mm.
+function pcPdoAddExtras(bytes, extras, decode, sheetW, sheetH, mx, my){
+  const tw = sheetW - 2*mx, th = sheetH - 2*my, end = { x: 0, y: 0 }, todo = [];
+  if(!extras || !(tw > 0) || !(th > 0)) return end;
+  const add = (ov, box, onSheet) => {
+    ov = Object.assign({ id: ++overlayIdCounter, angle: 0, fromPdo: true, fileAt: box.fileAt }, ov);
+    ov.home = Object.assign(pcPdoFilePoint(ov, sheetW, sheetH, mx, my), { w: ov.imgW, h: ov.imgH });
+    pcPdoPlaced.set(box.fileAt, box);
+    overlays.push(ov);
+    if(onSheet){ const b = pcOverlayBounds(ov); end.x = Math.max(end.x, b.x1); end.y = Math.max(end.y, b.y1); }
+    return ov;
+  };
+  // The parts of a … a+len on each sheet, without slivers of less than 2 mm.
+  const cut = (a, len, tile) => {
+    const parts = [];
+    for(let n = Math.max(0, Math.floor(a/tile)); n*tile < a + len; n++){
+      const from = Math.max(a, n*tile), size = Math.min(a + len, (n + 1)*tile) - from;
+      if(size >= Math.min(2, len/2)) parts.push({ n, from: from - a, size, at: from - n*tile });
+    }
+    return parts;
+  };
+  [...extras.pics.filter(p => p.under), ...extras.pics.filter(p => !p.under)].forEach(p => {
+    let cols = cut(p.x, p.w, tw), rows = cut(p.y, p.h, th);
+    const onSheet = cols.length > 0 && rows.length > 0;
+    if(!onSheet){ cols = [{ n: 0, from: 0, size: p.w, at: p.x - mx }]; rows = [{ n: 0, from: 0, size: p.h, at: p.y - my }]; }
+    rows.forEach(r => cols.forEach(c => todo.push({
+      tex: p.tex, whole: c.size > p.w - 0.01 && r.size > p.h - 0.01,
+      crop: [c.from/p.w, r.from/p.h, c.size/p.w, r.size/p.h].map((v, i) => v * (i % 2 ? p.tex.h : p.tex.w)),
+      ov: add({ type: 'image', px: c.n*sheetW + mx + c.at + c.size/2, py: r.n*sheetH + my + r.at + r.size/2,
+                imgW: c.size, imgH: r.size, behind: p.under, _img: null, _src: null }, p, onSheet) })));
+  });
+
+  const meter = document.createElement('canvas').getContext('2d');
+  extras.texts.forEach(b => {
+    const fontSize = b.size * 25.4/72, n = b.lines.length;     // the file has points
+    let gap = Math.abs(b.gap) < 1000 ? b.gap : 0, line = (b.h - (n - 1)*gap) / n;
+    if(!(line > 0)){ gap = 0; line = fontSize * 1.15; }
+    const font = b.font.replace(/["'\\;{}<>]/g, '').replace(/^@/, '').trim();
+    const fontFamily = !font || /^arial$/i.test(font) ? 'Arial,sans-serif'
+      : /^times new roman$/i.test(font) ? "'Times New Roman',serif" : `'${font}',Arial,sans-serif`;
+    const parked = b.x + b.w <= 0 || b.y + b.h <= 0;
+    const col = parked ? 0 : Math.max(0, Math.floor((b.x + b.w/2)/tw)), row = parked ? 0 : Math.max(0, Math.floor((b.y + b.h/2)/th));
+    let x = b.x - col*tw, y = b.y - row*th;
+    if(!parked){
+      if(b.w <= tw) x = Math.min(Math.max(x, 0), tw - b.w);
+      if(b.h <= th) y = Math.min(Math.max(y, 0), th - b.h);
+      x += col*sheetW + mx; y += row*sheetH + my;
+    }
+    // Overlays hang on the middle of the letters, the file has the top of the line.
+    meter.font = '100px ' + fontFamily; meter.textBaseline = 'middle';
+    const m = meter.measureText('Ag'), up = m.fontBoundingBoxAscent, down = m.fontBoundingBoxDescent;
+    const middle = up > 0 && down > 0 ? up/(up + down) : 0.5;
+    add({ type: 'text', px: x, py: y + line*middle + (n - 1)/2*(line + gap), text: b.lines.join('\n'), fontFamily, fontSize,
+          lineK: (line + gap)/fontSize, bold: false, italic: false, underline: false, align: 'left', _editing: false,
+          color: '#' + [0,8,16].map(s => (b.color >>> s & 255).toString(16).padStart(2, '0')).join('') }, b, !parked);
+  });
+
+  (async () => {
+    const seen = new Map();                                    // one picture is often in the file several times
+    for(const { ov, tex, whole, crop } of todo){
+      try {
+        const key = _texBlockKey(bytes, tex.offset, tex.compLen, tex.w, tex.h);
+        if(!seen.has(key)) seen.set(key, { canvas: await decode(tex), img: null });
+        const pic = seen.get(key);
+        let img = whole ? pic.img : null;
+        if(!img && pic.canvas){
+          let canvas = pic.canvas;
+          if(!whole){
+            canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(crop[2])); canvas.height = Math.max(1, Math.round(crop[3]));
+            canvas.getContext('2d').drawImage(pic.canvas, ...crop, 0, 0, canvas.width, canvas.height);
+          }
+          img = new Image(); img.src = canvas.toDataURL();
+          await img.decode();
+          if(whole) pic.img = img;
+        }
+        if(img){ ov._img = img; ov._src = img.src; }
+      } catch(e){ console.warn('[pdo picture]', e); }
+      if(!ov._img){ const i = overlays.indexOf(ov); if(i >= 0) overlays.splice(i, 1); }
+      redrawPaper();
+    }
+  })();
+  return end;
+}
+
+// Saving as .pdo: moves the texts and pictures in the file along with those on the
+// pattern. A deleted one is parked left of the sheets, where it isn't printed.
+const pcPdoPlaced = new Map();                                 // place in the file → its box there
+function pcPdoFilePoint(ov, sheetW, sheetH, mx, my){
+  const b = pcOverlayBounds(ov);
+  if(b.x1 <= 0 || b.y1 <= 0) return { x: ov.px, y: ov.py };
+  const sheet = (a, size) => Math.max(0, Math.floor(a/2/size));
+  return { x: ov.px - sheet(b.x0 + b.x1, sheetW)*2*mx - mx, y: ov.py - sheet(b.y0 + b.y1, sheetH)*2*my - my };
+}
+function pcPdoMoveExtras(view, sheetW, sheetH, mx, my){
+  pcPdoPlaced.forEach((box, at) => {
+    const ov = overlays.find(o => o.fileAt === at);
+    let { x, y, w, h } = box;
+    if(!ov) x = -w - 10;
+    else {
+      const now = pcPdoFilePoint(ov, sheetW, sheetH, mx, my), was = ov.home;
+      if(ov.type === 'image'){ w *= ov.imgW/was.w; h *= ov.imgH/was.h; }
+      x += now.x - was.x - (w - box.w)/2; y += now.y - was.y - (h - box.h)/2;
+    }
+    [x, y, w, h].forEach((v, i) => view.setFloat64(at + 8*i, v, true));
+  });
+}
+
+// The sheets with texts and pictures of a .pdo. When the pieces get a new layout,
+// these move to sheets of their own: where they are they could cover pieces.
+function pcPdoSheets(tileW, tileH){
+  const sheets = new Map();
+  overlays.forEach(ov => {
+    if(!ov.fromPdo) return;
+    const b = pcOverlayBounds(ov);
+    if(b.x1 <= 0 || b.y1 <= 0) return;                         // parked beside the sheets
+    const col = Math.max(0, Math.floor((b.x0 + b.x1)/2/tileW)), row = Math.max(0, Math.floor((b.y0 + b.y1)/2/tileH));
+    const key = col + ',' + row;
+    if(!sheets.has(key)) sheets.set(key, { col, row, items: [] });
+    sheets.get(key).items.push(ov);
+  });
+  return [...sheets.values()].sort((a, b) => a.row - b.row || a.col - b.col);
 }
 
 // ── PDO v3 PARSER (Pepakura Designer 3) ─────────────────────────────────────
@@ -5609,10 +6358,11 @@ function parsePDO_v3(buffer, fname){
       // ── header ────────────────────────────────────────────────────────────
       cur = 10; // skip "version 3\n"
       const locked = readU32();
-      readU32(); readU32(); // unk1, version
+      const wide = readU32() !== 0; readU32(); // 2 bytes per letter, version
       let key = null;
       if(locked === 5){ readWStr(null); key = readU32(); }
-      readWStr(key); readWStr(key); // locale, codepage
+      readWStr(key);                // locale
+      const codepage = pcPdoText(bytes, view, cur, key, wide, ''); cur = codepage.end;
       readU32(); readWStr(key);     // unk3, hexstring
       if(locked === 5){ readBool(); readBool(); } // unk4, unk5
       for(let i=0;i<4;i++) readF64(); // unk6
@@ -5672,7 +6422,7 @@ function parsePDO_v3(buffer, fname){
           readU32();           // page number (uint32)
           const px = readF64(); // global X offset
           const py = readF64(); // global Y offset
-          readF64(); readF64(); // w, h (bounding box — not needed)
+          const pw = readF64(), ph = readF64(); // w, h
           if(locked === 5) readWStr(key); // label
           const nInner = readU32();
           for(let j = 0; j < nInner; j++){
@@ -5680,7 +6430,7 @@ function parsePDO_v3(buffer, fname){
             if(readBool()){ readU32(); readU32(); } // flag1 + unk34
             if(readBool()){ readU32(); readU32(); } // flag2 + unk35
           }
-          islandPlacement.set(i, { x: px, y: py });
+          islandPlacement.set(i, { x: px, y: py, w: pw, h: ph });
         }
 
         // Convert placement coords from PDO printable-area space to full-paper space.
@@ -5693,31 +6443,26 @@ function parsePDO_v3(buffer, fname){
         //  2. Find its local position within that tile.
         //  3. Re-place it in full-paper coords: col*paperW + marginX + local_x
         {
-          const paperSizes = { a4:[210,297], a3:[297,420], letter:[215.9,279.4], tabloid:[279.4,431.8] };
-          const psKey = document.getElementById('paper-sz')?.value || 'a4';
-          const orient = document.getElementById('paper-orient')?.value || 'port';
-          let [psW, psH] = paperSizes[psKey] || [210, 297];
-          if(orient === 'land'){ const t=psW; psW=psH; psH=t; }
-          // Forward-scan past text/unk39/unk42/unk45/unk46/unk47 to read unk49 (margins).
-          // Margins are stored AFTER the placement array in the PDO format,
-          // so we peek ahead then restore the cursor.
-          let mx = 0, my = 0;
-          { const scanPos = cur;
-            const _ntd = readU32();
-            for(let i=0;i<_ntd;i++){
-              for(let d=0;d<5;d++) readF64(); readU32(); readU32();
-              readWStr(key);
-              const _nl=readU32(); for(let j=0;j<_nl;j++) readWStr(key);
-            }
-            const _n39=readU32(); for(let i=0;i<_n39;i++){ for(let d=0;d<4;d++) readF64(); readU32(); readU32(); skip(readU32()); }
-            const _n42=readU32(); for(let i=0;i<_n42;i++){ for(let d=0;d<4;d++) readF64(); readU32(); readU32(); skip(readU32()); }
-            for(let i=0;i<5;i++) readBool();
-            readU32(); readBool(); readU32(); readU32(); readU32(); readU32();
-            { const _uf=readU32(); if(_uf===0x0B){ readF64(); readF64(); } }
-            readU32(); mx = readU32(); my = readU32();
-            pdoPageMarginX = mx; pdoPageMarginY = my;
-            cur = scanPos;
+          // The texts and pictures come right after the placement array, then the
+          // settings with the paper and its margins.
+          let extras = null, mx = 0, my = 0;
+          try { extras = pcPdoReadExtras(bytes, view, cur, key, wide, codepage.text); }
+          catch(e){ console.warn('[pdo texts and pictures]', e); }
+          if(extras){
+            cur = extras.end;
+            skip(5); readU32(); skip(1); skip(16);   // what to show, folding angle, line styles
+            const paperType = readU32();
+            if(paperType === 0x0B){ readF64(); readF64(); }   // own size
+            const orientation = readU32();
+            mx = readU32(); my = readU32();
+            if(mx > 200 || my > 200) mx = my = 0;
+            // The paper of the file, when the studio has it
+            const paper = { 0:'a4', 1:'a3', 9:'letter' }[paperType];
+            const szEl = document.getElementById('paper-sz'), orEl = document.getElementById('paper-orient');
+            if(paper && szEl && orEl){ szEl.value = paper; orEl.value = orientation === 1 ? 'land' : 'port'; }
           }
+          pdoPageMarginX = mx; pdoPageMarginY = my;
+          const [psW, psH] = pcSheetSize();
           const tileW = psW - 2*mx;   // printable width per page
           const tileH = psH - 2*my;   // printable height per page
           islandPlacement.forEach((pl) => {
@@ -5731,49 +6476,16 @@ function parsePDO_v3(buffer, fname){
             pl.x = col * psW + mx + localX;
             pl.y = row * psH + my + localY;
           });
+          // Store placement in islandOffsets (OBJ-compatible: local pts + world offset).
+          const end = pcPdoAddExtras(bytes, extras, decodeTextureBlock, psW, psH, mx, my);
+          islandPlacement.forEach((pl, iid) => {
+            islandOffsets[iid] = { x: pl.x, y: pl.y };
+            end.x = Math.max(end.x, pl.x + pl.w); end.y = Math.max(end.y, pl.y + pl.h);
+          });
+          pdoPageCols = Math.max(1, Math.ceil(end.x / psW));
+          pdoPageRows = Math.max(1, Math.ceil(end.y / psH));
         }
-        // Store placement in islandOffsets (OBJ-compatible: local pts + world offset).
-        islandPlacement.forEach((pl, iid) => {
-          islandOffsets[iid] = { x: pl.x, y: pl.y };
-        });
         skipYFlip = true;
-
-        // ── Read page layout settings ──────────────────────────────────────
-        // After placement: skip text_display, unk39, unk42 arrays
-        const skipArr = (extraPerItem) => {
-          const n = readU32();
-          for(let i=0; i<n; i++){
-            for(let d=0;d<extraPerItem;d++) readF64();
-            readU32(); readU32();
-          }
-        };
-        // text_display: 5×f64 + 2×u32 + wstr + array of wstrs
-        { const n=readU32(); for(let i=0;i<n;i++){
-          for(let d=0;d<5;d++) readF64(); readU32(); readU32();
-          readWStr(key);
-          const nl=readU32(); for(let j=0;j<nl;j++) readWStr(key);
-        }}
-        // unk39 and unk42: 4×f64 + 2×u32 + compressed blob
-        for(let pass=0;pass<2;pass++){
-          const n=readU32(); for(let i=0;i<n;i++){
-            for(let d=0;d<4;d++) readF64(); readU32(); readU32();
-            const csz=readU32(); skip(csz);
-          }
-        }
-        // unk45: bool[5]
-        for(let i=0;i<5;i++) readBool();
-        // unk46: u32 + bool + u32 + u32 + u32 + u32
-        readU32(); readBool();
-        pdoPageCols = readU32() + 1; // 0-indexed → actual count
-        pdoPageRows = readU32();      // already 1-indexed (unk46[3]=2 → 2 rows)
-        readU32(); readU32();
-        // unk47/48
-        const uf = readU32();
-        if(uf === 0x0B){ readF64(); readF64(); }
-        // unk49: u32 + u32 + u32
-        readU32();
-        pdoPageMarginX = readU32(); // mm
-        pdoPageMarginY = readU32(); // mm
       } else {
         // No placement section — fall back to simple shelf bin-pack.
         // Reset page layout vars so drawPaper uses the UI paper selector.
@@ -5949,10 +6661,11 @@ function parsePDO_v6(buffer, fname){
   // ── Header (up to unk3) ───────────────────────────────────────────────────
   cur = 10; // skip "version 3\n"
   const locked = readU32();
-  readU32(); readU32();              // unk1, version
+  const wide = readU32() !== 0; readU32(); // 2 bytes per letter, version
   let key = null;
   if(locked >= 5){ readWStr(null); key = readU32(); } // creator (wide str), key
-  readWStr(key); readWStr(key);      // locale, codepage
+  readWStr(key);                     // locale
+  const codepage = pcPdoText(bytes, view, cur, key, wide, ''); cur = codepage.end;
   readU32();                         // unk3
   // hexstring, unk4/unk5 bools and unk6 double[4] follow, but their exact size
   // differs slightly between v6 sub-versions. Rather than trust fixed padding,
@@ -6081,7 +6794,7 @@ function parsePDO_v6(buffer, fname){
   let pdoModelScale = 1.0;
   let placement = null;            // Map: island id -> { x, y, w, h } (mm, page space)
   const hiddenSet = new Set();     // island ids parked off-page (hidden in Pepakura)
-  const placedTexBlocks = [];      // images from ReadImages (placed canvas images)
+  let extras = null;               // texts and pictures on the sheets
   let pageCfg = null;              // { paperName, orientation, marginSide, marginTop, customW, customH }
   let partCount = 0;
 
@@ -6109,28 +6822,8 @@ function parsePDO_v6(buffer, fname){
       placement.set(i, { x: left, y: top, w: width, h: height });
     }
 
-    // Text blocks (skipped).
-    const tbCount = readU32();
-    for(let i=0;i<tbCount;i++){
-      for(let d=0;d<4;d++) readF64();              // bounding box
-      readF64();                                   // line spacing
-      readU32(); readU32();                        // colour, font size
-      readWStr(key);                               // font name
-      const lc = readU32(); for(let j=0;j<lc;j++) readWStr(key);
-    }
-
-    // Two image arrays = placed canvas images (same wrapped texture format).
-    for(let pass=0; pass<2; pass++){
-      const n = readU32();
-      for(let i=0;i<n;i++){
-        for(let d=0;d<4;d++) readF64();            // bounding box
-        const tw = readU32(), th = readU32(), wrapped = readU32();
-        if(tw>=1 && tw<=8192 && th>=1 && th<=8192 && wrapped>6 && cur+wrapped<=bytes.length){
-          placedTexBlocks.push({ offset: cur, compLen: wrapped, w: tw, h: th, expectedBytes: tw*th*3 });
-        }
-        skip(wrapped);
-      }
-    }
+    try { extras = pcPdoReadExtras(bytes, view, cur, key, wide, codepage.text); cur = extras.end; }
+    catch(e){ console.warn('[pdo texts and pictures]', e); }
   }
 
   // Settings: a v6-only z-order list, misc flags, then the page setup.
@@ -6238,10 +6931,8 @@ function parsePDO_v6(buffer, fname){
 
   // ── Pre-allocate global texture slots ─────────────────────────────────────
   // Table textures map to their material (and thus to objects that use it).
-  // Images found in the post-placement arrays are decoded and listed so they
-  // are never lost, but are NOT auto-assigned to a 3D object — they are placed
-  // canvas images, not UV-mapped object textures, and forcing one onto an
-  // object without UVs would paint the whole mesh a single texel.
+  // The pictures on the sheets are no textures: pcPdoAddExtras puts them on the
+  // pattern.
   const texBase = textures.length;
   const matToTexIdx = {};
   const decodeList = []; // { block, globalIdx, matIdx|null }
@@ -6266,9 +6957,6 @@ function parsePDO_v6(buffer, fname){
       const idx = slotFor(tb);
       matToTexIdx[tb.matIdx] = idx;
     });
-    // Post-placement (canvas) images: listed so they're never lost, deduped too,
-    // but kept matIdx-null so they're never force-attached to an object.
-    placedTexBlocks.forEach(tb => { slotFor(tb); });
     colorTexSlotBase = g;
   }
 
@@ -6462,7 +7150,6 @@ function parsePDO_v6(buffer, fname){
           // Attach to every object whose material resolves to THIS slot and that
           // actually has UVs. Using matToTexIdx (not a single matIdx) means a
           // shared/deduped image still reaches every material that references it.
-          // (Placed images have matIdx null and are never auto-attached.)
           if(item.matIdx != null || Object.values(matToTexIdx).indexOf(globalIdx) !== -1){
             partMeshes.forEach(pm => {
               if(!pm.hasUV || matToTexIdx[pm.matIdx] !== globalIdx) return;
@@ -6569,6 +7256,8 @@ function parsePDO_v6(buffer, fname){
         if(fx + pl.w > maxX) maxX = fx + pl.w;
         if(fy + pl.h > maxY) maxY = fy + pl.h;
       });
+      const extrasEnd = pcPdoAddExtras(bytes, extras, decodeTextureBlock, psW, psH, mx, my);
+      maxX = Math.max(maxX, extrasEnd.x); maxY = Math.max(maxY, extrasEnd.y);
       pdoPageMarginX = mx; pdoPageMarginY = my;
       // Full-paper tiling: each sheet is a whole page; content is inset by margin.
       pdoPageCols = (psW > 0) ? Math.max(1, Math.ceil(maxX / psW)) : 1;
@@ -6688,17 +7377,35 @@ function parsePDO_v6(buffer, fname){
 
   console.log(`PDO import (v6): ${nGeom} object(s), ${totalVerts} vertices, `
     + `${faceCounter} faces, ${pdoPolys.length} pattern polys, `
-    + `${pdoCutEdgeKeys.size} cut-lines, ${decodeList.length} image(s) (${seqTexBlocks.length} table + ${placedTexBlocks.length} placed), `
+    + `${pdoCutEdgeKeys.size} cut-lines, ${decodeList.length} image(s), ${extras ? extras.texts.length : 0} text(s) and ${extras ? extras.pics.length : 0} picture(s) on the sheets, `
     + `scale ${pdoModelScale.toFixed(3)}, ${hiddenSet.size} hidden island(s), `
     + `page ${pageCfg ? `${pageCfg.paperName}${pageCfg.orientation===1?'-land':''} margins ${pageCfg.marginSide}/${pageCfg.marginTop}mm` : 'n/a'}`);
 }
 // ─────────────────────────────────────────────────────────────────────────────
+// `usemtl` color support: a material named like a hex color (#rgb, #rrggbb or
+// 0xrrggbb — no .mtl file needed) colors the faces that follow it. Applied in
+// afterLoad (not here), because face-texture overlays copy each mesh's world
+// matrix, which only becomes final after the unit auto-scale.
+let _pendingObjFaceColors = null;   // [{oi, fi, hex}] stashed by parseOBJ
+let _pendingObjFaceMtls = null;     // [{oi, fi, name}] other material names → textures (pcApplyObjMaterials)
+function _pcHexFromMtl(m){
+  if(!m) return null;
+  let s = String(m).trim().toLowerCase();
+  if(s.startsWith('0x')) s = '#'+s.slice(2);
+  if(!s.startsWith('#')) return null;
+  if(/^#[0-9a-f]{3}$/.test(s)) s = '#'+s[1]+s[1]+s[2]+s[2]+s[3]+s[3];
+  return /^#[0-9a-f]{6}$/.test(s) ? s : null;
+}
 function parseOBJ(text, fname){
+  _pendingObjFaceColors = null;
+  _pendingObjFaceMtls = null;
   const lines = text.split('\n');
   const vPos=[], vNorm=[], vUV=[];
-  let curGroup='default';
+  let curGroup='default', curMtl=null;
   const groups={};
-  const getG = n=>{ if(!groups[n]) groups[n]={name:n,tris:[]}; return groups[n] };
+  const getG = n=>{ if(!groups[n]) groups[n]={name:n,tris:[],mtls:[],hasVt:false}; return groups[n] };
+  // 1-based OBJ index → 0-based; negative indices count back from the latest element
+  const ix = (s,n)=>{ const i=parseInt(s,10); return i<0 ? n+i : (i||1)-1; };
 
   for(const raw of lines){
     const ln=raw.trim(); if(!ln||ln[0]==='#') continue;
@@ -6706,14 +7413,19 @@ function parseOBJ(text, fname){
     if(c==='v')  vPos.push([+p[1]||0,+p[2]||0,+p[3]||0]);
     else if(c==='vn') vNorm.push([+p[1]||0,+p[2]||0,+p[3]||0]);
     else if(c==='vt') vUV.push([+p[1]||0,+p[2]||0]);
-    else if(c==='g'||c==='o') curGroup=p[1]||'default';
+    else if(c==='g'||c==='o') curGroup=ln.slice(c.length).trim()||'default';   // whole name: "left arm" ≠ "left leg"
+    else if(c==='usemtl') curMtl=p.slice(1).join(' ')||null;
     else if(c==='f'){
       const vts=p.slice(1).map(tok=>{
         const s=tok.split('/');
-        return{v:(+s[0]||1)-1,vt:s[1]?(+s[1]-1):-1,vn:s[2]?(+s[2]-1):-1};
+        return{v:ix(s[0],vPos.length),vt:s[1]?ix(s[1],vUV.length):-1,vn:s[2]?ix(s[2],vNorm.length):-1};
       });
-      for(let i=1;i<vts.length-1;i++)
-        getG(curGroup).tris.push([vts[0],vts[i],vts[i+1]]);
+      const g=getG(curGroup);
+      if(!g.hasVt && vts.some(t=>t.vt>=0)) g.hasVt=true;
+      for(let i=1;i<vts.length-1;i++){
+        g.tris.push([vts[0],vts[i],vts[i+1]]);
+        g.mtls.push(curMtl);
+      }
     }
   }
 
@@ -6739,7 +7451,13 @@ function parseOBJ(text, fname){
     });
     const mesh=new THREE.Mesh(geom,mat);
     mesh.name=g.name; scene.add(mesh);
-    objects.push({mesh,name:g.name,visible:true,texIdx:-1,matColor:mat.color.getHex()});
+    objects.push({mesh,name:g.name,visible:true,texIdx:-1,matColor:mat.color.getHex(),hasUV:g.hasVt});
+    const _oi=objects.length-1;
+    g.mtls.forEach((m,fi)=>{
+      const hx=_pcHexFromMtl(m);
+      if(hx){ if(!_pendingObjFaceColors) _pendingObjFaceColors=[]; _pendingObjFaceColors.push({oi:_oi, fi, hex:hx}); }
+      else if(m){ if(!_pendingObjFaceMtls) _pendingObjFaceMtls=[]; _pendingObjFaceMtls.push({oi:_oi, fi, name:m}); }
+    });
   });
   if(!objects.length) buildDemo(fname);
 }
@@ -7660,7 +8378,7 @@ function onMM(e){
       } else {
         updateHoveredFace(mx, my, rect);
       }
-    } else {
+    } else if(!pcLock){
       updateHoveredEdge(mx,my,rect);
     }
   }
@@ -7737,7 +8455,7 @@ function onMU(e){
           }
         }
         }
-      } else {
+      } else if(!pcLock){
         toggleCutEdge();
       }
     }
@@ -7942,7 +8660,7 @@ function buildObjList2(){
     const d=document.createElement('div');
     d.className='obj-item'+(i===selectedObjIdx?' sel':'');
     d.innerHTML=`<span style="font-size:11px;opacity:.5">◻</span>
-      <span class="oname" title="${o.name}">${o.name}</span>
+      <span class="oname" translate="no" title="${o.name}">${o.name}</span>
       <span class="vis-btn" onclick="PC.toggleVis(${i})">${pcEyeSvg(o.visible)}</span>`;
     d.onclick=e=>{
       if(e.target.classList.contains('vis-btn')) return;
@@ -8036,7 +8754,7 @@ function buildTexList2(){
         ? `background-color:${t.url};`
         : `background-image:url(${t.url});`;
     d.innerHTML=`<div class="swatch" title="${t.isPaint?'Paint map — select it, then paint with the brush':'Double-click to '+(t.isColor?'edit color':'replace image')}" style="${swatchStyle}"></div>
-      <span class="tex-name" title="${t.name}" style="flex:1">${t.name}</span>
+      <span class="tex-name"${t.isPaint?'':' translate="no"'} title="${t.name}" style="flex:1">${t.name}</span>
       <button title="Delete texture" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:13px;padding:1px 4px;border-radius:3px;flex-shrink:0;line-height:1" onmouseover="this.style.color='var(--danger)'" onmouseout="this.style.color='var(--muted)'" onclick="event.stopPropagation();PC.deleteTex(${ti})">🗑</button>`;
     let _clickTimer2=null;
     d.addEventListener('click', ()=>{
@@ -9838,6 +10556,39 @@ function unfold(preserveLayout, changedEdgeKey, clickedIslandId){
 
   if(!preserveLayout){
     pZoomLevel=1; pOff={x:0,y:0};
+    // Shelf-pack all islands so no two parts overlap: unfoldMesh lays each
+    // OBJECT's islands in its own row starting at x=0, so a model with several
+    // objects had every object's row stacked on top of the others.
+    {
+      const bb=new Map(); // islandId -> bbox in current world coords
+      unfoldedPolys.forEach(p=>{
+        let b=bb.get(p.islandId);
+        if(!b){ b={mnX:Infinity,mnY:Infinity,mxX:-Infinity,mxY:-Infinity}; bb.set(p.islandId,b); }
+        const io=islandOffsets[p.islandId]||{x:0,y:0};
+        p.pts.forEach(v=>{
+          const x=v.x+io.x, y=v.y+io.y;
+          if(x<b.mnX)b.mnX=x; if(x>b.mxX)b.mxX=x;
+          if(y<b.mnY)b.mnY=y; if(y>b.mxY)b.mxY=y;
+        });
+      });
+      const items=[...bb.entries()].map(([iid,b])=>({iid, w:b.mxX-b.mnX, h:b.mxY-b.mnY, b}));
+      if(items.length>1){
+        // Keep glue-tab flaps clear of the neighbouring piece too.
+        const showTabs=document.getElementById('show-tabs')?.checked;
+        const tabW=+document.getElementById('tab-w')?.value||5;
+        const GAP=2+(showTabs?2*tabW:2);
+        const totalA=items.reduce((s,it)=>s+(it.w+GAP)*(it.h+GAP),0);
+        const rowW=Math.max(Math.sqrt(totalA)*1.15, ...items.map(it=>it.w+GAP));
+        items.sort((a,b2)=>b2.h-a.h);
+        let cx=0, cy=0, rowH=0;
+        items.forEach(it=>{
+          if(cx>0 && cx+it.w>rowW){ cx=0; cy+=rowH+GAP; rowH=0; }
+          const io=islandOffsets[it.iid]||{x:0,y:0};
+          islandOffsets[it.iid]={ x: io.x+(cx-it.b.mnX), y: io.y+(cy-it.b.mnY) };
+          cx+=it.w+GAP; if(it.h>rowH) rowH=it.h;
+        });
+      }
+    }
     // Compute bounds of all placed polys (raw pts + islandOffsets, no rotation yet)
     { const pc2=document.getElementById('paper-canvas');
       const W2=pc2.width||380, H2=pc2.height||400, pad2=30;
@@ -9862,6 +10613,12 @@ function unfold(preserveLayout, changedEdgeKey, clickedIslandId){
         const shiftY = -mn2Y + PAGE_MARGIN;
         islandOffsets = islandOffsets.map(io=>({x:io.x+shiftX, y:io.y+shiftY}));
         mn2X += shiftX; mx2X += shiftX; mn2Y += shiftY; mx2Y += shiftY;
+        // The texts and pictures of a .pdo go on the sheets below the pieces.
+        const [sheetW, sheetH] = pcSheetSize(), extra = pcPdoSheets(sheetW, sheetH);
+        if(extra.length){
+          const down = (Math.ceil(mx2Y/sheetH) - extra[0].row)*sheetH;
+          extra.forEach(sheet => sheet.items.forEach(ov => { ov.py += down; }));
+        }
         const rX2=mx2X-mn2X||1, rY2=mx2Y-mn2Y||1;
         pOrigin = { mnX:0, mnY:0, base: Math.min((W2-2*pad2)/rX2,(H2-2*pad2)/rY2) };
       }
@@ -11119,6 +11876,20 @@ function syncCutSetFromEdgeMeta(){
   autoCutSet = new Set([...cutSet].filter(k => !manualCutSet.has(k)));
 }
 
+// ── PICTURE OF A FACE ────────────────────────────────────────────────────────
+// The canvas already maps the pixels of the picture onto the face, whose corners
+// lie at x0,y0 … x2,y2 in the picture. Where a face goes past the edge of the
+// picture, the picture repeats, like in the 3D view.
+const _pcTexPatterns = new WeakMap();
+function pcDrawTex(ctx, img, x0, y0, x1, y1, x2, y2){
+  const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+  const left = Math.min(x0, x1, x2), right = Math.max(x0, x1, x2), top = Math.min(y0, y1, y2), bottom = Math.max(y0, y1, y2);
+  if(left > -0.5 && top > -0.5 && right < w + 0.5 && bottom < h + 0.5){ ctx.drawImage(img, 0, 0); return; }
+  if(!_pcTexPatterns.has(img)) _pcTexPatterns.set(img, ctx.createPattern(img, 'repeat'));
+  ctx.fillStyle = _pcTexPatterns.get(img);
+  ctx.fillRect(left - w, top - h, right - left + 2*w, bottom - top + 2*h);   // the clip keeps it on the face
+}
+
 // ── TEXTURE BLEED TILED CANVAS ───────────────────────────────────────────────
 // Returns a cached 3×3 tiled canvas for the given texture image.
 // Drawing with ctx.transform using this canvas (offset by -1 tile) makes the
@@ -11362,26 +12133,10 @@ function pcOccupiedPages(tileW, tileH){
     if(mnX !== Infinity) mark(mnX, mxX, mnY, mxY);
   });
   overlays.forEach(ov => {
-    let pw, ph;
-    if(ov.type === 'image'){ pw = ov.imgW || 100; ph = ov.imgH || 100; }
-    else {
-      const textLines = (ov.text || 'Text').split('\n');
-      const longestLine = textLines.reduce((a, b) => b.length > a.length ? b : a, '');
-      pw = (ov.fontSize || 14) * longestLine.length * 0.55 || 20;
-      ph = (ov.fontSize || 14) * textLines.length * 1.4;
-    }
-    const ang = ov.angle || 0, ca = Math.cos(ang), sa = Math.sin(ang);
-    const alignOffset = ov.type === 'text'
-      ? (ov.align === 'center' ? -pw/2 : ov.align === 'right' ? -pw : 0)
-      : -pw/2;
-    const corners = [[alignOffset, -ph/2], [alignOffset+pw, -ph/2], [alignOffset+pw, ph/2], [alignOffset, ph/2]];
-    let mnX = Infinity, mxX = -Infinity, mnY = Infinity, mxY = -Infinity;
-    corners.forEach(([dx, dy]) => {
-      const rx = ca*dx - sa*dy, ry = sa*dx + ca*dy, px = ov.px + rx, py = ov.py + ry;
-      if(px < mnX) mnX = px; if(px > mxX) mxX = px;
-      if(py < mnY) mnY = py; if(py > mxY) mxY = py;
-    });
-    if(mnX !== Infinity) mark(mnX, mxX, mnY, mxY);
+    const b = pcOverlayBounds(ov);
+    if(b.x1 <= 0 || b.y1 <= 0) return;                         // beside the sheets
+    for(let r = Math.max(0, Math.floor(b.y0 / tileH)); r*tileH < b.y1 - EPS; r++)
+      for(let c = Math.max(0, Math.floor(b.x0 / tileW)); c*tileW < b.x1 - EPS; c++) occ.add(c + ',' + r);
   });
   return occ;
 }
@@ -11518,40 +12273,9 @@ function drawPaper(){
   });
   // Also include overlay (text + image) bounds so overlays near page edges generate the correct sheet
   overlays.forEach(ov => {
-    let pw, ph;
-    if(ov.type==='image'){
-      pw = ov.imgW||100;
-      ph = ov.imgH||100;
-    } else {
-      // Estimate width from the longest line only (not total chars), using a
-      // conservative 0.55× char-width-to-font-size ratio to avoid inflating
-      // the page bounds and spuriously creating extra sheet columns/rows.
-      const textLines = (ov.text||'Text').split('\n');
-      const longestLine = textLines.reduce((a,b) => b.length > a.length ? b : a, '');
-      pw = (ov.fontSize||14) * longestLine.length * 0.55 || 20;
-      ph = (ov.fontSize||14) * textLines.length * 1.4;
-    }
-    // Add corners of the overlay bounding box, rotated by ov.angle so that
-    // rotated overlays near page edges correctly trigger new sheets.
-    const ang = ov.angle || 0;
-    const ca = Math.cos(ang), sa = Math.sin(ang);
-    // For text, the box left edge is alignment-dependent, not always centred.
-    const alignOffset = ov.type === 'text'
-      ? (ov.align === 'center' ? -pw/2 : ov.align === 'right' ? -pw : 0)
-      : -pw/2;
-    const corners = [
-      [alignOffset,       -ph/2],
-      [alignOffset + pw,  -ph/2],
-      [alignOffset + pw,   ph/2],
-      [alignOffset,        ph/2]
-    ];
-    corners.forEach(([dx, dy]) => {
-      const rx = ca*dx - sa*dy;
-      const ry = sa*dx + ca*dy;
-      const px = ov.px + rx, py = ov.py + ry;
-      if(px<allMinPX)allMinPX=px; if(px>allMaxPX)allMaxPX=px;
-      if(py<allMinPY)allMinPY=py; if(py>allMaxPY)allMaxPY=py;
-    });
+    const b = pcOverlayBounds(ov);
+    allMinPX=Math.min(allMinPX,b.x0); allMaxPX=Math.max(allMaxPX,b.x1);
+    allMinPY=Math.min(allMinPY,b.y0); allMaxPY=Math.max(allMaxPY,b.y1);
   });
   // Small margin only — don't inflate to the full tab width
   allMinPX-=tabOutsetMM; allMaxPX+=tabOutsetMM;
@@ -11786,6 +12510,9 @@ function drawPaper(){
     }
     return hull;
   }
+
+  // Pictures that lie under the pieces
+  if(pOrigin.base) drawOverlays(ctx, true);
 
   // ── Pre-compute tab geometry so tabs can be drawn BEFORE face fills ─────────
   // Tabs stick out beyond the cut edge boundary, so they should sit under the
@@ -12025,7 +12752,7 @@ function drawPaper(){
           const inv02=-(inv00*m02+inv01*m12);
           const inv12=-(inv10*m02+inv11*m12);
           ctx.transform(inv00,inv10,inv01,inv11,inv02,inv12);
-          ctx.drawImage(texImg,0,0);
+          pcDrawTex(ctx,texImg,s0x,s0y,s1x,s1y,s2x,s2y);
         } else {
           // Degenerate UV (collinear/stacked): M maps all screen pixels onto
           // a 1D line in texture space. The two row vectors of M are parallel.
@@ -12506,7 +13233,8 @@ function drawPaper(){
       const W2=pc.width;
       ctx.save();
       ctx.font='bold 11px "Share Tech Mono",monospace';
-      const msg='⚠ No texture selected — texture will be removed instead';
+      let msg='⚠ No texture selected — texture will be removed instead';
+      if(window.pcpTranslate) msg=pcpTranslate.find(msg);   // in another language
       const tw=ctx.measureText(msg).width;
       const bw=tw+20, bh=22, bx2=(W2-bw)/2, by2=8;
       ctx.fillStyle='rgba(13,15,18,0.82)';
@@ -12830,7 +13558,9 @@ function syncTextFormatBar(ov){
   if(!ov || ov.type !== 'text') return;
   const v = (id, val) => { const el=document.getElementById(id); if(el) el.value=val; };
   const c = (id, on) => { const el=document.getElementById(id); if(el) el.classList.toggle('on', on); };
-  v('tf-font', ov.fontFamily || 'Arial,sans-serif');
+  const font = ov.fontFamily || 'Arial,sans-serif', fontEl = document.getElementById('tf-font');
+  if(fontEl && ![...fontEl.options].some(o => o.value === font)) fontEl.add(new Option(font.split(',')[0].replace(/'/g, ''), font));   // a font from a .pdo
+  v('tf-font', font);
   // fontSize is stored in mm — show the rounded screen-pixel equivalent so the UI feels natural
   const base = pOrigin && pOrigin.base ? pOrigin.base * pZoomLevel : 1;
   v('tf-size', Math.round((ov.fontSize || 14) * base));
@@ -12892,9 +13622,50 @@ function deleteSelectedOverlay(){
   drawPaper();
 }
 
+// The paper chosen in the settings, in mm.
+function pcSheetSize(){
+  const [w, h] = { a4:[210,297], a3:[297,420], letter:[215.9,279.4], tabloid:[279.4,431.8] }[document.getElementById('paper-sz')?.value] || [210, 297];
+  return document.getElementById('paper-orient')?.value === 'land' ? [h, w] : [w, h];
+}
+// The area an overlay takes on the sheets, in mm, turned along with its angle.
+const _ovTextSize = new WeakMap();                             // measured texts, until they change
+function pcOverlayBounds(ov){
+  let x, w, h;
+  if(ov.type === 'image'){ w = ov.imgW || 100; h = ov.imgH || 100; x = -w/2; }
+  else {
+    const now = [ov.text, ov.fontFamily, ov.fontSize, ov.bold, ov.italic, ov.align, ov.lineK].join('|');
+    let s = _ovTextSize.get(ov);
+    if(!s || s.now !== now){
+      const m = measureTextBlock(document.createElement('canvas').getContext('2d'), ov, 10);
+      s = { now, x: m.x/10, w: m.w/10, h: m.h/10 };
+      _ovTextSize.set(ov, s);
+    }
+    x = s.x; w = s.w; h = s.h;
+  }
+  const c = Math.cos(ov.angle || 0), s = Math.sin(ov.angle || 0);
+  const at = [[x,-h/2], [x+w,-h/2], [x+w,h/2], [x,h/2]].map(([a, b]) => [ov.px + c*a - s*b, ov.py + s*a + c*b]);
+  const xs = at.map(p => p[0]), ys = at.map(p => p[1]);
+  return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+}
+// Pictures of a .pdo can lie under the pieces.
+function pcOverlayUnder(ov){ return ov.type === 'image' && !!ov.behind && !ov.projected; }
+// Those pictures for an export; the top left corner of the canvas is x0, y0 mm.
+function pcPaintUnder(ctx, base, x0, y0){
+  overlays.forEach(ov => {
+    if(!pcOverlayUnder(ov) || !ov._img || !ov._img.complete || !ov._img.naturalWidth) return;
+    const w = (ov.imgW || 100)*base, h = (ov.imgH || 100)*base;
+    ctx.save();
+    ctx.translate((ov.px - x0)*base, (ov.py - y0)*base);
+    if(ov.angle) ctx.rotate(ov.angle);
+    ctx.drawImage(ov._img, -w/2, -h/2, w, h);
+    ctx.restore();
+  });
+}
+
 // ── Draw all overlays onto a canvas context ───────────────────────────────────
-// Called at the end of drawPaper(). Uses same ox/oy/base as the rest.
-function drawOverlays(ctx){
+// Called by drawPaper(): before the pieces for what lies under them (under = true),
+// and at the end for the rest. Uses same ox/oy/base as the rest.
+function drawOverlays(ctx, under){
   if(!pOrigin.base) return;
   const pad = 30;
   const base = pOrigin.base * pZoomLevel;
@@ -12902,6 +13673,7 @@ function drawOverlays(ctx){
   const oy = pad - pOrigin.mnY * base + pOff.y;
 
   overlays.forEach(ov => {
+    if(under && !pcOverlayUnder(ov)) return;
     const sx = ox + ov.px * base;
     const sy = oy + ov.py * base;
 
@@ -12923,7 +13695,7 @@ function drawOverlays(ctx){
       ctx.textBaseline = 'middle';
       const lines = (ov.text || 'Text').split('\n');
       lines.forEach((line, i) => {
-        const ly = (i - (lines.length-1)/2) * fs * 1.3;
+        const ly = (i - (lines.length-1)/2) * fs * (ov.lineK || 1.3);
         ctx.fillText(line, 0, ly);
         if(ov.underline){
           const tw = ctx.measureText(line).width;
@@ -12952,7 +13724,7 @@ function drawOverlays(ctx){
           ctx.font = (ov.italic?'italic ':'') + (ov.bold?'bold ':'') + fs2 + 'px ' + (ov.fontFamily||'Arial,sans-serif');
           const tw = ctx.measureText(lastLine).width;
           const lines2 = (ov.text||'').split('\n');
-          const lastLy = ((lines2.length-1) - (lines2.length-1)/2) * fs2 * 1.3;
+          const lastLy = ((lines2.length-1) - (lines2.length-1)/2) * fs2 * (ov.lineK || 1.3);
           const curX = (ov.align==='left') ? tw : (ov.align==='right') ? 0 : tw/2;
           ctx.beginPath();
           ctx.moveTo(curX + 2, lastLy - fs2*0.55);
@@ -12970,10 +13742,10 @@ function drawOverlays(ctx){
       // Projected images are drawn as part of the texture (clipped to their
       // faces) by pcDrawProjectedOverlays — here only the selection box shows,
       // so the overlay stays selectable/movable without floating above the art.
-      if(!ov.projected){
+      if(!ov.projected && pcOverlayUnder(ov) === !!under){
         ctx.drawImage(ov._img, -w/2, -h/2, w, h);
       }
-      if(selectedOverlays.has(ov)){
+      if(!under && selectedOverlays.has(ov)){
         ctx.strokeStyle = ov.projected ? 'rgba(255,133,0,0.9)' : 'rgba(79,209,197,0.9)';
         ctx.lineWidth = 1.5;
         ctx.setLineDash([4,3]);
@@ -12986,7 +13758,7 @@ function drawOverlays(ctx){
   });
 
   // Update HTML handles after each draw
-  requestAnimationFrame(updateOverlayHandles);
+  if(!under) requestAnimationFrame(updateOverlayHandles);
 }
 
 // Measure text block bounds (centered at 0,0).
@@ -13002,7 +13774,7 @@ function measureTextBlock(ctx, ov, base){
   fontStr += fs + 'px ' + (ov.fontFamily || 'Arial,sans-serif');
   ctx.font = fontStr;
   const lines = (ov.text || 'Text').split('\n');
-  const h = lines.length * fs * 1.3;
+  const h = lines.length * fs * (ov.lineK || 1.3);
   let maxW = 0;
   lines.forEach(l => { const m = ctx.measureText(l); if(m.width > maxW) maxW = m.width; });
   const align = ov.align || 'center';
@@ -13302,7 +14074,7 @@ function positionTextEditor(ov){
   // Match canvas font rendering
   const fsMM = ov.fontSize || 14;
   const fs = fsMM * base;
-  const lineHeight = fs * 1.3;
+  const lineHeight = fs * (ov.lineK || 1.3);
   const lines = (ov.text || 'Text').split('\n');
   const numLines = Math.max(1, lines.length);
 
@@ -13535,7 +14307,7 @@ function pickOverlayAtScreen(sx, sy){
     const lx = cos*dx - sin*dy, ly = sin*dx + cos*dy;
     if(ov.type === 'image'){
       const hw = (ov.imgW||100)*base/2, hh = (ov.imgH||100)*base/2;
-      if(Math.abs(lx) <= hw+6 && Math.abs(ly) <= hh+6) return ov;
+      if(Math.abs(lx) <= hw+6 && Math.abs(ly) <= hh+6 && !(pcOverlayUnder(ov) && pickIsland(sx, sy) >= 0)) return ov;
     } else if(ov.type === 'text'){
       // Measure actual text width using an offscreen canvas so hit-testing
       // matches what is rendered, including font size, zoom, and alignment.
@@ -13593,6 +14365,10 @@ function pFit(){
       if(px<minRX)minRX=px; if(px>maxRX)maxRX=px;
       if(py<minRY)minRY=py; if(py>maxRY)maxRY=py;
     });
+  });
+  overlays.forEach(ov=>{
+    const b=pcOverlayBounds(ov);
+    minRX=Math.min(minRX,b.x0); maxRX=Math.max(maxRX,b.x1); minRY=Math.min(minRY,b.y0); maxRY=Math.max(maxRY,b.y1);
   });
   const rX=maxRX-minRX||1, rY=maxRY-minRY||1;
   const base0=pOrigin.base; // base at pZoomLevel=1
@@ -13928,13 +14704,19 @@ function nestPieces(){
     // Full nest: page grid with NO empty sheets — the sheet grid is always a full
     // rectangle, so pick cols×rows that equals the page count exactly, closest to
     // a square overall shape. (Partial nest keeps the existing page grid instead.)
+    // The texts and pictures of a .pdo get the last sheets.
+    const extra=pcPdoSheets(tileW,tileH), total=pages.length+extra.length;
     cols=1; let bestScore=Infinity;
-    for(let cc=1; cc<=pages.length; cc++){
-      if(pages.length%cc) continue;
-      const rr=pages.length/cc;
+    for(let cc=1; cc<=total; cc++){
+      if(total%cc) continue;
+      const rr=total/cc;
       const sc=Math.abs(Math.log((cc*tileW)/(rr*tileH)));
       if(sc<bestScore){ bestScore=sc; cols=cc; }
     }
+    extra.forEach((sheet,i)=>{
+      const bi=pages.length+i, dx=(bi%cols-sheet.col)*tileW, dy=(Math.floor(bi/cols)-sheet.row)*tileH;
+      sheet.items.forEach(ov=>{ ov.px+=dx; ov.py+=dy; });
+    });
   }
   pages.forEach((pg,bi)=>{
     const col=bi%cols, row=Math.floor(bi/cols);
@@ -13983,7 +14765,7 @@ function setTool(t){
   ['transform','rotate','nest','cut2d','tabflip','facecheck','addtext','facetex'].forEach(id=>{
     const el=document.getElementById('tool-'+id);
     if(!el) return;
-    el.className='p2dtool'+(id===t?(id==='cut2d'||id==='tabflip'?' active-danger':' active'):'');
+    el.className='p2dtool'+(id===t&&!(pcLock&&t==='transform')?(id==='cut2d'||id==='tabflip'?' active-danger':' active'):'');
   });
   const hint=document.getElementById('p2d-rotate-hint');
   const hintBar=document.getElementById('p2d-hint');
@@ -14028,14 +14810,15 @@ function setTool(t){
     hint.classList.remove('show');
     if(hintBar) hintBar.textContent='LEFT DRAG to select/move objects · SHIFT+CLICK / SHIFT DRAG select multiple objects · RIGHT DRAG to pan';
   }
+  if(pcLock && hintBar) hintBar.textContent = t==='facecheck' ? 'CLICK a face to highlight it · DRAG to pan · SCROLL to zoom' : 'DRAG to pan · SCROLL to zoom';
   const v3dNotice = document.getElementById('v3d-facecheck-notice');
-  if(v3dNotice) v3dNotice.style.display = t==='facecheck' ? 'block' : 'none';
+  if(v3dNotice) v3dNotice.style.display = t==='facecheck' && !pcLock ? 'block' : 'none';
   const v3dFacetexNotice = document.getElementById('v3d-facetex-notice');
   if(v3dFacetexNotice) v3dFacetexNotice.style.display = t==='facetex' ? 'block' : 'none';
   const v3dCutHint = document.getElementById('v3d-cut-hint');
-  if(v3dCutHint) v3dCutHint.style.display = (t==='facecheck'||t==='facetex'||pcXform) ? 'none' : 'block';
+  if(v3dCutHint) v3dCutHint.style.display = (t==='facecheck'||t==='facetex'||pcXform||pcLock) ? 'none' : 'block';
   const pc=document.getElementById('paper-canvas');
-  pc.style.cursor = (t==='cut2d'||t==='tabflip') ? 'crosshair' : (t==='addtext' ? 'text' : (t==='facetex' ? 'cell' : 'default'));
+  pc.style.cursor = (t==='cut2d'||t==='tabflip') ? 'crosshair' : (t==='addtext' ? 'text' : (t==='facetex' ? 'cell' : (pcLock&&t!=='facecheck' ? 'grab' : 'default')));
   hoveredEdge2D=null;
   hoveredFacePoly=null;
   if(t !== 'facecheck' && t !== 'facetex'){ clearHoverFace(); } else { hoveredEdgeIdx=-1; rebuildHoverLine(); }
@@ -16990,53 +17773,11 @@ function exportPages(fmt, opts={}){
     });
   });
   // Also include overlay (text + image) bounds
-  // Also include overlay (text + image) bounds
-overlays.forEach(ov => {
-  let pw, ph;
-
-  if(ov.type === 'image'){
-    pw = ov.imgW || 100;
-    ph = ov.imgH || 100;
-  } else {
-    const textLines = (ov.text || 'Text').split('\n');
-    const longestLine = textLines.reduce(
-      (a,b) => b.length > a.length ? b : a,
-      ''
-    );
-
-    pw = (ov.fontSize || 14) * longestLine.length * 0.55 || 20;
-    ph = (ov.fontSize || 14) * textLines.length * 1.4;
-  }
-
-  const ang = ov.angle || 0;
-  const ca = Math.cos(ang);
-  const sa = Math.sin(ang);
-
-  const alignOffset = ov.type === 'text'
-    ? (ov.align === 'center' ? -pw/2 :
-       ov.align === 'right'  ? -pw   : 0)
-    : -pw/2;
-
-  const corners = [
-    [alignOffset,      -ph/2],
-    [alignOffset + pw, -ph/2],
-    [alignOffset + pw,  ph/2],
-    [alignOffset,       ph/2]
-  ];
-
-  corners.forEach(([dx, dy]) => {
-    const rx = ca * dx - sa * dy;
-    const ry = sa * dx + ca * dy;
-
-    const px = ov.px + rx;
-    const py = ov.py + ry;
-
-    if(px < allMinPX) allMinPX = px;
-    if(px > allMaxPX) allMaxPX = px;
-    if(py < allMinPY) allMinPY = py;
-    if(py > allMaxPY) allMaxPY = py;
+  overlays.forEach(ov => {
+    const b = pcOverlayBounds(ov);
+    allMinPX=Math.min(allMinPX,b.x0); allMaxPX=Math.max(allMaxPX,b.x1);
+    allMinPY=Math.min(allMinPY,b.y0); allMaxPY=Math.max(allMaxPY,b.y1);
   });
-});
 
 allMinPX -= tabOutsetMM;
 allMaxPX += tabOutsetMM;
@@ -17245,6 +17986,9 @@ if(!totalPages) return;
       return hull;
     }
 
+    // Pictures that lie under the pieces
+    pcPaintUnder(ctx, base, col*pitchW - contentOffX, row*pitchH - contentOffY);
+
     // ── Tabs drawn FIRST so bleed multiply composites over them ───────────
     // The bleed canvas is stamped with 'multiply', which means the tab fill
     // (white by default) shows through the texture: white × texture = texture,
@@ -17343,7 +18087,7 @@ if(!totalPages) return;
               const tc=getBleedTiledCanvas(texImg);
               try{bctx2.transform(inv00,inv10,inv01,inv11,-(inv00*(m02+iw)+inv01*(m12+ih)),-(inv10*(m02+iw)+inv11*(m12+ih)));bctx2.drawImage(tc,0,0);}catch(e){}
             } else {
-              try{bctx2.transform(inv00,inv10,inv01,inv11,-(inv00*m02+inv01*m12),-(inv10*m02+inv11*m12));bctx2.drawImage(texImg,0,0);}catch(e){}
+              try{bctx2.transform(inv00,inv10,inv01,inv11,-(inv00*m02+inv01*m12),-(inv10*m02+inv11*m12));pcDrawTex(bctx2,texImg,s0x,s0y,s1x,s1y,s2x,s2y);}catch(e){}
             }
           } else { bctx2.fillStyle=faceFillC;bctx2.fill(); }
         } else { bctx2.fillStyle=faceFillC;bctx2.fill(); }
@@ -17430,7 +18174,7 @@ if(!totalPages) return;
             try{
               // Always draw the source texture at exact triangle clip — bleed canvas handles seam expansion
               ctx.transform(inv00,inv10,inv01,inv11,-(inv00*m02+inv01*m12),-(inv10*m02+inv11*m12));
-              ctx.drawImage(texImg,0,0);
+              pcDrawTex(ctx,texImg,s0x,s0y,s1x,s1y,s2x,s2y);
             }catch(e){/* tainted or decode error — face fill already drawn */}
           } else {
             // Degenerate UV (collinear/stacked UVs) — strip fallback matching drawPaper
@@ -17637,8 +18381,9 @@ if(!totalPages) return;
         // Overlay screen position on this page canvas
         const sx = (ov.px - col*pitchW + contentOffX) * base;
         const sy = (ov.py - row*pitchH + contentOffY) * base;
-        // Quick cull — skip if centre is far outside this page
-        if(sx < -500 || sx > pageCanvasPxW+500 || sy < -500 || sy > pageCanvasPxH+500) return;
+        // Skip what isn't on this page, or already lies under the pieces
+        const bb = pcOverlayBounds(ov), x0 = col*pitchW - contentOffX, y0 = row*pitchH - contentOffY;
+        if(pcOverlayUnder(ov) || bb.x1 < x0 || bb.x0 > x0+psW || bb.y1 < y0 || bb.y0 > y0+psH) return;
         ctx.save();
         ctx.translate(sx, sy);
         if(ov.angle) ctx.rotate(ov.angle);
@@ -17654,7 +18399,7 @@ if(!totalPages) return;
           ctx.textBaseline = 'middle';
           const lines = (ov.text || '').split('\n');
           lines.forEach((line, i) => {
-            const ly = (i - (lines.length-1)/2) * fsPx * 1.3;
+            const ly = (i - (lines.length-1)/2) * fsPx * (ov.lineK || 1.3);
             ctx.fillText(line, 0, ly);
             if(ov.underline){
               const tw = ctx.measureText(line).width;
@@ -17865,7 +18610,7 @@ if(!totalPages) return;
                   const tc=getBleedTiledCanvas(texImg);
                   try{beCtx.transform(inv00,inv10,inv01,inv11,-(inv00*(m02+iw)+inv01*(m12+ih)),-(inv10*(m02+iw)+inv11*(m12+ih)));beCtx.drawImage(tc,0,0);}catch(e){}
                 } else {
-                  try{beCtx.transform(inv00,inv10,inv01,inv11,-(inv00*m02+inv01*m12),-(inv10*m02+inv11*m12));beCtx.drawImage(texImg,0,0);}catch(e){}
+                  try{beCtx.transform(inv00,inv10,inv01,inv11,-(inv00*m02+inv01*m12),-(inv10*m02+inv11*m12));pcDrawTex(beCtx,texImg,s0x,s0y,s1x,s1y,s2x,s2y);}catch(e){}
                 }
               }
             }
@@ -17934,7 +18679,7 @@ if(!totalPages) return;
             const det=m00*m11-m01*m10;
             if(Math.abs(det)>1e-10){
               const inv00=m11/det,inv01=-m01/det,inv10=-m10/det,inv11=m00/det;
-              try{bCtxA.transform(inv00,inv10,inv01,inv11,-(inv00*m02+inv01*m12),-(inv10*m02+inv11*m12));bCtxA.drawImage(texImg,0,0);}catch(e){}
+              try{bCtxA.transform(inv00,inv10,inv01,inv11,-(inv00*m02+inv01*m12),-(inv10*m02+inv11*m12));pcDrawTex(bCtxA,texImg,s0x,s0y,s1x,s1y,s2x,s2y);}catch(e){}
             }
           }
           bCtxA.restore();
@@ -18026,7 +18771,7 @@ if(!totalPages) return;
               const det=m00*m11-m01*m10;
               if(Math.abs(det)>1e-10){
                 const inv00=m11/det,inv01=-m01/det,inv10=-m10/det,inv11=m00/det;
-                try{nbBCtx.transform(inv00,inv10,inv01,inv11,-(inv00*m02+inv01*m12),-(inv10*m02+inv11*m12));nbBCtx.drawImage(texImg,0,0);}catch(e){}
+                try{nbBCtx.transform(inv00,inv10,inv01,inv11,-(inv00*m02+inv01*m12),-(inv10*m02+inv11*m12));pcDrawTex(nbBCtx,texImg,s0x,s0y,s1x,s1y,s2x,s2y);}catch(e){}
               } else { nbBCtx.beginPath();expandTriFPath(nbBCtx,bleedPtsNB);nbBCtx.closePath();nbBCtx.fillStyle=_nbDegenFill(_texObjVC,texImg,iw,ih,s0x,s0y,s1x,s1y,s2x,s2y);nbBCtx.fill(); }
             } else { nbBCtx.beginPath();expandTriFPath(nbBCtx,bleedPtsNB);nbBCtx.closePath();nbBCtx.fillStyle=_nbDegenFill(_texObjVC,texImg,iw,ih,s0x,s0y,s1x,s1y,s2x,s2y);nbBCtx.fill(); }
           } else {
@@ -18088,7 +18833,7 @@ if(!totalPages) return;
             const det=m00*m11-m01*m10;
             if(Math.abs(det)>1e-10){
               const inv00=m11/det,inv01=-m01/det,inv10=-m10/det,inv11=m00/det;
-              try{nbCtx.transform(inv00,inv10,inv01,inv11,-(inv00*m02+inv01*m12),-(inv10*m02+inv11*m12));nbCtx.drawImage(texImg,0,0);}catch(e){}
+              try{nbCtx.transform(inv00,inv10,inv01,inv11,-(inv00*m02+inv01*m12),-(inv10*m02+inv11*m12));pcDrawTex(nbCtx,texImg,s0x,s0y,s1x,s1y,s2x,s2y);}catch(e){}
             } else {
               // Degenerate UV (collinear/stacked): M maps every screen pixel onto a
               // 1-D line in texture space, so the affine inverse doesn't exist and the
@@ -18148,7 +18893,23 @@ if(!totalPages) return;
 
         // ── Embed bitmaps then tab vectors in correct order ────────────────────
         // Order: bleed bitmap (bottom) → tab vectors (behind no-bleed texture) → no-bleed bitmap
-        doc.addImage(bleedCvA.toDataURL('image/png'),'PNG',0,0,psW,psH);
+        // Pictures under the pieces come before all that, with the glue tabs filled
+        // in on top of them: the tabs themselves are only lines here.
+        const onPage = ov => { const b=pcOverlayBounds(ov); return b.x1>offX && b.x0<offX+psW && b.y1>offY && b.y0<offY+psH; };
+        if(overlays.some(ov => pcOverlayUnder(ov) && onPage(ov))){
+          const underCv=document.createElement('canvas');
+          underCv.width=fillW; underCv.height=fillH;
+          const uCtx=underCv.getContext('2d');
+          uCtx.fillStyle='#ffffff'; uCtx.fillRect(0,0,fillW,fillH);
+          pcPaintUnder(uCtx, fillBase, offX, offY);
+          if(showTabs) outerResolvedTabSide.forEach(({rawAx,rawAy,rawBx,rawBy,rawIid,fc})=>{
+            const ax=fscx(rawAx,rawAy,rawIid),ay=fscy(rawAx,rawAy,rawIid),bx=fscx(rawBx,rawBy,rawIid),by=fscy(rawBx,rawBy,rawIid);
+            const inX=fc?fscx(fc.rawX,fc.rawY,rawIid)-(ax+bx)/2:0, inY=fc?fscy(fc.rawX,fc.rawY,rawIid)-(ay+by)/2:1;
+            drawTab(uCtx,ax,ay,bx,by,tabW*fillBase,tabAng*Math.PI/180,tabFillC,tabFillC,inX,inY);
+          });
+          doc.addImage(underCv.toDataURL('image/jpeg',0.95),'JPEG',0,0,psW,psH);
+        }
+        doc.addImage(bleedCvA.toDataURL('image/png'),'PNG',0,0,psW,psH,undefined,'FAST');
 
         // ── Layer 3: glue tab edge vector lines (behind no-bleed texture) ──────
         if(typeof doc.setLineCap === 'function') doc.setLineCap('round');
@@ -18183,7 +18944,7 @@ if(!totalPages) return;
         }
 
         // Embed no-bleed texture bitmap on top of tab vectors
-        doc.addImage(noBleedCv.toDataURL('image/png'),'PNG',0,0,psW,psH);
+        doc.addImage(noBleedCv.toDataURL('image/png'),'PNG',0,0,psW,psH,undefined,'FAST');
 
         // ── Layer 4: edge/fold/cut vector lines (top layer) ───────────────────
         doc.setLineWidth(LW_FOLD);
@@ -18350,8 +19111,8 @@ if(!totalPages) return;
             // Overlay position in mm on this page
             const oxMM = ov.px - offX;
             const oyMM = ov.py - offY;
-            // Quick cull — skip overlays whose centre is far outside this page
-            if(oxMM < -200 || oxMM > psW+200 || oyMM < -200 || oyMM > psH+200) return;
+            // Skip what isn't on this page, or already lies under the pieces
+            if(pcOverlayUnder(ov) || !onPage(ov)) return;
 
             const ang = ov.angle || 0; // radians
 
@@ -18380,10 +19141,10 @@ if(!totalPages) return;
                   rotCtx.translate(oxMM * imgBase, oyMM * imgBase);
                   rotCtx.rotate(ang);
                   rotCtx.drawImage(ov._img, -cvW/2, -cvH/2, cvW, cvH);
-                  doc.addImage(rotCv.toDataURL('image/png'), 'PNG', 0, 0, psW, psH);
+                  doc.addImage(rotCv.toDataURL('image/png'), 'PNG', 0, 0, psW, psH, undefined, 'FAST');
                 } else {
                   doc.addImage(tmpCv.toDataURL('image/png'), 'PNG',
-                    oxMM - imgWmm/2, oyMM - imgHmm/2, imgWmm, imgHmm);
+                    oxMM - imgWmm/2, oyMM - imgHmm/2, imgWmm, imgHmm, undefined, 'FAST');
                 }
               } catch(e){}
 
@@ -18391,7 +19152,7 @@ if(!totalPages) return;
               // Render text overlay as native jsPDF text
               // fontSize is in paper-mm — jsPDF setFontSize takes pt (1mm = 2.835pt)
               const fsPt = (ov.fontSize || 14) * 2.835;
-              const lineSpacingMM = (ov.fontSize || 14) * 1.3;
+              const lineSpacingMM = (ov.fontSize || 14) * (ov.lineK || 1.3);
               const lines = ov.text.split('\n');
               const [r,g,b] = hexRGB(ov.color || '#000000');
               doc.setTextColor(r, g, b);
@@ -18412,7 +19173,9 @@ if(!totalPages) return;
               }
               doc.setFontSize(fsPt);
 
-              if(ang !== 0){
+              // The PDF itself only has the letters of western languages, in two fonts.
+              const plain = !/[^\n\x20-\x7e\xa0-\xff]/.test(ov.text) && (!ff || /^'?(arial|times new roman)\b/i.test(ff));
+              if(ang !== 0 || !plain){
                 // ── Rotated text: render to canvas and embed as PNG ──────────
                 // jsPDF's angle+baseline combination is unreliable: baseline
                 // offsets are applied in unrotated PDF space, so 'middle'
@@ -18423,7 +19186,7 @@ if(!totalPages) return;
                 const textDpi = vectorTextureDpi || 150;
                 const textBase = textDpi / 25.4; // px per mm
                 const fsPx2 = (ov.fontSize || 14) * textBase;
-                const lineH2 = fsPx2 * 1.3;
+                const lineH2 = fsPx2 * (ov.lineK || 1.3);
                 let fontStr2 = '';
                 if(ov.italic) fontStr2 += 'italic ';
                 if(ov.bold)   fontStr2 += 'bold ';
@@ -18454,6 +19217,10 @@ if(!totalPages) return;
                 lines.forEach((line, i) => {
                   txtCtx.fillText(line, textX2, margin2 + (i + 0.5) * lineH2);
                 });
+                if(!ang){                                      // straight: no need for a canvas of the whole page
+                  try { doc.addImage(txtCv.toDataURL('image/png'), 'PNG', oxMM - textX2/textBase, oyMM - cvH2/2/textBase, cvW2/textBase, cvH2/textBase, undefined, 'FAST'); } catch(e){}
+                  return;
+                }
                 // Stamp onto full-page canvas rotated around overlay centre
                 // — exactly mirrors ctx.translate(sx,sy) + ctx.rotate(ang) in drawPaper
                 const rotCv2 = document.createElement('canvas');
@@ -18462,8 +19229,8 @@ if(!totalPages) return;
                 const rotCtx2 = rotCv2.getContext('2d');
                 rotCtx2.translate(oxMM * textBase, oyMM * textBase);
                 rotCtx2.rotate(ang);
-                rotCtx2.drawImage(txtCv, -cvW2 / 2, -cvH2 / 2);
-                try { doc.addImage(rotCv2.toDataURL('image/png'), 'PNG', 0, 0, psW, psH); } catch(e){}
+                rotCtx2.drawImage(txtCv, -textX2, -cvH2 / 2);
+                try { doc.addImage(rotCv2.toDataURL('image/png'), 'PNG', 0, 0, psW, psH, undefined, 'FAST'); } catch(e){}
               } else {
                 // ── Unrotated text: native jsPDF (baseline:'middle' is fine) ─
                 const jsPdfAlign = ov.align === 'left' ? 'left' : ov.align === 'right' ? 'right' : 'center';
@@ -18722,7 +19489,7 @@ function buildObjList(){
     const d=document.createElement('div');
     d.className='obj-item'+(i===selectedObjIdx?' sel':'');
     d.innerHTML=`<span style="font-size:11px;opacity:.5">◻</span>
-      <span class="oname" title="${o.name}">${o.name}</span>
+      <span class="oname" translate="no" title="${o.name}">${o.name}</span>
       <span class="vis-btn" onclick="PC.toggleVis(${i})">${pcEyeSvg(o.visible)}</span>`;
     d.onclick=e=>{
       if(e.target.classList.contains('vis-btn')) return;
@@ -18755,7 +19522,7 @@ function buildTexList(){
         ? `background-color:${t.url};`
         : `background-image:url(${t.url});`;
     d.innerHTML=`<div class="swatch" title="${t.isPaint?'Paint map — select it, then paint with the brush':'Double-click to '+(t.isColor?'edit color':'replace image')}" style="${swatchStyle}"></div>
-      <span class="tex-name" title="${t.name}" style="flex:1">${t.name}</span>
+      <span class="tex-name"${t.isPaint?'':' translate="no"'} title="${t.name}" style="flex:1">${t.name}</span>
       <button title="Delete texture" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:13px;padding:1px 4px;border-radius:3px;flex-shrink:0;line-height:1" onmouseover="this.style.color='var(--danger)'" onmouseout="this.style.color='var(--muted)'" onclick="event.stopPropagation();PC.deleteTex(${ti})">🗑</button>`;
     let _clickTimer=null;
     d.addEventListener('click', ()=>{
@@ -18837,6 +19604,7 @@ function pcClearXform(){
   try{ buildVisPanel(); }catch(e){}
 }
 function pcSetXform(idx, mode){
+  if(pcLockStop()) return;
   if(pcXform && pcXform.idx===idx && pcXform.mode===mode){ pcClearXform(); return; }
   // Deselect other tools (face check / texture / cut / text …)
   if(['facecheck','facetex','cut2d','tabflip','addtext','rotate'].includes(activeTool)) setTool('transform');
@@ -19223,15 +19991,17 @@ function buildVisPanel(){
     eye.onmouseout=()=>{ eye.style.background='none'; };
     eye.onclick=e=>{ e.stopPropagation(); toggleVis(i); };
     const nm=document.createElement('span');
-    nm.textContent=o.name; nm.title=o.name;
+    nm.textContent=o.name; nm.title=o.name; nm.translate=false;
     nm.style.cssText='flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;'+(o.visible?'':'opacity:.5;');
     const mv = pcXform && pcXform.idx===i && pcXform.mode==='move';
     const rt = pcXform && pcXform.idx===i && pcXform.mode==='rotate';
     const sc = pcXform && pcXform.idx===i && pcXform.mode==='scale';
     d.appendChild(eye); d.appendChild(nm);
+    if(!pcLock){
     d.appendChild(tbtn('✥','Move (drag in 3D view)',mv,()=>pcSetXform(i,'move')));
     d.appendChild(tbtn('⟳','Rotate (drag in 3D view)',rt,()=>pcSetXform(i,'rotate')));
     d.appendChild(tbtn('⤢','Scale (drag in 3D view — center square = uniform, axis cubes = stretch)',sc,()=>pcSetXform(i,'scale')));
+    }
     list.appendChild(d);
   });
 }
@@ -19253,6 +20023,7 @@ function updateStats(){
 }
 
 function clearAll(){
+  if(pcLock) pcSetLock(null);
   objects.forEach(o=>scene.remove(o.mesh));
   removeEdgeLines();
   removeBboxOverlay();
@@ -19285,7 +20056,7 @@ function clearAll(){
   const texCnt=document.getElementById('tex-cnt');
   if(texCnt) texCnt.textContent='0';
   // Clear overlays (text + images added to the pattern)
-  overlays=[];
+  overlays=[]; pcPdoPlaced.clear();
   overlayIdCounter=0;
   selectedOverlay=null;
   if(typeof selectedOverlays !== 'undefined') selectedOverlays.clear();
@@ -19621,6 +20392,7 @@ async function buildPapBlob(){
         const base = {
           id: ov.id, type: ov.type,
           px: ov.px, py: ov.py, angle: ov.angle || 0,
+          fromPdo: ov.fromPdo, behind: ov.behind, lineK: ov.lineK,   // left out when not set
         };
         if(ov.type === 'text'){
           return { ...base,
@@ -20095,18 +20867,21 @@ async function exportPDO(){
   // textures we can't touch.
   const _hasProjected = overlays.some(o => o.type==='image' && o.projected);
   const _hasPaint = (typeof pcPaintMaps==='function') && pcPaintMaps().some(t => t && t._hasPaint);
-  if(!isPDOFile || !_loadedPdoBytes || _hasProjected || _hasPaint){
+  const _fresh = !isPDOFile || !_loadedPdoBytes || _hasProjected || _hasPaint;
+  if(_fresh && (!unfolded || !unfoldedPolys.length)){
+    alert('Unfold the model first, then export as .pdo.');
+    return;
+  }
+  const _model = objects[0], _want = await pcAskPdoLock(_fresh);
+  if(!_want || pcLock || objects[0] !== _model) return;   // cancelled, or another file was opened meanwhile
+  if(_fresh){
     // No source .pdo (or baking a decal) → generate a complete PDO from the pattern.
-    if(!unfolded || !unfoldedPolys.length){
-      alert('Unfold the model first, then export as .pdo.');
-      return;
-    }
     try{
       const base = ((objects[0] && objects[0].name) || _loadedPdoName || 'model').replace(/\.pdo$/i,'').replace(/[^a-z0-9_\-]/gi,'_') || 'model';
       const target = await pcPickPdoTarget(base + '.pdo');
       if(!target) return;                       // cancelled
       const gen = await buildPdoFromScratch();
-      await pcWritePdoTarget(target, new Blob([gen], {type:'application/octet-stream'}));
+      await pcWritePdoTarget(target, new Blob([pcPdoWithLock(gen, _want)], {type:'application/octet-stream'}));
     }catch(err){
       console.error('PDO export failed:', err);
       alert('PDO export failed: ' + (err.message || err));
@@ -20324,8 +21099,10 @@ async function exportPDO(){
       }
     }
 
+    pcPdoMoveExtras(view, psW, psH, mgx, mgy);
+
     // ── 4. Download ──────────────────────────────────────────────────────────
-    await pcWritePdoTarget(_target, new Blob([buf], {type:'application/octet-stream'}));
+    await pcWritePdoTarget(_target, new Blob([pcPdoWithLock(buf, _want)], {type:'application/octet-stream'}));
   }catch(err){
     console.error('PDO export failed:', err);
     alert('PDO export failed: ' + (err.message || err));
@@ -20436,9 +21213,11 @@ function captureScreenshot(size, cleanModel){
 }
 
 // Background of the uploaded preview, and how tightly the model is framed.
-// PC_SHOT_MARGIN 1.0 = model touches the edges; 1.08 leaves a small breathing gap.
+// PC_SHOT_MARGIN 1.0 = model touches the edges; the fit is vertex-exact, so
+// 1.04 is a thin, consistent breathing gap (was 1.08 on top of a loose
+// bbox-corner fit — thumbnails had far too much empty margin).
 const PC_SHOT_BG          = 0xffffff;
-const PC_SHOT_MARGIN      = 1.08;
+const PC_SHOT_MARGIN      = 1.04;
 const PC_SHOT_SUPERSAMPLE = 2;
 
 // Zoom/centre the camera so every visible mesh fits a square frame. The view
@@ -20462,21 +21241,58 @@ function pcFitCameraForShot(margin){
   const up    = new THREE.Vector3(0,1,0).applyQuaternion(sph.quat);
   const right = new THREE.Vector3().crossVectors(up, dir).normalize();
 
-  // Project the 8 bounding-box corners into that basis and solve for the
-  // smallest distance that keeps them all inside a 1:1 frustum.
+  // Project every mesh VERTEX into that basis and solve for the smallest
+  // distance that keeps them all inside a 1:1 frustum. The 8 bounding-box
+  // corners used before overestimate any non-boxy silhouette (they stick out
+  // diagonally past the actual shape), which left a fat margin around the
+  // object in upload thumbnails.
+  // Each of the four frustum planes (left/right/top/bottom) is solved with the
+  // SIGNED lateral offsets, and the camera target is then shifted sideways to
+  // balance opposite margins — a silhouette that is asymmetric around the
+  // bounding-box centre (or leans toward the camera) otherwise ends up tight
+  // on one edge and loose on the other.
   const tan = Math.tan(((perspCam.fov || 50) * Math.PI / 180) * 0.5);
-  let r = 0, halfW = 0, halfH = 0;
-  for(let i=0;i<8;i++){
-    const p = new THREE.Vector3(
-      (i & 1) ? box.max.x : box.min.x,
-      (i & 2) ? box.max.y : box.min.y,
-      (i & 4) ? box.max.z : box.min.z
-    ).sub(center);
-    const x = Math.abs(p.dot(right)), y = Math.abs(p.dot(up)), z = p.dot(dir);
-    r = Math.max(r, z + x/tan, z + y/tan);              // aspect is 1 for the shot
-    halfW = Math.max(halfW, x); halfH = Math.max(halfH, y);
+  let rUp=-Infinity, rDn=-Infinity, rRt=-Infinity, rLt=-Infinity;
+  let xMin=Infinity, xMax=-Infinity, yMin=Infinity, yMax=-Infinity;
+  const _sv = new THREE.Vector3();
+  function _acc(px, py, pz){
+    rRt = Math.max(rRt, pz + px/tan);  rLt = Math.max(rLt, pz - px/tan);
+    rUp = Math.max(rUp, pz + py/tan);  rDn = Math.max(rDn, pz - py/tan);
+    if(px < xMin) xMin = px; if(px > xMax) xMax = px;
+    if(py < yMin) yMin = py; if(py > yMax) yMax = py;
   }
+  let anyVtx = false;
+  objects.forEach(o=>{
+    if(!(o && o.mesh && o.mesh.visible)) return;
+    const pa = o.mesh.geometry && o.mesh.geometry.attributes && o.mesh.geometry.attributes.position;
+    if(!pa) return;
+    o.mesh.updateMatrixWorld(true);
+    for(let i=0;i<pa.count;i++){
+      _sv.fromBufferAttribute(pa, i).applyMatrix4(o.mesh.matrixWorld).sub(center);
+      _acc(_sv.dot(right), _sv.dot(up), _sv.dot(dir));
+      anyVtx = true;
+    }
+  });
+  if(!anyVtx){ // fallback: bounding-box corners (no position attributes found)
+    for(let i=0;i<8;i++){
+      const p = new THREE.Vector3(
+        (i & 1) ? box.max.x : box.min.x,
+        (i & 2) ? box.max.y : box.min.y,
+        (i & 4) ? box.max.z : box.min.z
+      ).sub(center);
+      _acc(p.dot(right), p.dot(up), p.dot(dir));
+    }
+  }
+  // Shift the target so opposite margins match, then the needed distance is
+  // the mean of each opposing pair; the larger pair wins for a square frame.
+  const shiftR = (rRt - rLt) * tan / 2;          // along `right`
+  const shiftU = (rUp - rDn) * tan / 2;          // along `up`
+  let r = Math.max((rRt + rLt) / 2, (rUp + rDn) / 2);
   r = Math.max(r * margin, diag * 0.01);
+  center.addScaledVector(right, shiftR).addScaledVector(up, shiftU);
+  const halfW = (xMax - xMin) / 2, halfH = (yMax - yMin) / 2;
+  const orthoShiftR = (xMax + xMin) / 2 - shiftR; // ortho centring differs from
+  const orthoShiftU = (yMax + yMin) / 2 - shiftU; // the perspective target shift
 
   const saved = {
     r: sph.r, tx: sph.tx, ty: sph.ty, tz: sph.tz,
@@ -20495,8 +21311,8 @@ function pcFitCameraForShot(margin){
   // override it with a square box that matches the fitted bounds.
   if(proj === 'ortho'){
     const rs = Math.max(halfW, halfH, diag * 0.01) * margin;
-    orthoCam.left = -rs; orthoCam.right = rs;
-    orthoCam.top  =  rs; orthoCam.bottom = -rs;
+    orthoCam.left = orthoShiftR - rs; orthoCam.right  = orthoShiftR + rs;
+    orthoCam.top  = orthoShiftU + rs; orthoCam.bottom = orthoShiftU - rs;
     orthoCam.updateProjectionMatrix();
   }
 
@@ -20763,6 +21579,10 @@ async function loadPap(pap){
     if(btnPat){ btnPat.disabled=false; btnPat.style.opacity=''; btnPat.style.cursor=''; }
 
     requestAnimationFrame(()=>{ onResize(); drawPaper(); });
+  } else if(Array.isArray(pap.faceTexMap) && pap.faceTexMap.length){
+    // Saved before unfolding: its per-face colours/textures still apply.
+    faceTexMap = new Map(pap.faceTexMap);
+    rebuildFaceTexMeshes();
   }
 
   buildObjList(); buildTexList(); buildTexList2(); buildObjList2();
@@ -20783,16 +21603,19 @@ async function loadPap(pap){
           fontSize: ov.fontSize || 14,
           bold: ov.bold || false, italic: ov.italic || false, underline: ov.underline || false,
           color: ov.color || '#000000', align: ov.align || 'center',
+          fromPdo: ov.fromPdo, lineK: ov.lineK,
           _editing: false,
         });
       } else if(ov.type === 'image' && ov.dataUrl){
         const img = new Image();
+        img.onload = redrawPaper;
         img.src = ov.dataUrl;
         overlays.push({
           id: ov.id, type: 'image',
           px: ov.px, py: ov.py, angle: ov.angle || 0,
           imgW: ov.imgW, imgH: ov.imgH,
           projected: ov.projected || false,
+          fromPdo: ov.fromPdo, behind: ov.behind,
           _img: img, _src: ov.dataUrl,
         });
       }
@@ -20805,6 +21628,11 @@ async function loadPap(pap){
   }
   updateStats();
   hideLoading();
+  // ?autounfold=1 on a .pap that was saved before unfolding (e.g. written by a script)
+  if(window._pcAutoUnfoldPapPending){
+    window._pcAutoUnfoldPapPending = false;
+    if(!unfolded){ window._pcAutoUnfoldPending = true; pcRunAutoUnfold(); }
+  }
 }
 
 
@@ -21089,7 +21917,7 @@ function pcDebugEdge(edgeKey3D, source){
   return info;
 }
 
-return {
+return pcWithLock({
   openFile, handleFile, loadPrimitive, showSamplesSub, hideSamplesSubSoon, loadTex, replaceTexImage, editTex, refreshTexIn3D, assignTex, applyTexToSelected, clearTexFromSelected,
   toggleTexAddMenu, closeTexAddMenu, openColorTexDialog, closeColorTexDialog, confirmColorTex, deleteTex,
   createPaintMap, paintColorFrom, togglePaintEraser,
@@ -21124,7 +21952,9 @@ return {
   hideObjectsToggle: function(){ pcSetHideObjects(!pcHideObjectsActive); },
   hideObjectsActive: function(){ return pcHideObjectsActive; },
   hideObjectsClear: function(){ pcClearHiddenObjs(); },
-};
+  // A locked .pdo: the window with the password, and "stop, and say why" for the functions outside this module
+  showLock: pcShowLock, lockStop: pcLockStop,
+});
 })();
 document.getElementById('file-input').addEventListener('change', function(e){ PC.handleFile(e); });
 
@@ -21355,7 +22185,7 @@ document.addEventListener('keydown', function(e){ if(e.key==='Escape') pcCloseAu
       <input type="text" name="authorname" id="pc-up-author" value="" style="background:var(--bg);border:1px solid var(--border);border-radius:var(--r);color:var(--text);font-family:'Share Tech Mono',monospace;font-size:12px;padding:7px 10px;outline:none;width:100%" onfocus="this.style.borderColor='var(--accent2)'" onblur="this.style.borderColor='var(--border)'">
     </div>
     <div style="background:var(--bg);border:1px solid var(--border);border-radius:var(--r);padding:9px 11px;font-size:11.5px;color:var(--muted);line-height:1.5">
-      Your current design is attached automatically &mdash; saved as a <strong style="color:var(--accent2)">.pap</strong> file, with a <strong style="color:var(--accent2)">500&times;500</strong> screenshot of the 3D view as the preview image.
+      Your current design is attached automatically &mdash; saved as a .pap file, with a 500&times;500 screenshot of the 3D view as the preview image.
     </div>
     <div style="display:flex;flex-direction:column;gap:5px">
       <label style="font-size:9px;font-weight:700;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase">Categories</label>
@@ -21626,6 +22456,7 @@ function pcNotAuthorMessage(){
 
 // ── Save changes back onto an existing upload ──────────────────────────────
 async function pcSaveToUploadedFile(){
+  if(PC.lockStop()) return;   // a locked .pdo
   if(!window.PC_LOGGED_IN){
     window._pcWantUpload = false;
     pcShowLogin('You need to be logged in to save changes to an upload.');
@@ -21705,6 +22536,7 @@ async function pcSaveToUploadedFile(){
 // sizes) is deleted server-side, so nothing is left orphaned in the library.
 // The server re-checks manage_options — this is only the front end of it.
 async function pcSetNewThumbnail(){
+  if(PC.lockStop()) return;   // a locked .pdo
   if(!window.PC_IS_ADMIN){ return; }
   if(!window.PC_LOGGED_IN){
     pcShowLogin('Log in as an administrator to change a thumbnail.');
@@ -21767,6 +22599,7 @@ async function pcSetNewThumbnail(){
 }
 
 function pcOpenUpload(){
+  if(PC.lockStop()) return;   // a locked .pdo
   if(!window.PC_LOGGED_IN){
     window._pcWantUpload = true;                  // remember intent; resume after login
     pcShowLogin('You need to be logged in to upload to PapercraftPlaza.');
@@ -21775,6 +22608,7 @@ function pcOpenUpload(){
   pcShowUpload();
 }
 function pcShowUpload(){
+  if(PC.lockStop()) return;   // a locked .pdo
   document.getElementById('pc-loginbackground').style.display='block';
   document.getElementById('pc-uploadpopup').style.display='block';
   document.getElementById('pc-loginpopup').style.display='none';
@@ -21912,6 +22746,7 @@ function pcFilterCats(inputEl){
 
 // ── Admin PDO Upload (administrators only) ──────────────────────────────────
 function pcOpenAdminPdoUpload(){
+  if(PC.lockStop()) return;   // a locked .pdo
   if(!window.PC_IS_ADMIN){ return; }                       // server also re-checks
   if(!window.PC_LOGGED_IN){ pcShowLogin('Log in as an administrator to upload PDOs.'); return; }
   var pdo = (typeof PC!=='undefined' && PC.getLoadedPdo) ? PC.getLoadedPdo() : null;
@@ -21992,14 +22827,22 @@ async function pcAdminPdoUploadSubmit(){
   }
 }
 
-function pcDoLogin(){
+// The login nonce as it was when this page was generated. It can be stale (see
+// the login handler at the top of this file); the server then answers with a
+// fresh one and pcDoLogin() retries once.
+var pcLoginNonce = '';
+function pcDoLogin(retryCaptcha){
+  var isRetry = (typeof retryCaptcha === 'string');
   var user = document.getElementById('pc-login-user').value;
   var pwd  = document.getElementById('pc-login-pwd').value;
   var rem  = document.getElementById('pc-rememberme').checked;
   var err  = document.getElementById('pc-login-err');
   var btn  = document.getElementById('pc-login-btn');
   if(!user || !pwd){ err.textContent='Please enter username and password.'; err.style.display='block'; return; }
-  var captchaVal = (typeof grecaptcha !== 'undefined' && pcLoginCaptchaId !== null) ? grecaptcha.getResponse(pcLoginCaptchaId) : '';
+  // A retry reuses the captcha answer of the first attempt: that attempt was
+  // turned away at the nonce check, before the answer was looked at.
+  var captchaVal = isRetry ? retryCaptcha
+    : ((typeof grecaptcha !== 'undefined' && pcLoginCaptchaId !== null) ? grecaptcha.getResponse(pcLoginCaptchaId) : '');
   btn.textContent='Logging in…'; btn.disabled=true; err.style.display='none';
   var data = new FormData();
   data.append('pc_action','login');
@@ -22008,15 +22851,23 @@ function pcDoLogin(){
   data.append('pwd', pwd);
   data.append('rememberme', rem ? 'forever' : '');
   data.append('g-recaptcha-response', captchaVal);
-  data.append('pc_nonce', '');
-  fetch(window.location.href, { method:'POST', body:data, credentials:'same-origin' })
+  data.append('pc_nonce', pcLoginNonce);
+  fetch(window.location.href, { method:'POST', body:data, credentials:'same-origin', cache:'no-store' })
     .then(function(r){ return r.json(); })
-    .then(function(res){
+    .then(function answered(res){
+      if(res.code){ pcpAskCode(res.code, rem, answered); return; }   // a member with 2FA: the code first, then this runs again
+      if(!res.ok && res.stale && res.nonce && !isRetry){
+        pcLoginNonce = res.nonce;
+        pcDoLogin(captchaVal);
+        return;
+      }
+      if(res.nonce) pcLoginNonce = res.nonce;
       if(res.ok){
         window.PC_LOGGED_IN = true;                 // so the upload gate sees the new state
         var authArea = document.getElementById('pc-auth-area');
         if(authArea){
           authArea.innerHTML = pcProfileHTML(res.display_name, res.my_uploads_url);
+      pcPlaceLanguages();
         }
         if(window._pcWantUpload){                    // they were trying to upload — go straight there
           window._pcWantUpload = false;
@@ -22042,7 +22893,7 @@ function pcProfileHTML(name, uploadsUrl){
   var initial = name.trim() ? name.trim().charAt(0).toUpperCase() : '?';
   return ''+
   '<div id="pc-profile" style="position:relative">'+
-    '<button id="pc-profile-btn" type="button" onclick="pcToggleProfileMenu(event)" title="'+pcEsc(name)+'" style="display:flex;align-items:center;gap:7px;background:none;border:1px solid var(--border);border-radius:20px;padding:3px 9px 3px 3px;cursor:pointer;color:var(--text);font-family:\'Rajdhani\',sans-serif">'+
+    '<button id="pc-profile-btn" type="button" onclick="pcToggleProfileMenu(event)" title="'+pcEsc(name)+'" translate="no" style="display:flex;align-items:center;gap:7px;background:none;border:1px solid var(--border);border-radius:20px;padding:3px 9px 3px 3px;cursor:pointer;color:var(--text);font-family:\'Rajdhani\',sans-serif">'+
       '<span style="display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--accent);color:#0d0f12;font-weight:700;font-size:12px">'+pcEsc(initial)+'</span>'+
       '<span style="font-size:11px;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+pcEsc(name)+'</span>'+
       '<span style="font-size:9px;color:var(--muted)">▾</span>'+
@@ -22050,12 +22901,26 @@ function pcProfileHTML(name, uploadsUrl){
     '<div id="pc-profile-menu" style="display:none;position:absolute;right:0;top:100%;margin-top:6px;background:var(--panel);border:1px solid var(--border);border-radius:var(--r);min-width:170px;box-shadow:0 8px 24px rgba(0,0,0,.5);z-index:220;overflow:hidden">'+
       '<div style="padding:9px 12px;border-bottom:1px solid var(--border)">'+
         '<div style="font-size:9px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin-bottom:2px">Signed in as</div>'+
-        '<div style="font-size:12px;color:var(--accent2);font-family:\'Share Tech Mono\',monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+pcEsc(name)+'</div>'+
+        '<div style="font-size:12px;color:var(--accent2);font-family:\'Share Tech Mono\',monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" translate="no">'+pcEsc(name)+'</div>'+
       '</div>'+
+      '<div id="pc-languages-place"></div>'+
       '<a href="'+pcEsc(uploadsUrl||'#')+'" onclick="pcCloseProfileMenu();return pcConfirmLeave(event)" style="display:block;padding:8px 12px;font-size:12px;color:var(--text);text-decoration:none;font-family:\'Rajdhani\',sans-serif;font-weight:600" onmouseover="this.style.background=\'rgba(255,255,255,.05)\'" onmouseout="this.style.background=\'none\'">📁 My uploads</a>'+
       '<a href="#" onclick="pcCloseProfileMenu();pcDoLogout();return false;" style="display:block;padding:8px 12px;font-size:12px;color:var(--danger);text-decoration:none;font-family:\'Rajdhani\',sans-serif;font-weight:600;border-top:1px solid var(--border)" onmouseover="this.style.background=\'rgba(255,255,255,.05)\'" onmouseout="this.style.background=\'none\'">Log out</a>'+
     '</div>'+
   '</div>';
+}
+// The language choice comes from the plugin PCP Languages. It is made once, and
+// put in the user menu, also when somebody logs in without loading the page again.
+function pcPlaceLanguages(){
+  var languages = document.getElementById('pc-languages'), place = document.getElementById('pc-languages-place');
+  if(!languages || !place || !languages.querySelector('.pcp-languages')) return;
+  place.appendChild(languages);
+  languages.hidden = false;
+}
+pcPlaceLanguages();
+if(window.pcpLanguage){
+  // Another language loads the page again: ask first when a model is open.
+  window.pcpLanguage = (function(change){ return function(code){ if(pcConfirmLeave()) change(code); }; })(window.pcpLanguage);
 }
 function pcToggleProfileMenu(e){
   if(e){ e.stopPropagation(); }
@@ -22096,6 +22961,8 @@ function pcLoadRecaptcha(){ return;
 function pcDoLogout(){
   if(!confirm('Are you sure you want to log out?')) return;
   var authArea = document.getElementById('pc-auth-area');
+  var languages = document.getElementById('pc-languages');
+  if(authArea && languages){ languages.hidden = true; authArea.parentNode.appendChild(languages); }   // keep it for the next login
   if(authArea) authArea.innerHTML = '<button class="tbtn" onclick="pcShowLogin()">Login</button>';
   var data = new FormData();
   data.append('pc_action','logout');
@@ -22114,6 +22981,7 @@ function pcConfirmLeave(e){
   return true;
 }
 </script>
+
 <!-- reCAPTCHA is now loaded on demand by pcLoadRecaptcha() when the login popup opens,
      not eagerly on page load (eager load kept the browser tab's loading spinner going). -->
 
