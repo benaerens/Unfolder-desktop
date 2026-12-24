@@ -35,11 +35,11 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);fon
   height:50px;overflow:hidden;pointer-events:auto;
 }
 
-/* The language choice in the user menu */
-#pc-languages{border-bottom:1px solid var(--border)}
-#pc-languages .pcp-languages{display:block;font:600 12px 'Rajdhani',sans-serif}
-#pc-languages .pcp-languages button{color:var(--text);border-radius:0;padding:8px 12px}
-#pc-languages .pcp-languages>button{width:100%;border:0;background:none}
+/* The language choice in the preferences, from the plugin PCP Languages */
+#pc-languages:not(:has(.pcp-languages)){display:none}
+#pc-languages .pcp-languages{display:block;font:700 12px 'Rajdhani',sans-serif}
+#pc-languages .pcp-languages button{color:var(--text);padding:7px 10px}
+#pc-languages .pcp-languages>button{width:100%;border:1px solid var(--border);border-radius:var(--r);background:none}
 #pc-languages .pcp-languages>button::after{margin-left:auto;border-top-color:var(--muted)}
 #pc-languages .pcp-languages-list{background:var(--panel);border-color:var(--border);border-radius:var(--r);box-shadow:0 8px 24px rgba(0,0,0,.5)}
 #pc-languages .pcp-languages-list button{border-radius:4px;padding:6px 10px}
@@ -455,6 +455,20 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);fon
 #pc-desktop-dl-item,#uz-desktop-note,
 .adsbygoogle,ins.adsbygoogle{display:none !important;}
 </style>
+<style>
+	.pcp-languages { display: inline-block; font: 13px/1.3 Arial, sans-serif; text-align: left; }
+	.pcp-languages button { display: flex; align-items: center; gap: 8px; margin: 0; padding: 5px 8px; border: 0; border-radius: 6px; background: none; color: #333; font: inherit; white-space: nowrap; cursor: pointer; }
+	.pcp-languages > button { border: 1px solid #ccc; background: #fff; }
+	.pcp-languages > button::after { content: ""; border: 4px solid transparent; border-top-color: #666; margin-top: 4px; }
+	.pcp-languages i { flex: none; width: 21px; height: 14px; border-radius: 2px; box-shadow: 0 0 0 1px rgba(0,0,0,.15); background: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMCIgaGVpZ2h0PSI0NjAiPgo8c3ZnIHk9IjAiIHdpZHRoPSIzMCIgaGVpZ2h0PSIyMCI+PCEtLSBlbiAtLT48cGF0aCBmaWxsPSIjMDEyMTY5IiBkPSJNMCAwaDMwdjIwSDB6Ii8+PHBhdGggc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjQiIGQ9Ik0wIDBsMzAgMjBNMzAgMEwwIDIwIi8+PHBhdGggc3Ryb2tlPSIjYzgxMDJlIiBzdHJva2Utd2lkdGg9IjEuNCIgZD0iTTAgMGwzMCAyME0zMCAwTDAgMjAiLz48cGF0aCBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iNi42IiBkPSJNMTUgMHYyME0wIDEwaDMwIi8+PHBhdGggc3Ryb2tlPSIjYzgxMDJlIiBzdHJva2Utd2lkdGg9IjQiIGQ9Ik0xNSAwdjIwTTAgMTBoMzAiLz48L3N2Zz4KPHN2ZyB5PSIyMCIgd2lkdGg9IjMwIiBoZWlnaHQ9IjIwIj48IS0tIGVzIC0tPjxwYXRoIGZpbGw9IiNjNjBiMWUiIGQ9Ik0wIDBoMzB2MjBIMHoiLz48cGF0aCBmaWxsPSIjZmZjNDAwIiBkPSJNMCA1aDMwdjEwSDB6Ii8+PC9zdmc+CjxzdmcgeT0iNDAiIHdpZHRoPSIzMCIgaGVpZ2h0PSIyMCI+PCEtLSBkZSAtLT48cGF0aCBmaWxsPSIjZDAwIiBkPSJNMCAwaDMwdjIwSDB6Ii8+PHBhdGggZmlsbD0iIzAwMCIgZD0iTTAgMGgzMHY2LjY3SDB6Ii8+PHBhdGggZmlsbD0iI2ZmY2UwMCIgZD0iTTAgMTMuMzNoMzBWMjBIMHoiLz48L3N2Zz4KPHN2ZyB5PSI2MCIgd2lkdGg9IjMwIiBoZWlnaHQ9IjIwIj48IS0tIGZyIC0tPjxwYXRoIGZpbGw9IiNmZmYiIGQ9Ik0wIDBoMzB2MjBIMHoiLz48cGF0aCBmaWxsPSIjMDAyMzk1IiBkPSJNMCAwaDEwdjIwSDB6Ii8+PHBhdGggZmlsbD0iI2VkMjkzOSIgZD0iTTIwIDBoMTB2MjBIMjB6Ii8+PC9zdmc+CjxzdmcgeT0iODAiIHdpZHRoPSIzMCIgaGVpZ2h0PSIyMCI+PCEtLSBpdCAtLT48cGF0aCBmaWxsPSIjZmZmIiBkPSJNMCAwaDMwdjIwSDB6Ii8+PHBhdGggZmlsbD0iIzAwOTI0NiIgZD0iTTAgMGgxMHYyMEgweiIvPjxwYXRoIGZpbGw9IiNjZTJiMzciIGQ9Ik0yMCAwaDEwdjIwSDIweiIvPjwvc3ZnPgo8c3ZnIHk9IjEwMCIgd2lkdGg9IjMwIiBoZWlnaHQ9IjIwIj48IS0tIG5sIC0tPjxwYXRoIGZpbGw9IiNmZmYiIGQ9Ik0wIDBoMzB2MjBIMHoiLz48cGF0aCBmaWxsPSIjYWUxYzI4IiBkPSJNMCAwaDMwdjYuNjdIMHoiLz48cGF0aCBmaWxsPSIjMjE0NjhiIiBkPSJNMCAxMy4zM2gzMFYyMEgweiIvPjwvc3ZnPgo8c3ZnIHk9IjEyMCIgd2lkdGg9IjMwIiBoZWlnaHQ9IjIwIj48IS0tIHB0IC0tPjxwYXRoIGZpbGw9IiMwMDk3MzkiIGQ9Ik0wIDBoMzB2MjBIMHoiLz48cGF0aCBmaWxsPSIjZmVkZDAwIiBkPSJNMTUgMi4zTDI3LjQgMTAgMTUgMTcuNyAyLjYgMTB6Ii8+PGNpcmNsZSBjeD0iMTUiIGN5PSIxMCIgcj0iNC4zIiBmaWxsPSIjMDEyMTY5Ii8+PHBhdGggZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9Ii45IiBkPSJNMTAuOSA5LjJxNC42LS42IDggMi41Ii8+PC9zdmc+CjxzdmcgeT0iMTQwIiB3aWR0aD0iMzAiIGhlaWdodD0iMjAiPjwhLS0gc3YgLS0+PHBhdGggZmlsbD0iIzAwNmFhNyIgZD0iTTAgMGgzMHYyMEgweiIvPjxwYXRoIHN0cm9rZT0iI2ZlY2MwMiIgc3Ryb2tlLXdpZHRoPSI0IiBkPSJNMTEuMjUgMHYyME0wIDEwaDMwIi8+PC9zdmc+CjxzdmcgeT0iMTYwIiB3aWR0aD0iMzAiIGhlaWdodD0iMjAiPjwhLS0gZGEgLS0+PHBhdGggZmlsbD0iI2M4MTAyZSIgZD0iTTAgMGgzMHYyMEgweiIvPjxwYXRoIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSIzLjIiIGQ9Ik0xMCAwdjIwTTAgMTBoMzAiLz48L3N2Zz4KPHN2ZyB5PSIxODAiIHdpZHRoPSIzMCIgaGVpZ2h0PSIyMCI+PCEtLSBubyAtLT48cGF0aCBmaWxsPSIjYmEwYzJmIiBkPSJNMCAwaDMwdjIwSDB6Ii8+PHBhdGggc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjUiIGQ9Ik0xMCAwdjIwTTAgMTBoMzAiLz48cGF0aCBzdHJva2U9IiMwMDIwNWIiIHN0cm9rZS13aWR0aD0iMi41IiBkPSJNMTAgMHYyME0wIDEwaDMwIi8+PC9zdmc+CjxzdmcgeT0iMjAwIiB3aWR0aD0iMzAiIGhlaWdodD0iMjAiPjwhLS0gZmkgLS0+PHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgzMHYyMEgweiIvPjxwYXRoIHN0cm9rZT0iIzAwMmY2YyIgc3Ryb2tlLXdpZHRoPSI1IiBkPSJNMTAgMHYyME0wIDEwaDMwIi8+PC9zdmc+CjxzdmcgeT0iMjIwIiB3aWR0aD0iMzAiIGhlaWdodD0iMjAiPjwhLS0gcGwgLS0+PHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgzMHYyMEgweiIvPjxwYXRoIGZpbGw9IiNkYzE0M2MiIGQ9Ik0wIDEwaDMwdjEwSDB6Ii8+PC9zdmc+CjxzdmcgeT0iMjQwIiB3aWR0aD0iMzAiIGhlaWdodD0iMjAiPjwhLS0gdHIgLS0+PHBhdGggZmlsbD0iI2UzMGExNyIgZD0iTTAgMGgzMHYyMEgweiIvPjxjaXJjbGUgY3g9IjEwIiBjeT0iMTAiIHI9IjUiIGZpbGw9IiNmZmYiLz48Y2lyY2xlIGN4PSIxMS4yNSIgY3k9IjEwIiByPSI0IiBmaWxsPSIjZTMwYTE3Ii8+PHBhdGggZmlsbD0iI2ZmZiIgZD0iTTEzLjkyIDEwTDE1LjY1IDkuNDRMMTUuNjUgNy42MkwxNi43MiA5LjA5TDE4LjQ0IDguNTNMMTcuMzggMTBMMTguNDQgMTEuNDdMMTYuNzIgMTAuOTFMMTUuNjUgMTIuMzhMMTUuNjUgMTAuNTZ6Ii8+PC9zdmc+CjxzdmcgeT0iMjYwIiB3aWR0aD0iMzAiIGhlaWdodD0iMjAiPjwhLS0gcnUgLS0+PHBhdGggZmlsbD0iIzAwMzlhNiIgZD0iTTAgMGgzMHYyMEgweiIvPjxwYXRoIGZpbGw9IiNmZmYiIGQ9Ik0wIDBoMzB2Ni42N0gweiIvPjxwYXRoIGZpbGw9IiNkNTJiMWUiIGQ9Ik0wIDEzLjMzaDMwVjIwSDB6Ii8+PC9zdmc+CjxzdmcgeT0iMjgwIiB3aWR0aD0iMzAiIGhlaWdodD0iMjAiPjwhLS0gdWsgLS0+PHBhdGggZmlsbD0iIzAwNTdiNyIgZD0iTTAgMGgzMHYyMEgweiIvPjxwYXRoIGZpbGw9ImdvbGQiIGQ9Ik0wIDEwaDMwdjEwSDB6Ii8+PC9zdmc+CjxzdmcgeT0iMzAwIiB3aWR0aD0iMzAiIGhlaWdodD0iMjAiPjwhLS0gemggLS0+PHBhdGggZmlsbD0iI2VlMWMyNSIgZD0iTTAgMGgzMHYyMEgweiIvPjxwYXRoIGZpbGw9IiNmZjAiIGQ9Ik01IDJMNS42NyA0LjA3TDcuODUgNC4wN0w2LjA5IDUuMzVMNi43NiA3LjQzTDUgNi4xNUwzLjI0IDcuNDNMMy45MSA1LjM1TDIuMTUgNC4wN0w0LjMzIDQuMDd6TTkuMTQgMi41MUw5LjYyIDEuOTdMOS4yNSAxLjM0TDkuOTEgMS42M0wxMC4zOSAxLjA4TDEwLjMzIDEuOEwxMSAyLjA5TDEwLjI5IDIuMjVMMTAuMjIgMi45N0w5Ljg1IDIuMzV6TTExLjAxIDQuMTRMMTEuNjYgMy44MkwxMS41NiAzLjFMMTIuMDcgMy42MkwxMi43MiAzLjNMMTIuMzggMy45NUwxMi44OCA0LjQ3TDEyLjE3IDQuMzRMMTEuODMgNC45OUwxMS43MyA0LjI3ek0xMS4wNCA2LjczTDExLjc2IDYuN0wxMS45NiA2TDEyLjIxIDYuNjhMMTIuOTQgNi42NkwxMi4zNyA3LjFMMTIuNjIgNy43OUwxMi4wMSA3LjM4TDExLjQ0IDcuODNMMTEuNjQgNy4xM3pNOS4yMiA4LjM4TDkuOSA4LjYzTDEwLjM1IDguMDZMMTAuMzIgOC43OUwxMSA5LjA1TDEwLjMgOS4yNEwxMC4yNiA5Ljk2TDkuODcgOS4zNkw5LjE2IDkuNTVMOS42MiA4Ljk4eiIvPjwvc3ZnPgo8c3ZnIHk9IjMyMCIgd2lkdGg9IjMwIiBoZWlnaHQ9IjIwIj48IS0tIGphIC0tPjxwYXRoIGZpbGw9IiNmZmYiIGQ9Ik0wIDBoMzB2MjBIMHoiLz48Y2lyY2xlIGN4PSIxNSIgY3k9IjEwIiByPSI2IiBmaWxsPSIjYmMwMDJkIi8+PC9zdmc+CjxzdmcgeT0iMzQwIiB3aWR0aD0iMzAiIGhlaWdodD0iMjAiPjwhLS0ga28gLS0+PHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgzMHYyMEgweiIvPjxjaXJjbGUgY3g9IjE1IiBjeT0iMTAiIHI9IjUiIGZpbGw9IiMwMDQ3YTAiLz48cGF0aCBmaWxsPSIjY2QyZTNhIiB0cmFuc2Zvcm09InJvdGF0ZSgzMy43IDE1IDEwKSIgZD0iTTEwIDEwYTUgNSAwIDAgMSAxMCAwYTIuNSAyLjUgMCAwIDAtNSAwYTIuNSAyLjUgMCAwIDEtNSAwIi8+PHBhdGggdHJhbnNmb3JtPSJyb3RhdGUoMjEzLjcgMTUgMTApdHJhbnNsYXRlKDI0LjE3IDEwKSIgZD0iTS0xLjY3LTIuNWguODN2NWgtLjgzek0tLjQyLTIuNWguODN2NWgtLjgzek0wLjgzLTIuNWguODN2NWgtLjgzeiIvPjxwYXRoIHRyYW5zZm9ybT0icm90YXRlKC0zMy43IDE1IDEwKXRyYW5zbGF0ZSgyNC4xNyAxMCkiIGQ9Ik0tMS42Ny0yLjVoLjgzdjIuMjloLS44M3pNLTEuNjcgLjIxaC44M1YyLjVoLS44M3pNLS40Mi0yLjVoLjgzdjVoLS44M3pNMC44My0yLjVoLjgzdjIuMjloLS44M3pNMC44MyAuMjFoLjgzVjIuNWgtLjgzeiIvPjxwYXRoIHRyYW5zZm9ybT0icm90YXRlKDE0Ni4zIDE1IDEwKXRyYW5zbGF0ZSgyNC4xNyAxMCkiIGQ9Ik0tMS42Ny0yLjVoLjgzdjVoLS44M3pNLS40Mi0yLjVoLjgzdjIuMjloLS44M3pNLS40MiAuMjFoLjgzVjIuNWgtLjgzek0wLjgzLTIuNWguODN2NWgtLjgzeiIvPjxwYXRoIHRyYW5zZm9ybT0icm90YXRlKDMzLjcgMTUgMTApdHJhbnNsYXRlKDI0LjE3IDEwKSIgZD0iTS0xLjY3LTIuNWguODN2Mi4yOWgtLjgzek0tMS42NyAuMjFoLjgzVjIuNWgtLjgzek0tLjQyLTIuNWguODN2Mi4yOWgtLjgzek0tLjQyIC4yMWguODNWMi41aC0uODN6TTAuODMtMi41aC44M3YyLjI5aC0uODN6TTAuODMgLjIxaC44M1YyLjVoLS44M3oiLz48L3N2Zz4KPHN2ZyB5PSIzNjAiIHdpZHRoPSIzMCIgaGVpZ2h0PSIyMCI+PCEtLSB2aSAtLT48cGF0aCBmaWxsPSIjZGEyNTFkIiBkPSJNMCAwaDMwdjIwSDB6Ii8+PHBhdGggZmlsbD0iI2ZmMCIgZD0iTTE1IDQuNUwxNi4zNSA4LjY1TDIwLjcxIDguNjVMMTcuMTggMTEuMjFMMTguNTMgMTUuMzVMMTUgMTIuNzlMMTEuNDcgMTUuMzVMMTIuODIgMTEuMjFMOS4yOSA4LjY1TDEzLjY1IDguNjV6Ii8+PC9zdmc+CjxzdmcgeT0iMzgwIiB3aWR0aD0iMzAiIGhlaWdodD0iMjAiPjwhLS0gaWQgLS0+PHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgzMHYyMEgweiIvPjxwYXRoIGZpbGw9IiNjZTExMjYiIGQ9Ik0wIDBoMzB2MTBIMHoiLz48L3N2Zz4KPHN2ZyB5PSI0MDAiIHdpZHRoPSIzMCIgaGVpZ2h0PSIyMCI+PCEtLSBoaSAtLT48cGF0aCBmaWxsPSIjZmZmIiBkPSJNMCAwaDMwdjIwSDB6Ii8+PHBhdGggZmlsbD0iI2Y5MyIgZD0iTTAgMGgzMHY2LjY3SDB6Ii8+PHBhdGggZmlsbD0iIzEzODgwOCIgZD0iTTAgMTMuMzNoMzBWMjBIMHoiLz48Y2lyY2xlIGN4PSIxNSIgY3k9IjEwIiByPSIyLjUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzAwOCIgc3Ryb2tlLXdpZHRoPSIuNSIvPjxwYXRoIHN0cm9rZT0iIzAwOCIgc3Ryb2tlLXdpZHRoPSIuMjUiIGQ9Ik0xNSAxMGwyLjQgME0xNSAxMGwyLjA4IDEuMk0xNSAxMGwxLjIgMi4wOE0xNSAxMGwwIDIuNE0xNSAxMGwtMS4yIDIuMDhNMTUgMTBsLTIuMDggMS4yTTE1IDEwbC0yLjQgME0xNSAxMGwtMi4wOCAtMS4yTTE1IDEwbC0xLjIgLTIuMDhNMTUgMTBsMCAtMi40TTE1IDEwbDEuMiAtMi4wOE0xNSAxMGwyLjA4IC0xLjIiLz48L3N2Zz4KPHN2ZyB5PSI0MjAiIHdpZHRoPSIzMCIgaGVpZ2h0PSIyMCI+PCEtLSBibiAtLT48cGF0aCBmaWxsPSIjMDA2YTRlIiBkPSJNMCAwaDMwdjIwSDB6Ii8+PGNpcmNsZSBjeD0iMTMuNSIgY3k9IjEwIiByPSI2LjMiIGZpbGw9IiNmNDJhNDEiLz48L3N2Zz4KPHN2ZyB5PSI0NDAiIHdpZHRoPSIzMCIgaGVpZ2h0PSIyMCI+PCEtLSBhciAtLT48cGF0aCBmaWxsPSIjZmZmIiBkPSJNMCAwaDMwdjIwSDB6Ii8+PHBhdGggZmlsbD0iIzAwNzMyZiIgZD0iTTAgMGgzMHY2LjY3SDB6Ii8+PHBhdGggZmlsbD0iIzAwMCIgZD0iTTAgMTMuMzNoMzBWMjBIMHoiLz48cGF0aCBmaWxsPSIjZTQwMDJiIiBkPSJNMCAwaDcuNXYyMEgweiIvPjwvc3ZnPgo8L3N2Zz4K") 0 0 / 21px 322px no-repeat; }
+	.pcp-languages-list { position: fixed; inset: auto; margin: 0; padding: 6px; overflow: auto; border: 1px solid #ddd; border-radius: 10px; background: #fff; box-shadow: 0 6px 24px rgba(0,0,0,.18); z-index: 99999; }
+	.pcp-languages-list:popover-open { display: grid; grid-auto-flow: column; }
+	.pcp-languages-list button:hover, .pcp-languages-list button:focus-visible { background: #f3f3f3; }
+	.pcp-languages-list button[aria-current] { background: #ffe9d6; }
+	
+html.pc-lang-wait body>*{visibility:hidden}</style>
+<script>try{if((localStorage.getItem("pc_lang")||"en")!=="en"){document.documentElement.classList.add("pc-lang-wait");document.addEventListener("DOMContentLoaded",function(){document.documentElement.classList.remove("pc-lang-wait");});}}catch(e){}</script>
+<script defer charset="utf-8" src="languages.js"></script>
 <script>
 (function(){
   var pending = null, lastKey = "", lastAt = 0;
@@ -674,6 +688,13 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);fon
       <button onclick="PC.closePreferences()" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:16px;line-height:1;padding:0 2px">&times;</button>
     </div>
     <div style="padding:14px 16px">
+
+      <!-- Language -->
+      <div id="pc-languages">
+        <div style="font-size:9px;font-weight:700;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:8px">Language</div>
+        <span class="pcp-languages" translate="no" dir="ltr" role="group" aria-label="Language"><button type="button" lang="en" popovertarget="pcp-languages-1"><i style="background-position:0 -0px"></i>English</button><span class="pcp-languages-list" id="pcp-languages-1" popover style="grid-template-rows:repeat(12,auto)"><button type="button" lang="en" onclick="pcpLanguage('en')"><i style="background-position:0 -0px"></i>English</button><button type="button" lang="es" onclick="pcpLanguage('es')"><i style="background-position:0 -14px"></i>Español</button><button type="button" lang="de" onclick="pcpLanguage('de')"><i style="background-position:0 -28px"></i>Deutsch</button><button type="button" lang="fr" onclick="pcpLanguage('fr')"><i style="background-position:0 -42px"></i>Français</button><button type="button" lang="it" onclick="pcpLanguage('it')"><i style="background-position:0 -56px"></i>Italiano</button><button type="button" lang="nl" onclick="pcpLanguage('nl')"><i style="background-position:0 -70px"></i>Nederlands</button><button type="button" lang="pt" onclick="pcpLanguage('pt')"><i style="background-position:0 -84px"></i>Português</button><button type="button" lang="sv" onclick="pcpLanguage('sv')"><i style="background-position:0 -98px"></i>Svenska</button><button type="button" lang="da" onclick="pcpLanguage('da')"><i style="background-position:0 -112px"></i>Dansk</button><button type="button" lang="no" onclick="pcpLanguage('no')"><i style="background-position:0 -126px"></i>Norsk</button><button type="button" lang="fi" onclick="pcpLanguage('fi')"><i style="background-position:0 -140px"></i>Suomi</button><button type="button" lang="pl" onclick="pcpLanguage('pl')"><i style="background-position:0 -154px"></i>Polski</button><button type="button" lang="tr" onclick="pcpLanguage('tr')"><i style="background-position:0 -168px"></i>Türkçe</button><button type="button" lang="ru" onclick="pcpLanguage('ru')"><i style="background-position:0 -182px"></i>Русский</button><button type="button" lang="uk" onclick="pcpLanguage('uk')"><i style="background-position:0 -196px"></i>Українська</button><button type="button" lang="zh" onclick="pcpLanguage('zh')"><i style="background-position:0 -210px"></i>中文</button><button type="button" lang="ja" onclick="pcpLanguage('ja')"><i style="background-position:0 -224px"></i>日本語</button><button type="button" lang="ko" onclick="pcpLanguage('ko')"><i style="background-position:0 -238px"></i>한국어</button><button type="button" lang="vi" onclick="pcpLanguage('vi')"><i style="background-position:0 -252px"></i>Tiếng Việt</button><button type="button" lang="id" onclick="pcpLanguage('id')"><i style="background-position:0 -266px"></i>Bahasa Indonesia</button><button type="button" lang="hi" onclick="pcpLanguage('hi')"><i style="background-position:0 -280px"></i>हिन्दी</button><button type="button" lang="bn" onclick="pcpLanguage('bn')"><i style="background-position:0 -294px"></i>বাংলা</button><button type="button" lang="ar" onclick="pcpLanguage('ar')"><i style="background-position:0 -308px"></i>العربية</button></span></span>
+        <div style="height:1px;background:var(--border);margin:14px 0"></div>
+      </div>
 
       <!-- Theme -->
       <div style="font-size:9px;font-weight:700;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:8px">Theme</div>
@@ -1020,7 +1041,7 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);fon
       <button class="tbtn" id="btn-new" onclick="PC.fullReset();PC.toggleLoadMenu()" style="display:none !important;visibility:hidden;position:absolute;pointer-events:none;width:100%;border:none;border-radius:0;text-align:left;padding:7px 12px">New Model</button>
     </div>
   </div>
-  <div id="global-settings-wrap" style="display:none;position:relative;margin-left:4px">
+  <div id="global-settings-wrap" style="position:relative;margin-left:4px">
     <button class="tbtn" onclick="PC.toggleGlobalSettings()" title="Settings">Settings</button>
     <div id="global-settings-menu" style="display:none;position:absolute;top:calc(100% + 4px);left:0;background:var(--panel);border:1px solid var(--border);border-radius:var(--r);z-index:200;min-width:220px;box-shadow:0 8px 24px rgba(0,0,0,.5)">
       <div style="padding:5px 10px 3px;font-size:9px;font-weight:700;letter-spacing:2px;color:var(--muted);text-transform:uppercase;border-bottom:1px solid var(--border)">Settings</div>
@@ -1033,8 +1054,8 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);fon
   </div>
   <!-- Undo / Redo buttons -->
   <div id="undo-redo-wrap" style="display:none;margin-left:4px;align-items:center;gap:4px">
-    <button class="tbtn" id="btn-undo" onclick="PC.undo()" title="Undo (Ctrl+Z)" disabled style="opacity:.35;cursor:not-allowed;font-size:13px;padding:4px 9px" aria-label="Undo">↩</button>
-    <button class="tbtn" id="btn-redo" onclick="PC.redo()" title="Redo (Ctrl+Y)" disabled style="opacity:.35;cursor:not-allowed;font-size:13px;padding:4px 9px" aria-label="Redo">↪</button>
+    <button class="tbtn" id="btn-undo" onclick="PC.undo()" title="Undo (Ctrl+Z)" disabled style="opacity:.35;cursor:not-allowed;font-size:13px;padding:4px 9px" aria-label="Undo"><i class="ti ti-arrow-back-up" aria-hidden="true"></i></button>
+    <button class="tbtn" id="btn-redo" onclick="PC.redo()" title="Redo (Ctrl+Y)" disabled style="opacity:.35;cursor:not-allowed;font-size:13px;padding:4px 9px" aria-label="Redo"><i class="ti ti-arrow-forward-up" aria-hidden="true"></i></button>
   </div>
   <!-- Only there while a locked .pdo is open, see LOCKED .PDO FILES in the script -->
   <button class="tbtn" id="btn-lock" onclick="PC.showLock()" title="This file is locked. Click to enter the password." style="display:none;margin-left:4px;color:#ff8500;border-color:#ff8500">🔒 <span>Locked</span></button>
@@ -1071,7 +1092,6 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);fon
             <div style="font-size:9px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin-bottom:2px">Signed in as</div>
             <div style="font-size:12px;color:var(--accent2);font-family:'Share Tech Mono',monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" translate="no"></div>
           </div>
-          <div id="pc-languages-place"></div>
           <a href="" onclick="pcCloseProfileMenu();return pcConfirmLeave(event)" style="display:block;padding:8px 12px;font-size:12px;color:var(--text);text-decoration:none;font-family:'Rajdhani',sans-serif;font-weight:600" onmouseover="this.style.background='rgba(255,255,255,.05)'" onmouseout="this.style.background='none'">📁 My uploads</a>
           <a href="#" onclick="pcCloseProfileMenu();pcDoLogout();return false;" style="display:block;padding:8px 12px;font-size:12px;color:var(--danger);text-decoration:none;font-family:'Rajdhani',sans-serif;font-weight:600;border-top:1px solid var(--border)" onmouseover="this.style.background='rgba(255,255,255,.05)'" onmouseout="this.style.background='none'">Log out</a>
         </div>
@@ -1080,7 +1100,6 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);fon
       <button class="tbtn" onclick="pcShowLogin()">Login</button>
     
     </div>
-    <div id="pc-languages" hidden></div>
   </div>
 </div>
 
@@ -1307,23 +1326,22 @@ function pcDesktopDirect(){
       <div id="v3d-tools-bar">
         <button class="vcbtn" id="vc-proj" title="Orthographic [P]" onclick="PC.toggleProj()"><i class="ti ti-box" aria-hidden="true"></i></button>
         <div class="vcbtn-sep"></div>
-        <button class="vcbtn" title="Front view [1]" onclick="PC.preset('front')">F</button>
-        <button class="vcbtn" title="Top view [2]" onclick="PC.preset('top')">T</button>
-        <button class="vcbtn" title="Right view [3]" onclick="PC.preset('right')">R</button>
-        <button class="vcbtn" title="Fit to view [0]" onclick="PC.fit()">⤢</button>
+        <button class="vcbtn" title="Front view [1]" onclick="PC.preset('front')"><i class="ti ti-letter-f" aria-hidden="true"></i></button>
+        <button class="vcbtn" title="Top view [2]" onclick="PC.preset('top')"><i class="ti ti-letter-t" aria-hidden="true"></i></button>
+        <button class="vcbtn" title="Right view [3]" onclick="PC.preset('right')"><i class="ti ti-letter-r" aria-hidden="true"></i></button>
+        <button class="vcbtn" title="Fit to view [0]" onclick="PC.fit()"><i class="ti ti-arrows-maximize" aria-hidden="true"></i></button>
         <div class="vcbtn-sep"></div>
-        <button class="vcbtn" id="vc-cut" title="Cut tool [C]" onclick="PC.setTool(this.classList.contains('on')?'transform':'cut2d')">✂</button>
+        <button class="vcbtn" id="vc-cut" title="Cut tool [C]" onclick="PC.setTool(this.classList.contains('on')?'transform':'cut2d')"><i class="ti ti-scissors" aria-hidden="true"></i></button>
         <button class="vcbtn" id="vc-wire" title="Wireframe [N]" onclick="PC.toggleWire()"><i class="ti ti-vector-triangle" aria-hidden="true"></i></button>
-        <button class="vcbtn on" id="vc-seams" title="Close cut seams (hide the gaps)" onclick="PC.toggleSeams()"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><path d="M12 3l8 4.5L12 12L4 7.5z" fill="currentColor" fill-opacity=".9"/><path d="M4 7.5L12 12v9l-8 -4.5z" fill="currentColor" fill-opacity=".5"/><path d="M20 7.5L12 12v9l8 -4.5z" fill="currentColor" fill-opacity=".22"/></svg></button>
+        <button class="vcbtn on" id="vc-seams" title="Close cut seams (hide the gaps)" onclick="PC.toggleSeams()"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><path d="M12 3l8 4.5L12 12L4 7.5z" fill="currentColor" fill-opacity=".4"/><path d="M4 7.5L12 12v9l-8 -4.5z" fill="currentColor" fill-opacity=".2"/><path d="M20 7.5L12 12v9l8 -4.5z" fill="currentColor" fill-opacity="0"/></svg></button>
         <button class="vcbtn" id="vc-hide-tex" title="Hide Texture [H]" onclick="PC.toggleHideTex()" style="display:none"><i id="vc-hide-tex-icon" class="ti ti-eye" aria-hidden="true"></i></button>
-        <button class="vcbtn" id="vc-v3d-settings" title="3D View Settings" onclick="PC.toggleV3dSettings()">⚙</button>
-        <button class="vcbtn" id="v3d-vis-arrow" title="Show / hide objects" onclick="PC.toggleVisPanel()" style="margin-left:auto">▾</button>
+        <button class="vcbtn" id="vc-v3d-settings" title="3D View Settings" onclick="PC.toggleV3dSettings()"><i class="ti ti-settings" aria-hidden="true"></i></button>
+        <button class="vcbtn" id="v3d-vis-arrow" title="Show / hide objects" onclick="PC.toggleVisPanel()" style="margin-left:auto"><i class="ti ti-chevron-down" aria-hidden="true"></i></button>
       </div>
       <!-- CUT TOOL BAR -->
       <div id="cut-bar">
         <span style="font-size:9px;font-weight:700;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;margin-inline-end:4px;flex-shrink:0">Hold Shift</span>
         <button class="tbtn on" data-cut="path" onclick="PC.setCutMode('path')" title="Click an edge, then hold Shift and click another one: all edges from one to the other are cut">Point to point</button>
-        <button class="tbtn" data-cut="loop" onclick="PC.setCutMode('loop')" title="Hold Shift and click an edge: cuts the whole line, or joins it again">Loop</button>
         <button class="tbtn" data-cut="ring" onclick="PC.setCutMode('ring')" title="Click an edge, then hold Shift and click a parallel one: all parallel edges from one to the other are cut">Parallel</button>
         <span class="cut-bar-info">Alt: switch mode</span>
         <span class="cut-bar-info" id="cut-bar-text"></span>
@@ -1509,21 +1527,21 @@ function pcDesktopDirect(){
         </div>
       </div>
       <div id="p2d-tools">
-        <button class="p2dtool active" id="tool-transform" title="Transform (drag islands) [W]" onclick="PC.setTool('transform')">✥</button>
-        <button class="p2dtool" id="tool-rotate" title="Rotate island (drag to rotate) [R]" onclick="PC.setTool('rotate')">↻</button>
-        <button class="p2dtool" title="Fit pattern to view [0]" onclick="PC.pFit()">⤢</button>
-        <button class="p2dtool" id="tool-nest" title="Nest tool: set spacing, select pieces (or none = all), pack onto the pages inside the margins" onclick="PC.setTool('nest')" style="font-size:16px">▦</button>
+        <button class="p2dtool active" id="tool-transform" title="Transform (drag islands) [W]" onclick="PC.setTool('transform')"><i class="ti ti-arrows-move" aria-hidden="true"></i></button>
+        <button class="p2dtool" id="tool-rotate" title="Rotate island (drag to rotate) [R]" onclick="PC.setTool('rotate')"><i class="ti ti-rotate-clockwise" aria-hidden="true"></i></button>
+        <button class="p2dtool" title="Fit pattern to view [0]" onclick="PC.pFit()"><i class="ti ti-arrows-maximize" aria-hidden="true"></i></button>
+        <button class="p2dtool" id="tool-nest" title="Nest tool: set spacing, select pieces (or none = all), pack onto the pages inside the margins" onclick="PC.setTool('nest')"><i class="ti ti-layout-grid" aria-hidden="true"></i></button>
         <div class="p2dtool-sep"></div>
-        <button class="p2dtool" id="tool-cut2d" title="Cut edge (click boundary edge to split island) [C]" onclick="PC.setTool('cut2d')">✂</button>
-        <button class="p2dtool" id="tool-tabflip" title="Flip glue tab (click a cut edge to move tab to other side) [G]" onclick="PC.setTool('tabflip')">⇄</button>
+        <button class="p2dtool" id="tool-cut2d" title="Cut edge (click boundary edge to split island) [C]" onclick="PC.setTool('cut2d')"><i class="ti ti-scissors" aria-hidden="true"></i></button>
+        <button class="p2dtool" id="tool-tabflip" title="Flip glue tab (click a cut edge to move tab to other side) [G]" onclick="PC.setTool('tabflip')"><i class="ti ti-arrows-left-right" aria-hidden="true"></i></button>
         <div class="p2dtool-sep"></div>
         <button class="p2dtool" id="tool-facecheck" title="Face check (click a face to highlight it and orient 3D view) [F]" onclick="PC.setTool('facecheck')"><i class="ti ti-help-triangle" aria-hidden="true"></i></button>
-        <button class="p2dtool" id="tool-facetex" title="Texture tool (click a face or object to paint selected texture) [U]" onclick="PC.setTool('facetex')" style="font-size:16px">🖌</button>
+        <button class="p2dtool" id="tool-facetex" title="Texture tool (click a face or object to paint selected texture) [U]" onclick="PC.setTool('facetex')"><i class="ti ti-brush" aria-hidden="true"></i></button>
         <div class="p2dtool-sep"></div>
-        <button class="p2dtool" id="tool-addtext" title="Text tool (click in pattern to add text) [T]" onclick="PC.setTool('addtext')" style="font-size:16px;font-weight:700">T</button>
+        <button class="p2dtool" id="tool-addtext" title="Text tool (click in pattern to add text) [T]" onclick="PC.setTool('addtext')"><i class="ti ti-typography" aria-hidden="true"></i></button>
         <button class="p2dtool" id="tool-addimage" title="Image tool (browse and add an image to the pattern) [I]" onclick="PC.addImageOverlay()"><i class="ti ti-photo" aria-hidden="true"></i></button>
         <div class="p2dtool-sep"></div>
-        <button class="p2dtool" id="btn-settings" title="Pattern Settings" onclick="PC.toggleSettings()">⚙</button>
+        <button class="p2dtool" id="btn-settings" title="Pattern Settings" onclick="PC.toggleSettings()"><i class="ti ti-settings" aria-hidden="true"></i></button>
         <span id="p2d-rotate-hint">drag to rotate</span>
       </div>
       <!-- TEXT FORMATTING BAR -->
@@ -2853,6 +2871,7 @@ function snapshotState(label){
     manualJoinSet: new Set(manualJoinSet),
     autoCutSet:   new Set(autoCutSet),
     tabFlipSet:   new Set(tabFlipSet),
+    lastCutEdgeIdx,
     modelScaleFactor,
     islandOffsets: islandOffsets.map(o => o ? {x:o.x,y:o.y} : null),
     islandAngles:  islandAngles.slice(),
@@ -2940,6 +2959,7 @@ function restoreSnapshot(snap){
   manualJoinSet = new Set(snap.manualJoinSet || []);
   autoCutSet   = new Set(snap.autoCutSet);
   tabFlipSet   = new Set(snap.tabFlipSet);
+  lastCutEdgeIdx = snap.lastCutEdgeIdx;
   modelScaleFactor = snap.modelScaleFactor;
   // For a PDO, offsets/angles only make sense together with the matching poly
   // state. If the poly count changed since the snapshot (e.g. a confirmed
@@ -3044,7 +3064,6 @@ function _updateUndoButtons(){
 }
 
 function undo(){
-  try{ if(typeof pcPaintFlushEnding==='function') pcPaintFlushEnding(); }catch(e){}
   if(!undoStack.length) return;
   // Save current state onto redo
   redoStack.push(snapshotState(undoStack[undoStack.length-1].label));
@@ -3104,7 +3123,6 @@ function undo(){
 }
 
 function redo(){
-  try{ if(typeof pcPaintFlushEnding==='function') pcPaintFlushEnding(); }catch(e){}
   if(!redoStack.length) return;
   undoStack.push(snapshotState(redoStack[redoStack.length-1].label));
   const snap = redoStack.pop();
@@ -4484,7 +4502,6 @@ function loadFile(file){
 function afterLoad(){
   document.getElementById('upload-zone').classList.add('gone');
   document.getElementById('load-arrow').style.display='';
-  document.getElementById('global-settings-wrap').style.display='';
   document.getElementById('help-wrap').style.display='';
   document.getElementById('undo-redo-wrap').style.display='flex';
   _updateUndoButtons();
@@ -9722,8 +9739,8 @@ let seamsOpen = true;
 // Toolbar icons (Tabler style: 24-grid, 2px round stroke, currentColor).
 // The button shows the state a click switches TO: open seams → closed cube,
 // closed seams → exploded cube.
-const SEAM_IC_CLOSED = '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><path d="M12 3l8 4.5L12 12L4 7.5z" fill="currentColor" fill-opacity=".9"/><path d="M4 7.5L12 12v9l-8 -4.5z" fill="currentColor" fill-opacity=".5"/><path d="M20 7.5L12 12v9l8 -4.5z" fill="currentColor" fill-opacity=".22"/></svg>';
-const SEAM_IC_OPEN = '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><path d="M12 2l5.5 3L12 8L6.5 5z" fill="currentColor" fill-opacity=".9"/><path d="M4.5 8.5l5.5 3V19l-5.5 -3z" fill="currentColor" fill-opacity=".5"/><path d="M19.5 8.5l-5.5 3V19l5.5 -3z" fill="currentColor" fill-opacity=".22"/></svg>';
+const SEAM_IC_CLOSED = '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><path d="M12 3l8 4.5L12 12L4 7.5z" fill="currentColor" fill-opacity=".4"/><path d="M4 7.5L12 12v9l-8 -4.5z" fill="currentColor" fill-opacity=".2"/><path d="M20 7.5L12 12v9l8 -4.5z" fill="currentColor" fill-opacity="0"/></svg>';
+const SEAM_IC_OPEN = '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><path d="M12 2l5.5 3L12 8L6.5 5z" fill="currentColor" fill-opacity=".4"/><path d="M4.5 8.5l5.5 3V19l-5.5 -3z" fill="currentColor" fill-opacity=".2"/><path d="M19.5 8.5l-5.5 3V19l5.5 -3z" fill="currentColor" fill-opacity="0"/></svg>';
 function toggleSeams(){
   seamsOpen = !seamsOpen;
   const b=document.getElementById('vc-seams');
@@ -16257,7 +16274,22 @@ function pcPaintAdvance(hitFn, px, py){
   if(!d.sp) d.sp = d.scrPt ? {x:d.scrPt.x, y:d.scrPt.y} : {x:px, y:py};
   const k=1-d.sm;
   d.sp={x:d.sp.x+(px-d.sp.x)*k, y:d.sp.y+(py-d.sp.y)*k};
+  d.movedAt=performance.now();
+  if(!d.following){ d.following=true; requestAnimationFrame(()=>pcPaintFollow(d)); }
   pcPaintRawAdvance(hitFn, d.sp.x, d.sp.y);
+}
+// The mouse is held still with the button down: the pen point glides on to it, so a line
+// can be drawn right up to a point. After the release nothing is painted any more.
+function pcPaintFollow(d){
+  if(_paintStroke!==d) return;
+  const dx=d.cur.x-d.sp.x, dy=d.cur.y-d.sp.y;
+  if(Math.hypot(dx,dy)<=0.5){ d.following=false; return; }
+  if(performance.now()-d.movedAt>80){
+    const k=Math.max(0.1, 1-d.sm);
+    d.sp={x:d.sp.x+dx*k, y:d.sp.y+dy*k};
+    pcPaintRawAdvance(d.hitFn, d.sp.x, d.sp.y);
+  }
+  requestAnimationFrame(()=>pcPaintFollow(d));
 }
 function pcPaintRawAdvance(hitFn, px, py){
   const d=_paintStroke; if(!d) return;
@@ -16401,7 +16433,6 @@ function pcSchedulePaintRedraw(){
   requestAnimationFrame(()=>{ _paintRedrawPend=false; try{ if(unfolded) drawPaper(); }catch(e){} });
 }
 function pcPaintStrokeBegin(t, is2D){
-  pcPaintFlushEnding();
   t._seams=null;   // objects may have moved since the last stroke (cross-object seams)
   const hex=document.getElementById('paint-color')?.value||'#e8442c';
   _paintStroke={
@@ -16413,8 +16444,8 @@ function pcPaintStrokeBegin(t, is2D){
     erase:paintEraser,
     // Stroke stabilizer: full-strength exponential smoothing (the painted
     // point crawls toward the cursor each event, filtering hand wobble).
-    // Catch-up replays the raw path, so the lag needs no clamp — tried and
-    // rejected: a straight-chord catch-up (snaps a line forward), a pulled
+    // The line catches up while the mouse is held still (pcPaintFollow), so the
+    // lag needs no clamp — tried and rejected: a straight-chord catch-up (snaps a line forward), a pulled
     // string (wobble passes 1:1 + dead zone), a lag clamp (kills smoothing).
     smooth:0,   // atlas-space smoothing is no longer used (see pcPaintAdvance)
     sm:(v=>isNaN(v)?0:Math.min(0.95,(v/100)*0.95))(parseFloat(document.getElementById('paint-smooth')?.value)),
@@ -16433,47 +16464,9 @@ function pcPaintStrokeBegin(t, is2D){
     _paintStroke.pre=pre;
   }catch(e){ _paintStroke.pre=null; }
 }
-// Stroke end with the stabilizer on: the lagging line used to be completed
-// instantly (it jumped to the cursor on release). Now it glides in over a few
-// frames at (at least) the live smoothing speed, then the stroke is finalized.
-// Input is released immediately; a new stroke / undo flushes it at once.
-let _paintEnding=null;
 function pcPaintStrokeEnd(){
   const d=_paintStroke; if(!d) return;
-  _paintStroke=null;                       // input for this stroke is over
-  const lag = (d.sm>0 && d.sp && d.cur && d.hitFn) ? Math.hypot(d.cur.x-d.sp.x, d.cur.y-d.sp.y) : 0;
-  if(lag>0.5){
-    // Stabilizer catch-up: the pen point glides onto the release point at
-    // (at least) the live smoothing speed instead of jumping there.
-    _paintEnding=d;
-    const k=Math.max(0.2, 1-d.sm);
-    const step=()=>{
-      if(_paintEnding!==d) return;         // flushed meanwhile
-      if(pcSelPaintMap()!==d.t){ _paintEnding=null; pcPaintStrokeFinish(d); return; }
-      _paintStroke=d;
-      let done=false;
-      try{
-        d.sp={x:d.sp.x+(d.cur.x-d.sp.x)*k, y:d.sp.y+(d.cur.y-d.sp.y)*k};
-        if(Math.hypot(d.cur.x-d.sp.x, d.cur.y-d.sp.y)<=0.5){ d.sp={x:d.cur.x,y:d.cur.y}; done=true; }
-        pcPaintRawAdvance(d.hitFn, d.sp.x, d.sp.y);
-      }catch(e){ done=true; }
-      _paintStroke=null;
-      if(!done) requestAnimationFrame(step);
-      else { _paintEnding=null; pcPaintStrokeFinish(d); }
-    };
-    requestAnimationFrame(step);
-    return;
-  }
-  pcPaintStrokeFinish(d);
-}
-// Complete a still-gliding stroke end immediately (before a new stroke/undo).
-function pcPaintFlushEnding(){
-  const d=_paintEnding; if(!d) return;
-  _paintEnding=null;
-  const keep=_paintStroke;
-  _paintStroke=d;
-  try{ if(d.hitFn && d.cur && pcSelPaintMap()===d.t) pcPaintRawAdvance(d.hitFn, d.cur.x, d.cur.y); }catch(e){}
-  _paintStroke=keep;
+  _paintStroke=null;
   pcPaintStrokeFinish(d);
 }
 function pcPaintStrokeFinish(d){
@@ -17137,7 +17130,7 @@ function cut2DEdge(islandId, edgeKey3D, type){
 // ── CUTTING IN THE 3D VIEW, ALSO WITH SHIFT ──────────────────────────────────
 // A click cuts or joins one edge. With Shift down it does many at once, and the bar of
 // the cut tool (#cut-bar) sets which ones: 'path' = from the edge that was clicked last
-// to this one, 'ring' = the same but across the parallel edges, 'loop' = on along the line.
+// to this one, 'ring' = the same but across the parallel edges. The next click goes on from there.
 // cutPick is what a click would do now. In the pattern it is always one edge at a time.
 let cutMode = 'path';
 let cutPick = null;       // { id, net, key, keys, join }
@@ -17236,25 +17229,32 @@ function pcCutNext(net, u, p, inner){
   const list = others.map(o => ({ o, t: turn(o) })).sort((a, b) => a.t - b.t);
   return list.length && list[0].t <= 35 && (!list[1] || list[1].t >= list[0].t + 10) ? list[0].o : null;
 }
-// Following the line: in both directions until it stops or is round.
-function pcCutLoop(net, start){
-  const seen = new Set([start.key]);
-  [start.a, start.b].forEach(p => {
-    for(let u = start;;){
-      const o = pcCutNext(net, u, p, start.inner);
-      if(!o || seen.has(o.key)) break;
-      seen.add(o.key); p = o.a === p ? o.b : o.a; u = o;
+// Two ways round from one edge to another: the shortest one counts, and when they are
+// equally long the one nearest to the viewer.
+function pcCutBest(ways){
+  const far = way => way.reduce((sum, u) => sum + activeCam.position.distanceTo(u.va) + activeCam.position.distanceTo(u.vb), 0);
+  const best = ways.sort((a, b) => a.length - b.length || far(a) - far(b))[0];
+  return best ? best.map(u => u.key) : [];
+}
+// Point to point, when both edges are on the same line: along that line.
+function pcCutLine(net, from, to){
+  const ways = [];
+  [from.a, from.b].forEach(p => {
+    const way = new Set([from]);
+    for(let u = from; u !== to;){
+      const o = pcCutNext(net, u, p, from.inner);
+      if(!o || way.has(o)) return;
+      way.add(o); p = o.a === p ? o.b : o.a; u = o;
     }
+    ways.push([...way]);
   });
-  return [...seen];
+  return pcCutBest(ways);
 }
 // Parallel: from one edge to another, across every face with four sides to the edge on
-// the other side of it. Round a model there are two ways, the shortest one counts,
-// and when they are equally long the one nearest to the viewer.
+// the other side of it.
 function pcCutRing(net, from, to){
-  let best = [];
-  const far = way => [...way].reduce((sum, u) => sum + activeCam.position.distanceTo(u.va) + activeCam.position.distanceTo(u.vb), 0);
-  if(from !== to && !from.inner) from.faces.forEach(f => {
+  const ways = [];
+  if(!from.inner) from.faces.forEach(f => {
     const way = new Set([from]);
     for(let u = from; u !== to;){
       const s = net.sides.get(f);
@@ -17266,32 +17266,33 @@ function pcCutRing(net, from, to){
       if(u !== to && next.length !== 1) return;
       f = next[0];
     }
-    if(!best.length || way.size < best.length || (way.size === best.length && far(way) < far(best))) best = [...way];
+    ways.push([...way]);
   });
-  return best.map(u => u.key);
+  return pcCutBest(ways);
 }
 // Works out cutPick from Shift and the edge under the mouse.
 function pcCutAim(){
   const had = cutPick, key = shiftDown && hoveredEdgeIdx >= 0 ? edgeMeta[hoveredEdgeIdx].key : null;
   cutPick = null;
   if(!key) return;
-  const net = pcCutNet(), u = net.edges.get(key), id = [cutMode, key, cutMode === 'loop' ? '' : lastCutEdgeIdx, cutSet.size].join(' ');
+  const net = pcCutNet(), u = net.edges.get(key), last = net.edges.get(edgeMeta[lastCutEdgeIdx]?.key);
+  const id = [cutMode, key, lastCutEdgeIdx, cutSet.size].join(' ');
   if(had && had.id === id && had.net === net){ cutPick = had; return; }
-  if(!u) return;
+  if(!u || !last || last === u) return;
+  let keys, join = false;
   if(cutMode === 'path'){
-    const to = u.idx[0], path = lastCutEdgeIdx >= 0 && lastCutEdgeIdx !== to ? findEdgePath(lastCutEdgeIdx, to) : [];
-    const keys = path.map(i => edgeMeta[i].key).filter(k => net.edges.has(k) && !net.open(net.edges.get(k)));
-    if(keys.length) cutPick = { id, net, key, keys: new Set(keys), join: false };
+    keys = pcCutLine(net, last, u);
+    if(!keys.length) keys = findEdgePath(lastCutEdgeIdx, u.idx[0]).map(i => edgeMeta[i].key);
+    keys = keys.filter(k => net.edges.has(k) && !net.open(net.edges.get(k)));
   } else {
-    const last = cutMode === 'ring' && lastCutEdgeIdx >= 0 ? net.edges.get(edgeMeta[lastCutEdgeIdx]?.key) : null;
-    const all = cutMode === 'loop' ? pcCutLoop(net, u) : last ? pcCutRing(net, last, u) : [];
+    keys = pcCutRing(net, last, u);
     // Only cut edges here (the last clicked one may just have been joined): join them again
-    const join = net.isCut(u) && (cutMode === 'loop' || all.every(k => k === last.key || net.isCut(net.edges.get(k))));
-    const keys = all.filter(k => { const o = net.edges.get(k); return !net.open(o) && net.isCut(o) === join; });
-    if(keys.length) cutPick = { id, net, key, keys: new Set(keys), join };
+    join = net.isCut(u) && keys.every(k => k === last.key || net.isCut(net.edges.get(k)));
+    keys = keys.filter(k => { const o = net.edges.get(k); return !net.open(o) && net.isCut(o) === join; });
   }
+  if(keys.length) cutPick = { id, net, key, keys: new Set(keys), join };
 }
-// Lines inside a flat face can't be seen, so a loop doesn't start there.
+// Lines inside a flat face can't be seen, and Parallel doesn't go there.
 function pcCutHidden(key){
   if(!shiftDown || cutMode === 'path') return false;
   const u = pcCutNet().edges.get(key);
@@ -17302,10 +17303,10 @@ function pcCutHidden(key){
 function pcCutClick(piece){
   if(!cutPick || cutPick.keys.size < 2) return false;
   const { keys, join, key } = cutPick;
-  lastCutEdgeIdx = edgeMeta.findIndex(e => e.key === key);
   hoveredEdgeIdx = -1;                                             // no line left at the old place
   rebuildHoverLine();
   pcCutEdges([...keys], join, key, piece);
+  lastCutEdgeIdx = edgeMeta.findIndex(e => e.key === key);         // after it: undo goes back to the previous one
   return true;
 }
 
@@ -19966,7 +19967,7 @@ function toggleVisPanel(force){
   p.style.display = open ? 'flex' : 'none';
   if(!open && pcXform){ try{ pcClearXform(); }catch(e){} try{ poke3D(500); }catch(e){} }
   const btn=document.getElementById('v3d-vis-arrow');
-  if(btn){ btn.textContent = open ? '▴' : '▾'; btn.classList.toggle('on', open); }
+  if(btn){ btn.firstElementChild.className = 'ti ti-chevron-'+(open?'up':'down'); btn.classList.toggle('on', open); }
   if(open) buildVisPanel();
 }
 // ── OBJECT TRANSFORM (move / rotate) from the objects panel ──────────────────
@@ -20668,8 +20669,7 @@ function fullReset(){
   clearAll();
   document.getElementById('upload-zone').classList.remove('gone');
   document.getElementById('load-arrow').style.display='';
-  document.getElementById('global-settings-wrap').style.display='none';
-  // Help stays available in the empty state (guide, version info, desktop app).
+  // Settings and Help stay available in the empty state (language, guide, desktop app).
   document.getElementById('help-wrap').style.display='';
   document.getElementById('undo-redo-wrap').style.display='none';
   undoStack = []; redoStack = []; _updateUndoButtons();
@@ -23260,7 +23260,6 @@ function pcDoLogin(retryCaptcha){
         var authArea = document.getElementById('pc-auth-area');
         if(authArea){
           authArea.innerHTML = pcProfileHTML(res.display_name, res.my_uploads_url);
-      pcPlaceLanguages();
         }
         if(window._pcWantUpload){                    // they were trying to upload — go straight there
           window._pcWantUpload = false;
@@ -23296,21 +23295,11 @@ function pcProfileHTML(name, uploadsUrl){
         '<div style="font-size:9px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin-bottom:2px">Signed in as</div>'+
         '<div style="font-size:12px;color:var(--accent2);font-family:\'Share Tech Mono\',monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" translate="no">'+pcEsc(name)+'</div>'+
       '</div>'+
-      '<div id="pc-languages-place"></div>'+
       '<a href="'+pcEsc(uploadsUrl||'#')+'" onclick="pcCloseProfileMenu();return pcConfirmLeave(event)" style="display:block;padding:8px 12px;font-size:12px;color:var(--text);text-decoration:none;font-family:\'Rajdhani\',sans-serif;font-weight:600" onmouseover="this.style.background=\'rgba(255,255,255,.05)\'" onmouseout="this.style.background=\'none\'">📁 My uploads</a>'+
       '<a href="#" onclick="pcCloseProfileMenu();pcDoLogout();return false;" style="display:block;padding:8px 12px;font-size:12px;color:var(--danger);text-decoration:none;font-family:\'Rajdhani\',sans-serif;font-weight:600;border-top:1px solid var(--border)" onmouseover="this.style.background=\'rgba(255,255,255,.05)\'" onmouseout="this.style.background=\'none\'">Log out</a>'+
     '</div>'+
   '</div>';
 }
-// The language choice comes from the plugin PCP Languages. It is made once, and
-// put in the user menu, also when somebody logs in without loading the page again.
-function pcPlaceLanguages(){
-  var languages = document.getElementById('pc-languages'), place = document.getElementById('pc-languages-place');
-  if(!languages || !place || !languages.querySelector('.pcp-languages')) return;
-  place.appendChild(languages);
-  languages.hidden = false;
-}
-pcPlaceLanguages();
 if(window.pcpLanguage){
   // Another language loads the page again: ask first when a model is open.
   window.pcpLanguage = (function(change){ return function(code){ if(pcConfirmLeave()) change(code); }; })(window.pcpLanguage);
@@ -23354,8 +23343,6 @@ function pcLoadRecaptcha(){ return;
 function pcDoLogout(){
   if(!confirm('Are you sure you want to log out?')) return;
   var authArea = document.getElementById('pc-auth-area');
-  var languages = document.getElementById('pc-languages');
-  if(authArea && languages){ languages.hidden = true; authArea.parentNode.appendChild(languages); }   // keep it for the next login
   if(authArea) authArea.innerHTML = '<button class="tbtn" onclick="pcShowLogin()">Login</button>';
   var data = new FormData();
   data.append('pc_action','logout');
