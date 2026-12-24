@@ -3657,6 +3657,11 @@ function init(){
   }
   tryAutoLoadFromURL();
 
+  // Bold, italic, align...: leave the cursor in the text that is being typed.
+  document.getElementById('text-format-bar')?.addEventListener('mousedown', e => {
+    if(e.target.closest('.tfbtn')) e.preventDefault();
+  });
+
   // Paper canvas — right/middle drag = pan; left drag on empty = selection box; left drag on island = move selected
   const pc = document.getElementById('paper-canvas');
   pc.addEventListener('contextmenu', e=>e.preventDefault());
@@ -3705,9 +3710,13 @@ function init(){
       const hitAdd = pickOverlayAtScreen(mx2, my2);
       if(hitAdd){
         selectOverlay(hitAdd);
-        if(hitAdd.type==='text' && !hitAdd._editing) startTextEdit(hitAdd);
+        if(hitAdd.type==='text'){
+          if(hitAdd._editing) getTextEditor().focus(); else startTextEdit(hitAdd);
+          e.preventDefault();   // else the browser takes the cursor out of the text again
+        }
       } else {
         addTextOverlay(mx2, my2);
+        e.preventDefault();
       }
       return;
     }
@@ -13520,19 +13529,10 @@ function paperToScreen(px, py){
 }
 
 function selectOverlay(ov, additive){
-  if(!additive){
-    // Non-additive: clear all other overlay selections first
-    if(selectedOverlay && selectedOverlay !== ov && selectedOverlay.type === 'text' && selectedOverlay._editing){
-      commitTextEdit();
-    }
-    selectedOverlays.clear();
-  }
+  if(pcEditedText() !== ov) commitTextEdit();
+  if(!additive) selectedOverlays.clear();
   selectedOverlays.add(ov);
   if(selectedOverlay === ov && additive) return; // already selected, no change needed
-  if(!additive && selectedOverlay !== ov){
-    // Commit any in-progress text edit on the old selection
-    if(selectedOverlay && selectedOverlay.type === 'text' && selectedOverlay._editing) commitTextEdit();
-  }
   selectedOverlay = ov;
   const textBar = document.getElementById('text-format-bar');
   if(textBar) textBar.classList.toggle('show', !ov || ov.type === 'text' || ov.type === 'image' || activeTool === 'addtext');
@@ -13543,9 +13543,7 @@ function selectOverlay(ov, additive){
 }
 
 function deselectOverlay(){
-  if(selectedOverlay && selectedOverlay.type === 'text' && selectedOverlay._editing){
-    commitTextEdit();
-  }
+  commitTextEdit();
   selectedOverlay = null;
   selectedOverlays.clear();
   const textBar = document.getElementById('text-format-bar');
@@ -13791,6 +13789,9 @@ function measureTextBlock(ctx, ov, base){
 
 // ── HTML handle layer for selected overlay ────────────────────────────────────
 function updateOverlayHandles(){
+  const ed = document.getElementById('overlay-text-editor'), edited = pcEditedText();
+  if(ed && edited) positionTextEditor(edited);      // follows zooming and panning
+  else if(ed) ed.style.display = 'none';            // a box left behind would catch the clicks
   const container = document.getElementById('overlay-handles');
   if(!container) return;
   container.innerHTML = ''; // clear
@@ -13999,7 +14000,8 @@ function setupScaleHandle(el, ov){
 }
 
 // ── Inline text editor (textarea floated over canvas) ────────────────────────
-let _textEditor = null;
+let _textUndoDone = false;                          // the open text already has its undo step
+function pcEditedText(){ return overlays.find(o => o._editing); }
 
 function getTextEditor(){
   let ed = document.getElementById('overlay-text-editor');
@@ -14010,9 +14012,11 @@ function getTextEditor(){
     ed.spellcheck = false;
     document.getElementById('paper-wrap').appendChild(ed);
     ed.addEventListener('input', () => {
-      if(selectedOverlay && selectedOverlay._editing){
-        selectedOverlay.text = ed.value;
-        positionTextEditor(selectedOverlay);
+      const ov = pcEditedText();
+      if(ov){
+        if(!_textUndoDone){ pushUndo('Edit text'); _textUndoDone = true; }
+        ov.text = ed.value;
+        positionTextEditor(ov);
         drawPaper();
       }
     });
@@ -14023,9 +14027,7 @@ function getTextEditor(){
     ed.addEventListener('blur', () => {
       // Small delay so clicking format buttons doesn't prematurely commit
       setTimeout(() => {
-        if(selectedOverlay && selectedOverlay._editing && document.activeElement !== ed){
-          commitTextEdit();
-        }
+        if(document.activeElement !== ed) commitTextEdit();
       }, 150);
     });
   }
@@ -14035,6 +14037,7 @@ function getTextEditor(){
 function startTextEdit(ov){
   const ed = getTextEditor();
   ov._editing = true;
+  _textUndoDone = false;
   ed.value = ov.text || '';
   positionTextEditor(ov);
   ed.style.display = 'block';
@@ -14045,17 +14048,17 @@ function startTextEdit(ov){
 }
 
 function commitTextEdit(){
-  if(!selectedOverlay || !selectedOverlay._editing) return;
-  pushUndo('Edit text');
+  const ov = pcEditedText();
+  if(!ov) return;
   const ed = document.getElementById('overlay-text-editor');
   if(ed){
-    selectedOverlay.text = ed.value || 'Text';
+    ov.text = ed.value || 'Text';
     ed.style.display = 'none';
   }
-  selectedOverlay._editing = false;
+  ov._editing = false;
   drawPaper();
   updateOverlayHandles();
-  pcTextureChanged(selectedOverlay);
+  pcTextureChanged(ov);
 }
 
 function updateTextEditorStyle(ov){
@@ -14151,6 +14154,7 @@ function addTextOverlay(cx, cy){
   overlays.push(ov);
   selectOverlay(ov);
   startTextEdit(ov); // textarea will be pre-selected so first keystroke replaces "Text"
+  _textUndoDone = true; // one undo takes the new text away, with what was typed in it
 }
 
 // ── Image overlay ─────────────────────────────────────────────────────────────
