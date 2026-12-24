@@ -331,7 +331,7 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);fon
   min-width:0;width:100%;box-sizing:border-box;
 }
 #nest-bar.show{display:flex;}
-/* CUT TOOL BAR: under the pattern tools, or under the 3D tools as long as there is no pattern */
+/* CUT TOOL BAR: under the 3D tools, for cutting in the 3D view */
 #cut-bar{
   display:none;align-items:center;gap:4px;padding:0 8px;
   border-bottom:1px solid var(--border);background:var(--surface);
@@ -1312,12 +1312,21 @@ function pcDesktopDirect(){
         <button class="vcbtn" title="Right view [3]" onclick="PC.preset('right')">R</button>
         <button class="vcbtn" title="Fit to view [0]" onclick="PC.fit()">⤢</button>
         <div class="vcbtn-sep"></div>
-        <button class="vcbtn" id="vc-cut" title="Cut tool [C]" onclick="PC.setTool('cut2d')">✂</button>
+        <button class="vcbtn" id="vc-cut" title="Cut tool [C]" onclick="PC.setTool(this.classList.contains('on')?'transform':'cut2d')">✂</button>
         <button class="vcbtn" id="vc-wire" title="Wireframe [N]" onclick="PC.toggleWire()"><i class="ti ti-vector-triangle" aria-hidden="true"></i></button>
         <button class="vcbtn on" id="vc-seams" title="Close cut seams (hide the gaps)" onclick="PC.toggleSeams()"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><path d="M12 3l8 4.5L12 12L4 7.5z" fill="currentColor" fill-opacity=".9"/><path d="M4 7.5L12 12v9l-8 -4.5z" fill="currentColor" fill-opacity=".5"/><path d="M20 7.5L12 12v9l8 -4.5z" fill="currentColor" fill-opacity=".22"/></svg></button>
         <button class="vcbtn" id="vc-hide-tex" title="Hide Texture [H]" onclick="PC.toggleHideTex()" style="display:none"><i id="vc-hide-tex-icon" class="ti ti-eye" aria-hidden="true"></i></button>
         <button class="vcbtn" id="vc-v3d-settings" title="3D View Settings" onclick="PC.toggleV3dSettings()">⚙</button>
         <button class="vcbtn" id="v3d-vis-arrow" title="Show / hide objects" onclick="PC.toggleVisPanel()" style="margin-left:auto">▾</button>
+      </div>
+      <!-- CUT TOOL BAR -->
+      <div id="cut-bar">
+        <span style="font-size:9px;font-weight:700;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;margin-inline-end:4px;flex-shrink:0">Hold Shift</span>
+        <button class="tbtn on" data-cut="path" onclick="PC.setCutMode('path')" title="Click an edge, then hold Shift and click another one: all edges from one to the other are cut">Point to point</button>
+        <button class="tbtn" data-cut="loop" onclick="PC.setCutMode('loop')" title="Hold Shift and click an edge: cuts the whole line, or joins it again">Loop</button>
+        <button class="tbtn" data-cut="ring" onclick="PC.setCutMode('ring')" title="Click an edge, then hold Shift and click a parallel one: all parallel edges from one to the other are cut">Parallel</button>
+        <span class="cut-bar-info">Alt: switch mode</span>
+        <span class="cut-bar-info" id="cut-bar-text"></span>
       </div>
       <!-- Canvas wrap -->
       <div id="v3d-wrap">
@@ -1603,15 +1612,6 @@ function pcDesktopDirect(){
         <div class="tf-sep"></div>
         <button class="tbtn" id="nest-run-btn" onclick="PC.nestPieces()" title="Pack the selected pieces (or all pieces when nothing is selected) onto the pages, inside the margins" style="flex-shrink:0;color:var(--accent);border-color:var(--accent);font-weight:700">▦ Nest all</button>
         <span style="font-size:9px;color:var(--muted);line-height:1.25;min-width:0;margin-left:6px">page margin = Settings ⚙ › Margin guide</span>
-      </div>
-      <!-- CUT TOOL BAR (moves to the 3D tools while there is no pattern, see pcPlaceCutBar) -->
-      <div id="cut-bar">
-        <span style="font-size:9px;font-weight:700;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;margin-inline-end:4px;flex-shrink:0">Hold Shift</span>
-        <button class="tbtn on" data-cut="path" onclick="PC.setCutMode('path')" title="Click an edge, then hold Shift and click another one: all edges from one to the other are cut">Point to point</button>
-        <button class="tbtn" data-cut="loop" onclick="PC.setCutMode('loop')" title="Hold Shift and click an edge: cuts the whole line, or joins it again">Loop</button>
-        <button class="tbtn" data-cut="ring" onclick="PC.setCutMode('ring')" title="Click an edge, then hold Shift and click a parallel one: all parallel edges from one to the other are cut">Parallel</button>
-        <span class="cut-bar-info">Alt: switch mode</span>
-        <span class="cut-bar-info" id="cut-bar-text"></span>
       </div>
       <div id="paper-wrap">
         <canvas id="paper-canvas"></canvas>
@@ -3971,7 +3971,6 @@ function init(){
     } else if(activeTool==='cut2d'||activeTool==='tabflip'){
       // Hover highlight for cut/tabflip tool
       hoveredEdge2D=pickEdge2D(mx,my);
-      if(shiftDown || cutPick) rebuildHoverLine();
       schedulePaperDraw();
     } else if(activeTool==='facetex'){
       if(pcPaintActive()) pcBrushCursor2D(e);
@@ -4015,9 +4014,7 @@ function init(){
       const rect2=pc.getBoundingClientRect();
       const mx=e.clientX-rect2.left, my=e.clientY-rect2.top;
       const hit=pickEdge2D(mx,my);
-      hoveredEdge2D=hit;
-      if(hit && shiftDown) rebuildHoverLine();
-      if(hit && !pcCutClick(hit.islandId)) cut2DEdge(hit.islandId, hit.edgeKey3D, hit.type);
+      if(hit) cut2DEdge(hit.islandId, hit.edgeKey3D, hit.type);
     } else if(activeTool==='tabflip'){
       const rect2=pc.getBoundingClientRect();
       const mx=e.clientX-rect2.left, my=e.clientY-rect2.top;
@@ -4097,7 +4094,7 @@ function init(){
     }
     if(!selectionBox){ islandDrag=null; islandRotate=null; pc.classList.remove('grabbing'); drawPaper(); }
   });
-  pc.addEventListener('mouseleave', ()=>{pDrag=null;islandDrag=null;islandRotate=null;selectionBox=null;hoveredEdge2D=null;hoveredFacePoly=null;pc.classList.remove('grabbing');if(cutPick) rebuildHoverLine();drawPaper();});
+  pc.addEventListener('mouseleave', ()=>{pDrag=null;islandDrag=null;islandRotate=null;selectionBox=null;hoveredEdge2D=null;hoveredFacePoly=null;pc.classList.remove('grabbing');drawPaper();});
   pc.addEventListener('dblclick', e=>{
     if(e.button !== 0 || pcLock) return;
     const rect=pc.getBoundingClientRect();
@@ -8229,7 +8226,7 @@ function rebuildHoverLine(){
 
   const lineW = parseFloat(document.getElementById('v3d-line-width')?.value || 2);
   // Shift held: the edges a click would cut or join
-  if(pcCutAim() && unfolded) schedulePaperDraw();
+  pcCutAim();
   if(cutPick){
     const pathPts = [];
     cutPick.keys.forEach(k=>cutPick.net.edges.get(k).idx.forEach(i=>pcEdgeDisplaySegs(edgeMeta[i]).forEach(s=>pathPts.push(...s))));
@@ -8417,9 +8414,9 @@ function onMM(e){
       } else {
         updateHoveredFace(mx, my, rect);
       }
-    } else if(!pcLock){
+    } else if(pcCuts3D()){
       updateHoveredEdge(mx,my,rect);
-    }
+    } else canvas.style.cursor='default';
   }
 }
 
@@ -8494,7 +8491,7 @@ function onMU(e){
           }
         }
         }
-      } else if(!pcLock){
+      } else if(pcCuts3D()){
         toggleCutEdge();
       }
     }
@@ -13034,8 +13031,7 @@ function drawPaper(){
   }
 
   // Draw cut tool hover highlight
-  if(cutPick) pcDrawCutPick(ctx, scx, scy);
-  else if((activeTool==='cut2d'||activeTool==='tabflip') && hoveredEdge2D){
+  if((activeTool==='cut2d'||activeTool==='tabflip') && hoveredEdge2D){
     const {va,vb,type,edgeKey3D,islandId}=hoveredEdge2D;
     const ax=scx(va.x,va.y,islandId), ay=scy(va.x,va.y,islandId);
     const bx=scx(vb.x,vb.y,islandId), by=scy(vb.x,vb.y,islandId);
@@ -14800,7 +14796,6 @@ function setTool(t){
   if(pcCutOnly) t='cut2d';
   activeTool=t;
   if(['facecheck','facetex','cut2d','tabflip','addtext'].includes(t) && pcXform) pcClearXform();
-  pcSyncCutBar();
   ['transform','rotate','nest','cut2d','tabflip','facecheck','addtext','facetex'].forEach(id=>{
     const el=document.getElementById('tool-'+id);
     if(!el) return;
@@ -14854,8 +14849,7 @@ function setTool(t){
   if(v3dNotice) v3dNotice.style.display = t==='facecheck' && !pcLock ? 'block' : 'none';
   const v3dFacetexNotice = document.getElementById('v3d-facetex-notice');
   if(v3dFacetexNotice) v3dFacetexNotice.style.display = t==='facetex' ? 'block' : 'none';
-  const v3dCutHint = document.getElementById('v3d-cut-hint');
-  if(v3dCutHint) v3dCutHint.style.display = (t==='facecheck'||t==='facetex'||pcXform||pcLock) ? 'none' : 'block';
+  pcSyncCutHint();
   const pc=document.getElementById('paper-canvas');
   pc.style.cursor = (t==='cut2d'||t==='tabflip') ? 'crosshair' : (t==='addtext' ? 'text' : (t==='facetex' ? 'cell' : (pcLock&&t!=='facecheck' ? 'grab' : 'default')));
   hoveredEdge2D=null;
@@ -17140,14 +17134,12 @@ function cut2DEdge(islandId, edgeKey3D, type){
   unfold(true, edgeKey3D, islandId);
 }
 
-// ── HOLDING SHIFT WHILE CUTTING ──────────────────────────────────────────────
+// ── CUTTING IN THE 3D VIEW, ALSO WITH SHIFT ──────────────────────────────────
 // A click cuts or joins one edge. With Shift down it does many at once, and the bar of
 // the cut tool (#cut-bar) sets which ones: 'path' = from the edge that was clicked last
 // to this one, 'ring' = the same but across the parallel edges, 'loop' = on along the line.
-// Without the cut tool there is no bar, and Shift in the 3D view is always 'path'.
-// cutPick is what a click would do now. It is drawn in both views.
+// cutPick is what a click would do now. In the pattern it is always one edge at a time.
 let cutMode = 'path';
-const pcShiftMode = () => activeTool === 'cut2d' ? cutMode : 'path';
 let cutPick = null;       // { id, net, key, keys, join }
 let _cutNet = null;
 
@@ -17278,33 +17270,30 @@ function pcCutRing(net, from, to){
   });
   return best.map(u => u.key);
 }
-// Works out cutPick from Shift and the edge under the mouse, in either view.
-// Returns true when that changed.
+// Works out cutPick from Shift and the edge under the mouse.
 function pcCutAim(){
-  const had = cutPick, flat = activeTool === 'cut2d' && hoveredEdge2D;
-  const mode = pcShiftMode(), key = !shiftDown ? null : flat ? hoveredEdge2D.edgeKey3D : hoveredEdgeIdx >= 0 ? edgeMeta[hoveredEdgeIdx].key : null;
+  const had = cutPick, key = shiftDown && hoveredEdgeIdx >= 0 ? edgeMeta[hoveredEdgeIdx].key : null;
   cutPick = null;
-  if(!key) return !!had;
-  const net = pcCutNet(), u = net.edges.get(key), id = [mode, key, mode === 'loop' ? '' : lastCutEdgeIdx, cutSet.size].join(' ');
-  if(had && had.id === id && had.net === net){ cutPick = had; return false; }
-  if(!u) return !!had;
-  if(mode === 'path'){
+  if(!key) return;
+  const net = pcCutNet(), u = net.edges.get(key), id = [cutMode, key, cutMode === 'loop' ? '' : lastCutEdgeIdx, cutSet.size].join(' ');
+  if(had && had.id === id && had.net === net){ cutPick = had; return; }
+  if(!u) return;
+  if(cutMode === 'path'){
     const to = u.idx[0], path = lastCutEdgeIdx >= 0 && lastCutEdgeIdx !== to ? findEdgePath(lastCutEdgeIdx, to) : [];
     const keys = path.map(i => edgeMeta[i].key).filter(k => net.edges.has(k) && !net.open(net.edges.get(k)));
     if(keys.length) cutPick = { id, net, key, keys: new Set(keys), join: false };
   } else {
-    const last = mode === 'ring' && lastCutEdgeIdx >= 0 ? net.edges.get(edgeMeta[lastCutEdgeIdx]?.key) : null;
-    const all = mode === 'loop' ? pcCutLoop(net, u) : last ? pcCutRing(net, last, u) : [];
+    const last = cutMode === 'ring' && lastCutEdgeIdx >= 0 ? net.edges.get(edgeMeta[lastCutEdgeIdx]?.key) : null;
+    const all = cutMode === 'loop' ? pcCutLoop(net, u) : last ? pcCutRing(net, last, u) : [];
     // Only cut edges here (the last clicked one may just have been joined): join them again
-    const join = net.isCut(u) && (mode === 'loop' || all.every(k => k === last.key || net.isCut(net.edges.get(k))));
+    const join = net.isCut(u) && (cutMode === 'loop' || all.every(k => k === last.key || net.isCut(net.edges.get(k))));
     const keys = all.filter(k => { const o = net.edges.get(k); return !net.open(o) && net.isCut(o) === join; });
     if(keys.length) cutPick = { id, net, key, keys: new Set(keys), join };
   }
-  return !!(had || cutPick);
 }
 // Lines inside a flat face can't be seen, so a loop doesn't start there.
 function pcCutHidden(key){
-  if(!shiftDown || pcShiftMode() === 'path') return false;
+  if(!shiftDown || cutMode === 'path') return false;
   const u = pcCutNet().edges.get(key);
   return !!u && u.inner && u.deg <= 1;
 }
@@ -17314,7 +17303,7 @@ function pcCutClick(piece){
   if(!cutPick || cutPick.keys.size < 2) return false;
   const { keys, join, key } = cutPick;
   lastCutEdgeIdx = edgeMeta.findIndex(e => e.key === key);
-  hoveredEdgeIdx = -1; hoveredEdge2D = null;                       // no line left at the old place
+  hoveredEdgeIdx = -1;                                             // no line left at the old place
   rebuildHoverLine();
   pcCutEdges([...keys], join, key, piece);
   return true;
@@ -17399,23 +17388,8 @@ function pcCutSpread(list){
   return out;
 }
 
-// In the pattern: the edges a click would cut (red) or join (green).
-function pcDrawCutPick(ctx, sx, sy){
-  ctx.save();
-  ctx.setLineDash([]); ctx.lineCap = 'round'; ctx.lineWidth = 3.5;
-  ctx.strokeStyle = cutPick.join ? 'rgba(79,209,197,0.95)' : 'rgba(245,101,101,0.95)';
-  ctx.beginPath();
-  unfoldedPolys.forEach(p => (p.edgeKeys3D || []).forEach((k, i) => {
-    if(!cutPick.keys.has(k)) return;
-    const v = p.pts[i], w = p.pts[(i + 1)%3];
-    ctx.moveTo(sx(v.x, v.y, p.islandId), sy(v.x, v.y, p.islandId)); ctx.lineTo(sx(w.x, w.y, p.islandId), sy(w.x, w.y, p.islandId));
-  }));
-  ctx.stroke();
-  ctx.restore();
-}
-
-// The bar. It belongs to the pattern window; without a pattern it sits under the 3D
-// tools, where the button of the cut tool then is too.
+// Admin edge-debug clicks on edges too, whatever the tool.
+function pcCuts3D(){ return activeTool === 'cut2d' || (pcEdgeDebugActive && !pcLock); }
 function setCutMode(m){
   cutMode = m;
   document.querySelectorAll('#cut-bar [data-cut]').forEach(b => {
@@ -17429,25 +17403,17 @@ function pcCutAlt(e){
   e.preventDefault();
   return true;
 }
-let pcCutOnly = false;    // no pattern yet, see setTool
-// Shown while a click cuts: not while an object is being moved, turned or scaled.
-function pcSyncCutBar(){
-  const on = activeTool === 'cut2d' && !pcXform;
-  document.getElementById('cut-bar').classList.toggle('show', on);
-  document.getElementById('vc-cut').classList.toggle('on', on);
-}
-// When the pattern window opens or closes.
-function pcPlaceCutBar(){
-  const flat = document.getElementById('view2d').classList.contains('show'), bar = document.getElementById('cut-bar');
-  const above = document.getElementById(flat ? 'p2d-tools' : 'v3d-tools-bar');
-  document.getElementById('vc-cut').style.display = flat ? 'none' : '';
-  document.getElementById('vc-seams').style.display = flat ? '' : 'none';   // the model only opens along its cuts once it is unfolded
-  if(bar.previousElementSibling !== above){ above.after(bar); if(bar.classList.contains('show')) requestAnimationFrame(() => onResize()); }
+// When the pattern window opens or closes. Without a pattern the cut tool is always on,
+// and the model can't be opened along its cuts yet.
+let pcCutOnly = false;
+function pcOnPattern(){
+  const flat = document.getElementById('view2d').classList.contains('show');
+  document.getElementById('vc-seams').style.display = flat ? '' : 'none';
   if(flat === pcCutOnly) setTool('transform');                     // a new pattern starts with this tool; without one it becomes the cut tool
 }
 function pcInitCutBar(){
-  new MutationObserver(pcPlaceCutBar).observe(document.getElementById('view2d'), { attributes: true, attributeFilter: ['class'] });
-  pcPlaceCutBar();
+  new MutationObserver(pcOnPattern).observe(document.getElementById('view2d'), { attributes: true, attributeFilter: ['class'] });
+  pcOnPattern();
   setCutMode(cutMode);
 }
 
@@ -17524,7 +17490,6 @@ function pickEdge2D(mx,my){
     const info=edgeInfo.get(k);
     if(!info.edgeKey3D) return;
     if(trueBoundary.has(info.edgeKey3D)) return; // real open mesh border, skip
-    if(pcCutHidden(info.edgeKey3D)) return;
 
     const ax=sx2(info.va.x,info.va.y,info.iid),ay=sy2(info.va.x,info.va.y,info.iid);
     const bx2=sx2(info.vb.x,info.vb.y,info.iid),by2=sy2(info.vb.x,info.vb.y,info.iid);
@@ -20014,10 +19979,13 @@ let pcGizmoHover = null;
 const PC_GZ_COLORS = [0xe8442c, 0x4cc030, 0x3c3cb4];   // X red, Y green, Z blue (3ds Max style)
 const PC_GZ_HOT = 0xffe14d;
 
+// The cut tool in the 3D view: its button, its bar and the hint. Off while an object is moved.
 function pcSyncCutHint(){
-  const h=document.getElementById('v3d-cut-hint'); if(!h) return;
-  h.style.display = (pcXform || activeTool==='facecheck' || activeTool==='facetex') ? 'none' : 'block';
-  pcSyncCutBar();
+  const on=activeTool==='cut2d' && !pcXform;
+  document.getElementById('vc-cut').classList.toggle('on', on);
+  document.getElementById('cut-bar').classList.toggle('show', on);
+  document.getElementById('v3d-cut-hint').style.display=on?'block':'none';
+  if(!on && hoveredEdgeIdx!==-1){ hoveredEdgeIdx=-1; rebuildHoverLine(); }
 }
 function pcClearXform(){
   pcXform = null;
