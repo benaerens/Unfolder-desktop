@@ -341,22 +341,53 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);fon
 #cut-bar.show{display:flex;}
 #v3d-tools-bar:not(.show) + #cut-bar{display:none;}
 #cut-bar .tbtn{flex-shrink:0;}
-.cut-bar-info{font-size:10px;color:var(--muted);flex-shrink:0;margin-inline-start:6px}
-#cut-bar-text{flex-shrink:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.cut-bar-info{font-size:10px;line-height:1.3;color:var(--muted);margin-inline-start:6px;min-width:0;white-space:normal;
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 /* PAINT BRUSH BAR — its own row below the texture bar.
    Scrolls horizontally when the 2D panel is resized too narrow. */
-#paint-bar{
+#paint-bar,#texfit-bar{
   display:none;align-items:center;gap:5px;padding:0 8px;
   border-bottom:1px solid var(--border);background:var(--surface);
   flex-shrink:0;height:34px;overflow-x:auto;overflow-y:hidden;flex-wrap:nowrap;
   min-width:0;width:100%;box-sizing:border-box;
   scrollbar-width:thin;scrollbar-color:var(--border) transparent;
 }
-#paint-bar.show{display:flex;}
-#paint-bar::-webkit-scrollbar{height:4px;}
-#paint-bar::-webkit-scrollbar-track{background:transparent;}
-#paint-bar::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+#paint-bar.show,#texfit-bar.show{display:flex;}
+#paint-bar::-webkit-scrollbar,#texfit-bar::-webkit-scrollbar{height:4px;}
+#paint-bar::-webkit-scrollbar-track,#texfit-bar::-webkit-scrollbar-track{background:transparent;}
+#paint-bar::-webkit-scrollbar-thumb,#texfit-bar::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
 #paint-bar .pbr-num{width:34px;min-width:34px;}
+/* SCALE AND OFFSET of the selected texture image: a row below the texture bar, and in Objects & Textures */
+.tfit-num{width:40px;min-width:40px;}
+.tfit-lbl{font-size:10px;color:var(--muted);flex-shrink:0;white-space:nowrap;}
+/* a number field to drag left and right on; a plain click is for typing */
+.num-drag:not(:focus):not(:disabled){cursor:ew-resize;}
+html.num-dragging *{cursor:ew-resize!important;}
+#texfit-bar .tbtn,#texfit-panel .tbtn{flex-shrink:0;padding:3px 7px;}
+#texfit-panel{display:none;grid-template-columns:minmax(0,1fr) auto auto auto auto auto auto;align-items:center;gap:5px;padding:6px 8px;border-top:1px solid var(--border);}
+#texfit-panel.show{display:grid;}
+#texfit-panel .tfit-name{overflow:hidden;text-overflow:ellipsis;}
+/* GRADIENT MAP: its type and a preview in front of the scale, and the window with the keys */
+.grad-ui{display:none;align-items:center;gap:5px;flex-shrink:0;}
+.grad-ui.show{display:flex;}
+#texfit-panel .grad-ui{grid-column:1/-1;}
+.grad-ui select{background:var(--bg);border:1px solid var(--border);border-radius:var(--r);color:var(--text);font-family:'Rajdhani',sans-serif;font-weight:600;font-size:11px;padding:2px 4px;outline:none;height:22px;box-sizing:border-box;}
+.grad-prev{width:24px;height:24px;border:1px solid var(--border);border-radius:3px;padding:0;cursor:pointer;background-size:cover;flex-shrink:0;}
+.grad-prev:hover{border-color:var(--accent2);}
+#grad-pop{display:none;position:fixed;z-index:160;width:286px;box-sizing:border-box;background:var(--panel);border:1px solid var(--border);border-radius:8px;box-shadow:0 8px 32px rgba(0,0,0,.55);overflow:hidden;}
+#grad-pop.show{display:block;}
+#grad-pop,.tfit-lbl{user-select:none;}
+#grad-head{display:flex;align-items:center;justify-content:space-between;padding:7px 10px;border-bottom:1px solid var(--border);}
+#grad-square{position:relative;direction:ltr;width:264px;height:264px;margin:8px auto 4px;user-select:none;}
+#grad-square canvas{position:absolute;left:12px;top:12px;width:240px;height:240px;border-radius:2px;}
+#grad-square svg{position:absolute;left:0;top:0;cursor:crosshair;}
+#grad-square svg *{pointer-events:none;}
+#grad-row{display:flex;align-items:center;gap:6px;padding:2px 12px 6px;min-height:26px;}
+#grad-color{width:30px;height:22px;border:1px solid var(--border);border-radius:3px;background:none;cursor:pointer;padding:1px;flex-shrink:0;}
+#grad-hex{width:56px;min-width:56px;direction:ltr;}
+#grad-del{margin-inline-start:auto;flex-shrink:0;padding:3px 7px;}
+#grad-row :disabled{opacity:.35;cursor:not-allowed;}
+#grad-hint{padding:0 12px 10px;font-size:10px;line-height:1.35;color:var(--muted);}
 /* RECENTLY USED COLORS row under the brush bar */
 #paint-recent-bar{
   display:none;align-items:center;gap:6px;padding:0 8px;
@@ -1125,11 +1156,20 @@ html.pc-lang-wait body>*{visibility:hidden}</style>
         <div id="tex-add-menu" style="display:none;position:absolute;right:0;top:100%;margin-top:3px;background:var(--panel);border:1px solid var(--border);border-radius:var(--r);z-index:210;min-width:130px;box-shadow:0 8px 24px rgba(0,0,0,.5)">
           <button onclick="document.getElementById('tex-input').click();PC.closeTexAddMenu()" style="width:100%;background:none;border:none;text-align:left;padding:7px 10px;font-size:11px;color:var(--text);cursor:pointer;font-family:'Rajdhani',sans-serif;font-weight:600" onmouseover="this.style.background='rgba(255,255,255,.05)'" onmouseout="this.style.background='none'">🖼 Load Image</button>
           <button onclick="PC.openColorTexDialog();PC.closeTexAddMenu()" style="width:100%;background:none;border:none;text-align:left;padding:7px 10px;font-size:11px;color:var(--text);cursor:pointer;font-family:'Rajdhani',sans-serif;font-weight:600" onmouseover="this.style.background='rgba(255,255,255,.05)'" onmouseout="this.style.background='none'">🎨 Color Map</button>
+          <button onclick="PC.createGradMap();PC.closeTexAddMenu()" style="width:100%;background:none;border:none;text-align:left;padding:7px 10px;font-size:11px;color:var(--text);cursor:pointer;font-family:'Rajdhani',sans-serif;font-weight:600" onmouseover="this.style.background='rgba(255,255,255,.05)'" onmouseout="this.style.background='none'">🌈 Gradient Map</button>
           <button onclick="PC.createPaintMap();PC.closeTexAddMenu()" style="width:100%;background:none;border:none;text-align:left;padding:7px 10px;font-size:11px;color:var(--text);cursor:pointer;font-family:'Rajdhani',sans-serif;font-weight:600" onmouseover="this.style.background='rgba(255,255,255,.05)'" onmouseout="this.style.background='none'">🖌 Paint Map</button>
         </div>
       </div>
     </div>
     <div id="tex-body2" style="padding:4px;max-height:150px;overflow-y:auto"><div style="padding:6px 7px;font-size:11px;color:var(--muted)">No textures loaded</div></div>
+    <div id="texfit-panel">
+      <span class="grad-ui">
+        <select data-grad-type title="Type of gradient" onchange="PC.gradType(this)"><option value="linear">Linear</option><option value="corners">4 corners</option><option value="radial">Radial</option></select>
+        <button class="grad-prev" data-grad-prev title="Click to change the colors of the gradient" onclick="PC.gradOpen(this)"></button>
+      </span>
+      <span class="tfit-lbl tfit-name">Scale</span><span class="tfit-lbl">X</span><input type="number" class="slider-num tfit-num num-drag" data-fit="sx" min="5" max="2000" step="1" value="100" title="Width of the image" oninput="PC.texFitInput(this)" onchange="PC.texFitDone()" onkeydown="if(event.key==='Enter')this.blur()"><span class="tfit-lbl">Y</span><input type="number" class="slider-num tfit-num num-drag" data-fit="sy" min="5" max="2000" step="1" value="100" title="Height of the image" oninput="PC.texFitInput(this)" onchange="PC.texFitDone()" onkeydown="if(event.key==='Enter')this.blur()"><span class="tfit-lbl">%</span><button class="tbtn" data-fit-link onclick="PC.texFitLink()" title="Scale X and Y together"><i class="ti ti-link" aria-hidden="true"></i></button>
+      <span class="tfit-lbl tfit-name">Offset</span><span class="tfit-lbl">X</span><input type="number" class="slider-num tfit-num num-drag" data-fit="ox" min="-100" max="100" step="1" value="0" title="Move the image left or right" oninput="PC.texFitInput(this)" onchange="PC.texFitDone()" onkeydown="if(event.key==='Enter')this.blur()"><span class="tfit-lbl">Y</span><input type="number" class="slider-num tfit-num num-drag" data-fit="oy" min="-100" max="100" step="1" value="0" title="Move the image down or up" oninput="PC.texFitInput(this)" onchange="PC.texFitDone()" onkeydown="if(event.key==='Enter')this.blur()"><span class="tfit-lbl">%</span><button class="tbtn" onclick="PC.texFitReset()" title="Reset scale and offset"><i class="ti ti-restore" aria-hidden="true"></i></button>
+    </div>
     <div style="padding:5px 6px;border-top:1px solid var(--border);display:flex;gap:5px">
       <button class="tex-assign" style="flex:1;padding:4px 6px;font-size:11px" onclick="PC.applyTexToSelected()">✔ Apply to Selected</button>
       <button class="tex-assign" style="flex:1;padding:4px 6px;font-size:11px;color:var(--danger);border-color:var(--danger)" onclick="PC.clearTexFromSelected()">✕ Clear</button>
@@ -1137,6 +1177,23 @@ html.pc-lang-wait body>*{visibility:hidden}</style>
   </div>
 </div><!-- end obj-tex-panel -->
 </div><!-- end obj-tex-modal -->
+
+<!-- GRADIENT MAP: the square with the keys -->
+<div id="grad-pop">
+  <div id="grad-head">
+    <span style="font-size:9px;font-weight:700;letter-spacing:2px;color:var(--muted);text-transform:uppercase">Gradient Map</span>
+    <button onclick="PC.gradClose()" aria-label="Close" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:16px;line-height:1;padding:0 2px">&times;</button>
+  </div>
+  <div id="grad-square"><canvas width="240" height="240"></canvas><svg width="264" height="264" aria-hidden="true"></svg></div>
+  <div id="grad-row">
+    <input type="color" id="grad-color" title="Color" oninput="PC.gradColor(this)" onchange="PC.gradDone(this)">
+    <input type="text" id="grad-hex" class="slider-num" title="Hex color" maxlength="7" oninput="PC.gradColor(this)" onchange="PC.gradDone(this)" onkeydown="if(event.key==='Enter')this.blur()">
+    <span class="tfit-lbl" id="grad-lbl-pos">Position</span><span class="tfit-lbl" id="grad-lbl-size">Size</span>
+    <input type="number" id="grad-num" class="slider-num tfit-num num-drag" min="0" max="150" step="1" oninput="PC.gradNum(this)" onchange="PC.gradDone(this)" onkeydown="if(event.key==='Enter')this.blur()"><span class="tfit-lbl">%</span>
+    <button class="tbtn" id="grad-del" onclick="PC.gradDelete()" title="Delete this color"><i class="ti ti-trash" aria-hidden="true"></i></button>
+  </div>
+  <div id="grad-hint">Click in the square to add a color. Drag a color or a diamond to move it. Double-click a color to change it.</div>
+</div>
 
 <!-- DESKTOP APP DOWNLOAD MODAL -->
 <div id="pc-desktop-modal" style="display:none;position:fixed;inset:0;z-index:260;align-items:center;justify-content:center;">
@@ -1340,11 +1397,10 @@ function pcDesktopDirect(){
       </div>
       <!-- CUT TOOL BAR -->
       <div id="cut-bar">
-        <span style="font-size:9px;font-weight:700;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;margin-inline-end:4px;flex-shrink:0">Hold Shift</span>
+        <span style="font-size:9px;font-weight:700;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;margin-inline-end:4px;flex-shrink:0">Cut mode</span>
         <button class="tbtn on" data-cut="path" onclick="PC.setCutMode('path')" title="Click an edge, then hold Shift and click another one: all edges from one to the other are cut">Point to point</button>
         <button class="tbtn" data-cut="ring" onclick="PC.setCutMode('ring')" title="Click an edge, then hold Shift and click a parallel one: all parallel edges from one to the other are cut">Parallel</button>
-        <span class="cut-bar-info">Alt: switch mode</span>
-        <span class="cut-bar-info" id="cut-bar-text"></span>
+        <span class="cut-bar-info" title="Hold Shift to extend your last cut to the next edge you click. While holding Shift, press Alt to switch modes.">Hold Shift to extend your last cut to the next edge you click. While holding Shift, press Alt to switch modes.</span>
       </div>
       <!-- Canvas wrap -->
       <div id="v3d-wrap">
@@ -1546,7 +1602,7 @@ function pcDesktopDirect(){
       </div>
       <!-- TEXT FORMATTING BAR -->
       <div id="text-format-bar">
-        <span class="tf-text-controls" style="display:contents">
+        <span class="tf-text-controls">
         <select id="tf-font" title="Font family" onchange="PC.applyTextFormat()">
           <option value="Arial,sans-serif">Arial</option>
           <option value="'Times New Roman',serif">Times New Roman</option>
@@ -1580,9 +1636,28 @@ function pcDesktopDirect(){
           <div id="facetex-add-menu">
             <button onclick="document.getElementById('tex-input').click();PC.closeFacetexAddMenu()" style="width:100%;background:none;border:none;text-align:left;padding:7px 10px;font-size:11px;color:var(--text);cursor:pointer;font-family:'Rajdhani',sans-serif;font-weight:600" onmouseover="this.style.background='rgba(255,255,255,.05)'" onmouseout="this.style.background='none'">🖼 Load Image</button>
             <button onclick="PC.openColorTexDialog();PC.closeFacetexAddMenu()" style="width:100%;background:none;border:none;text-align:left;padding:7px 10px;font-size:11px;color:var(--text);cursor:pointer;font-family:'Rajdhani',sans-serif;font-weight:600" onmouseover="this.style.background='rgba(255,255,255,.05)'" onmouseout="this.style.background='none'">🎨 Color Map</button>
+            <button onclick="PC.createGradMap();PC.closeFacetexAddMenu()" style="width:100%;background:none;border:none;text-align:left;padding:7px 10px;font-size:11px;color:var(--text);cursor:pointer;font-family:'Rajdhani',sans-serif;font-weight:600" onmouseover="this.style.background='rgba(255,255,255,.05)'" onmouseout="this.style.background='none'">🌈 Gradient Map</button>
             <button onclick="PC.createPaintMap();PC.closeFacetexAddMenu()" style="width:100%;background:none;border:none;text-align:left;padding:7px 10px;font-size:11px;color:var(--text);cursor:pointer;font-family:'Rajdhani',sans-serif;font-weight:600" onmouseover="this.style.background='rgba(255,255,255,.05)'" onmouseout="this.style.background='none'">🖌 Paint Map</button>
           </div>
         </div>
+      </div>
+      <!-- SCALE AND OFFSET BAR (own row below the texture bar; shown when an image is the selected texture) -->
+      <div id="texfit-bar">
+        <span class="grad-ui">
+          <select data-grad-type title="Type of gradient" onchange="PC.gradType(this)"><option value="linear">Linear</option><option value="corners">4 corners</option><option value="radial">Radial</option></select>
+          <button class="grad-prev" data-grad-prev title="Click to change the colors of the gradient" onclick="PC.gradOpen(this)"></button>
+        </span>
+        <span class="tfit-lbl">Scale</span>
+        <span class="tfit-lbl">X</span><input type="number" class="slider-num tfit-num num-drag" data-fit="sx" min="5" max="2000" step="1" value="100" title="Width of the image" oninput="PC.texFitInput(this)" onchange="PC.texFitDone()" onkeydown="if(event.key==='Enter')this.blur()">
+        <span class="tfit-lbl">Y</span><input type="number" class="slider-num tfit-num num-drag" data-fit="sy" min="5" max="2000" step="1" value="100" title="Height of the image" oninput="PC.texFitInput(this)" onchange="PC.texFitDone()" onkeydown="if(event.key==='Enter')this.blur()">
+        <span class="tfit-lbl">%</span><button class="tbtn" data-fit-link onclick="PC.texFitLink()" title="Scale X and Y together"><i class="ti ti-link" aria-hidden="true"></i></button>
+        <div class="tf-sep"></div>
+        <span class="tfit-lbl">Offset</span>
+        <span class="tfit-lbl">X</span><input type="number" class="slider-num tfit-num num-drag" data-fit="ox" min="-100" max="100" step="1" value="0" title="Move the image left or right" oninput="PC.texFitInput(this)" onchange="PC.texFitDone()" onkeydown="if(event.key==='Enter')this.blur()">
+        <span class="tfit-lbl">Y</span><input type="number" class="slider-num tfit-num num-drag" data-fit="oy" min="-100" max="100" step="1" value="0" title="Move the image down or up" oninput="PC.texFitInput(this)" onchange="PC.texFitDone()" onkeydown="if(event.key==='Enter')this.blur()">
+        <span class="tfit-lbl">%</span>
+        <div class="tf-sep"></div>
+        <button class="tbtn" onclick="PC.texFitReset()" title="Reset scale and offset"><i class="ti ti-restore" aria-hidden="true"></i></button>
       </div>
       <!-- PAINT BRUSH BAR (own row below the texture bar; shown when a paint map is the selected texture) -->
       <div id="paint-bar">
@@ -2885,7 +2960,7 @@ function snapshotState(label){
     // Texture assignments per object (index into textures[])
     objTexAssign: objects.map(o => ({ texIdx: o.texIdx, matColor: o.matColor })),
     // Texture list metadata (no Three.js objects — just enough to detect adds/deletes)
-    texList: textures.map(t => ({ name: t.name, url: t.url, isColor: t.isColor || false })),
+    texList: textures.map(t => ({ name: t.name, url: t.url, isColor: t.isColor || false, fit: t.fit || null, grad: t.grad || null })),
     // Per-face texture overrides
     faceTexMap: new Map(faceTexMap),
     // Cumulative geometry transform per object (move / rotate gizmo)
@@ -2990,6 +3065,13 @@ function restoreSnapshot(snap){
   // clear any selected overlay refs
   selectedOverlay = null;
   selectedOverlays = new Set();
+
+  // Scale and offset of the texture images, colors of the gradients
+  if(snap.texList) textures.forEach((t, i) => {
+    const s = snap.texList[i] && snap.texList[i].url === t.url ? snap.texList[i] : snap.texList.find(s => s.url === t.url);
+    if(s) t.fit = s.fit || null;
+    if(s && s.grad && t.grad !== s.grad){ t.grad = s.grad; pcGradDraw(t); }
+  });
 
   // Restore texture assignments
   // The snapshot stores texList metadata so we can match by url/name even if
@@ -4055,6 +4137,8 @@ function init(){
     } else if(activeTool==='facetex'){
       if(_paintStroke && _paintStroke.is2D){
         pcPaintStrokeEnd();
+        islandDrag=null; islandRotate=null; pc.classList.remove('grabbing');
+        return;                            // the pattern is already up to date
       } else if(!pcPaintActive()){
         const rect2=pc.getBoundingClientRect();
         const mx=e.clientX-rect2.left, my=e.clientY-rect2.top;
@@ -4107,6 +4191,7 @@ function init(){
             selectedOverlay = ov; // last one becomes primary
           }
         });
+        document.getElementById('text-format-bar').classList.toggle('image-only', !!selectedOverlay && selectedOverlay.type==='image' && activeTool!=='addtext');
       }
       selectionBox=null;
     }
@@ -4302,6 +4387,7 @@ function animate(){
   if(_now > _v3dActiveUntil && _now - _v3dLastBeat < 500) return; // idle: heartbeat only
   _v3dLastBeat = _now;
   pcSyncTexAlpha();
+  pcPaintUpload();
   renderer.render(scene, activeCam);
   if(pcGizmo && pcGizmoScene && pcGizmo.visible){
     try{
@@ -4534,6 +4620,7 @@ function afterLoad(){
   updateStats();
   modelLoaded = true;
   applyV3dSettings();
+  pcSyncTexFit();
   rebuildEdgeLines();
   // OBJ `usemtl` hex colors stashed by parseOBJ: turn each distinct color into
   // a color-map texture (same structure confirmColorTex builds) and assign the
@@ -6331,6 +6418,7 @@ function parsePDO_v3(buffer, fname){
       }
       // Collapse any pixel-identical textures, then refresh every surface.
       dedupeTexturesByImage();
+      pcTexOnFlat(); pcSyncTexFit();
       if(typeof buildTexList    === 'function') buildTexList();
       if(typeof buildTexList2   === 'function') buildTexList2();
       if(typeof buildFacetexBar === 'function') buildFacetexBar();
@@ -7223,7 +7311,9 @@ function parsePDO_v6(buffer, fname){
       }
       // Final pass: merge textures that decode to identical pixels (same image
       // re-compressed once per material) and refresh every texture surface.
-      if(dedupeTexturesByImage()){
+      const _merged = dedupeTexturesByImage();
+      pcTexOnFlat(); pcSyncTexFit();
+      if(_merged){
         if(typeof buildTexList   === 'function') buildTexList();
         if(typeof buildTexList2  === 'function') buildTexList2();
         if(typeof buildFacetexBar === 'function') buildFacetexBar();
@@ -8668,7 +8758,7 @@ function toggleObjTexPanel(){
   const m=document.getElementById('obj-tex-modal');
   const isOpen = m.style.display!=='none';
   m.style.display = isOpen ? 'none' : 'flex';
-  if(!isOpen){ buildObjList2(); buildTexList2(); }
+  if(!isOpen){ buildObjList2(); buildTexList2(); } else pcGradUI();
 }
 function buildObjList2(){
   const el=document.getElementById('obj-list2');
@@ -8761,20 +8851,20 @@ function buildTexList2(){
   const cnt=document.getElementById('tex-cnt2');
   if(!el) return;
   el.innerHTML='';
-  if(!textures.length){ el.innerHTML='<div style="padding:6px 7px;font-size:11px;color:var(--muted)">No textures loaded</div>'; if(cnt) cnt.textContent='0'; return; }
+  if(!textures.length){ el.innerHTML='<div style="padding:6px 7px;font-size:11px;color:var(--muted)">No textures loaded</div>'; if(cnt) cnt.textContent='0'; pcFitUI(); return; }
   textures.forEach((t,ti)=>{
     const d=document.createElement('div');
     d.className='tex-row';
     if(ti===selectedTexIdx) d.style.background='rgba(232,197,71,.12)';
     // Swatch — flat colors use background-color, paint maps their live thumb,
     // real textures their image
-    const swatchStyle = t.isPaint
+    const swatchStyle = t.isPaint || t.grad
       ? `background-image:url(${t._thumb||''});background-size:cover;`
       : t.isColor
         ? `background-color:${t.url};`
         : `background-image:url(${t.url});`;
-    d.innerHTML=`<div class="swatch" title="${t.isPaint?'Paint map — select it, then paint with the brush':'Double-click to '+(t.isColor?'edit color':'replace image')}" style="${swatchStyle}"></div>
-      <span class="tex-name"${t.isPaint?'':' translate="no"'} title="${t.name}" style="flex:1">${t.name}</span>
+    d.innerHTML=`<div class="swatch" title="${t.isPaint?'Paint map — select it, then paint with the brush':'Double-click to '+(t.isColor?'edit color':t.grad?'edit the gradient':'replace image')}" style="${swatchStyle}"></div>
+      <span class="tex-name"${t.isPaint||t.grad?'':' translate="no"'} title="${t.name}" style="flex:1">${t.name}</span>
       <button title="Delete texture" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:13px;padding:1px 4px;border-radius:3px;flex-shrink:0;line-height:1" onmouseover="this.style.color='var(--danger)'" onmouseout="this.style.color='var(--muted)'" onclick="event.stopPropagation();PC.deleteTex(${ti})">🗑</button>`;
     let _clickTimer2=null;
     d.addEventListener('click', ()=>{
@@ -8807,8 +8897,8 @@ function buildFacetexBar(){
     d.className='ftx-thumb'+(ti===selectedTexIdx?' sel':'');
     d.title=t.isPaint
       ? t.name+' — select it, then paint with the brush'
-      : t.name+' (double-click to '+(t.isColor?'edit color':'replace image')+')';
-    if(t.isPaint){
+      : t.name+' (double-click to '+(t.isColor?'edit color':t.grad?'edit the gradient':'replace image')+')';
+    if(t.isPaint || t.grad){
       d.style.backgroundImage=`url(${t._thumb||''})`;
       d.style.backgroundSize='cover';
     } else if(t.isColor){
@@ -8825,8 +8915,8 @@ function buildFacetexBar(){
     el.appendChild(d);
   });
   // Update Remove button: enabled only when a real texture is selected
-  // (a paint map has no "replace image" — it is painted, not loaded)
-  { const hasSel = selectedTexIdx >= 0 && selectedTexIdx < textures.length && !textures[selectedTexIdx].isPaint;
+  // (a paint map or gradient has no "replace image" — it is made here, not loaded)
+  { const hasSel = selectedTexIdx >= 0 && selectedTexIdx < textures.length && !textures[selectedTexIdx].isPaint && !textures[selectedTexIdx].grad;
     const rb = document.getElementById('facetex-replace-btn');
     if(rb) rb.style.display = hasSel ? 'block' : 'none';
     const fb = document.getElementById('facetex-bar');
@@ -8839,6 +8929,7 @@ function buildFacetexBar(){
     removeBtn.style.pointerEvents = canRemove ? 'auto' : 'none';
   }
   try{ pcUpdatePaintUI(); }catch(e){}
+  try{ pcFitUI(); }catch(e){}
 }
 let _loadMenuTimer=null;
 function cancelLoadMenuClose(){ if(_loadMenuTimer){ clearTimeout(_loadMenuTimer); _loadMenuTimer=null; } }
@@ -9110,8 +9201,14 @@ function applyUiScale(val){
     #nest-bar { height: ${Math.round(34*s)}px !important; padding: 0 ${Math.round(8*s)}px !important; gap: ${Math.round(6*s)}px !important; }
     #cut-bar { height: ${Math.round(34*s)}px !important; padding: 0 ${Math.round(8*s)}px !important; gap: ${Math.round(4*s)}px !important; }
     .cut-bar-info { font-size: ${Math.round(10*s)}px !important; }
-    #paint-bar { height: ${Math.round(34*s)}px !important; padding: 0 ${Math.round(8*s)}px !important; gap: ${Math.round(5*s)}px !important; }
+    #paint-bar, #texfit-bar { height: ${Math.round(34*s)}px !important; padding: 0 ${Math.round(8*s)}px !important; gap: ${Math.round(5*s)}px !important; }
     #paint-bar .pbr-num { width: ${Math.round(34*s)}px !important; min-width: ${Math.round(34*s)}px !important; }
+    #texfit-bar .tfit-num, #texfit-panel .tfit-num, #grad-num { width: ${Math.round(40*s)}px !important; min-width: ${Math.round(40*s)}px !important; }
+    .tfit-lbl { font-size: ${Math.round(10*s)}px !important; }
+    #grad-hex { width: ${Math.round(56*s)}px !important; min-width: ${Math.round(56*s)}px !important; }
+    .grad-ui select { font-size: ${Math.round(11*s)}px !important; height: ${Math.round(22*s)}px !important; }
+    .grad-prev { width: ${Math.round(24*s)}px !important; height: ${Math.round(24*s)}px !important; }
+    #texfit-bar .tbtn, #texfit-panel .tbtn { padding: ${(3*s).toFixed(1)}px ${(7*s).toFixed(1)}px !important; }
     #paint-recent-bar { height: ${Math.round(24*s)}px !important; padding: 0 ${Math.round(8*s)}px !important; }
     .pr-sw { width: ${Math.round(15*s)}px !important; height: ${Math.round(15*s)}px !important; }
     #nest-spacing { width: ${Math.round(52*s)}px !important; min-width: ${Math.round(52*s)}px !important; }
@@ -9459,6 +9556,7 @@ function loadTex(e){
 function editTex(ti){
   if(ti<0||!textures[ti]) return;
   if(textures[ti].isPaint) return;   // paint maps are edited with the brush
+  if(textures[ti].grad){ selectedTexIdx=ti; buildTexList(); buildTexList2(); gradOpen(); return; }
   _editTexIdx=ti;
   if(textures[ti].isColor){
     openColorTexDialog(ti);
@@ -9504,7 +9602,7 @@ function replaceTexImage(e){
     pushUndo('Replace texture image');
     const t=textures[ti];
     if(t.url&&t.url.startsWith('blob:')) URL.revokeObjectURL(t.url);
-    t.url=url; t.name=file.name; t.img=tex.image||img; t.threeTexture=tex; t.isColor=false;
+    t.url=url; t.name=file.name; t.img=tex.image||img; t.threeTexture=tex; t.isColor=false; t._px=null;
     refreshTexIn3D(ti);
     _editTexIdx=-1;
     buildTexList(); buildTexList2(); buildFacetexBar(); hideLoading();
@@ -9589,7 +9687,7 @@ function confirmColorTex(){
   if(_editTexIdx >= 0 && textures[_editTexIdx]){
     pushUndo('Edit color texture');
     const t=textures[_editTexIdx];
-    t.name=name; t.url=hex; t.threeTexture=tex; t.img=img; t.isColor=true;
+    t.name=name; t.url=hex; t.threeTexture=tex; t.img=img; t.isColor=true; t._px=null;
     // Update all THREE materials using this texture (object-level + per-face meshes)
     refreshTexIn3D(_editTexIdx);
   } else {
@@ -9640,6 +9738,7 @@ function deleteTex(ti){
 
 function assignTex(texIdx,objIdx){
   const obj=objects[objIdx];
+  if(textures[texIdx] && textures[texIdx].grad) pcGradUv(objIdx);
   obj.texIdx=texIdx;
   const mat=obj.mesh.material;
   if(texIdx<0){
@@ -9844,6 +9943,15 @@ function revealTextures(){
 }
 
 // ── UNFOLDING (Mesh Approximation / BFS spanning tree) ───────────────────────
+// Based on this research paper:
+//   Raphael Straub and Hartmut Prautzsch, "Creating Optimized Cut-Out Sheets for
+//   Paper Models from Meshes", Karlsruhe Reports in Informatics 2011,36,
+//   Karlsruhe Institute of Technology (KIT), Germany, 2011.
+//   https://doi.org/10.5445/IR/1000025577
+//   https://geom.ivd.kit.edu/downloads/proj-paper-models_cut_out_sheets.pdf
+// Taken from it: the minimum spanning tree on the dual graph (section 2.1).
+// Different here: edges are weighted by fold angle instead of by edge length and
+// direction, and overlaps are cut while unfolding instead of afterwards (2.2).
 // changedEdgeKey: when set (incremental re-unfold), only islands touching this
 // edge are re-BFS'd. All other islands are reused verbatim — zero positional drift.
 // Compute, once at import (pristine 2D coords), which 3D edges are FOLDS for each
@@ -11168,7 +11276,8 @@ function unfoldMesh(geom, objIdx, noAutocut){
     const traversedEdges = new Set();
 
     // ── Priority queue (min-heap by dihedral angle) ──────────────────────────
-    // Paper §2.1: build a minimum spanning tree on the dual graph weighted by
+    // Straub & Prautzsch 2011, section 2.1 (full reference at the UNFOLDING heading
+    // above): build a minimum spanning tree on the dual graph weighted by
     // cutting priority. Flat edges (small dihedral ≈ 0°) are traversed first
     // so they stay joined; sharp folds are deferred and auto-cut if they overlap.
     const pq = [];
@@ -11925,14 +12034,505 @@ function syncCutSetFromEdgeMeta(){
 // The canvas already maps the pixels of the picture onto the face, whose corners
 // lie at x0,y0 … x2,y2 in the picture. Where a face goes past the edge of the
 // picture, the picture repeats, like in the 3D view.
+// `more`: also this many pixels of the picture around the face (for the bleed).
 const _pcTexPatterns = new WeakMap();
-function pcDrawTex(ctx, img, x0, y0, x1, y1, x2, y2){
+function pcDrawTex(ctx, img, x0, y0, x1, y1, x2, y2, more = 0){
   const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
   const left = Math.min(x0, x1, x2), right = Math.max(x0, x1, x2), top = Math.min(y0, y1, y2), bottom = Math.max(y0, y1, y2);
-  if(left > -0.5 && top > -0.5 && right < w + 0.5 && bottom < h + 0.5){ ctx.drawImage(img, 0, 0); return; }
+  if(!more && left > -0.5 && top > -0.5 && right < w + 0.5 && bottom < h + 0.5){ ctx.drawImage(img, 0, 0); return; }
   if(!_pcTexPatterns.has(img)) _pcTexPatterns.set(img, ctx.createPattern(img, 'repeat'));
   ctx.fillStyle = _pcTexPatterns.get(img);
-  ctx.fillRect(left - w, top - h, right - left + 2*w, bottom - top + 2*h);   // the clip keeps it on the face
+  ctx.fillRect(left - w - more, top - h - more, right - left + 2*(w + more), bottom - top + 2*(h + more));   // the clip keeps it on the face
+}
+
+// ── SCALE AND OFFSET OF A TEXTURE IMAGE ──────────────────────────────────────
+// t.fit = { sx, sy, ox, oy }: how wide and high the picture is (1 = as it was made),
+// and how far it is moved right and up, in parts of its own size. It grows from the
+// middle and repeats where it ends. No t.fit = 1, 1, 0, 0. Never change the object in
+// t.fit, put a new one there: the undo steps keep the old one.
+// On paper and in the exports pcTexPts takes care of it, in the 3D view pcSyncTexFit.
+const PC_NO_FIT = { sx:1, sy:1, ox:0, oy:0 };
+function pcFitOf(f){                                           // within the limits; null when it changes nothing
+  if(!f) return null;
+  const r = {}, lim = (v, a, b, d) => v == null || !isFinite(+v) ? d : Math.min(b, Math.max(a, +v));
+  ['sx','sy'].forEach(k => r[k] = lim(f[k], 0.05, 20, 1));
+  ['ox','oy'].forEach(k => r[k] = lim(f[k], -1, 1, 0));
+  return Object.keys(r).every(k => r[k] === PC_NO_FIT[k]) ? null : r;
+}
+// The corners of a face in the pixels of its picture: [x0,y0, x1,y1, x2,y2]. The v of
+// a .pdo counts from the top (uvNoFlip), the v of an .obj from the bottom.
+function pcTexPts(t, img, poly){
+  const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height, f = t && t.fit, p = [];
+  for(let k = 0; k < 3; k++){
+    let u = poly.uvs[k].u, v = poly.uvNoFlip ? poly.uvs[k].v : 1 - poly.uvs[k].v;
+    if(f){ u = (u - 0.5)/f.sx + 0.5 - f.ox; v = (v - 0.5)/f.sy + 0.5 + f.oy; }
+    p.push(u*w, v*h);
+  }
+  if(f) [w, h].forEach((n, i) => {                             // the same spot in the first of the repeated pictures
+    const d = Math.floor(Math.min(p[i], p[i+2], p[i+4])/n)*n;
+    p[i] -= d; p[i+2] -= d; p[i+4] -= d;
+  });
+  return p;
+}
+// A face whose corners lie on one line of the picture (or two of them on the same spot): it
+// shows only that line, stretched over the face. src: the pixels of the picture (iw by ih),
+// m: from the canvas to the picture, c: the corners on the canvas. The clip keeps it on the face.
+function pcDrawStrip(ctx, src, iw, ih, repeat, m, c){
+  const [m00, m01, m02, m10, m11, m12] = m, lx = Math.hypot(m00, m10), ly = Math.hypot(m01, m11), l = Math.max(lx, ly);
+  if(!(l > 0)) return;
+  const dx = (lx >= ly ? m00 : m01)/l, dy = (lx >= ly ? m10 : m11)/l;   // the line in the picture
+  const gx = m00*dx + m10*dy, gy = m01*dx + m11*dy, g = Math.hypot(gx, gy), nx = gx/g, ny = gy/g;   // and on the canvas
+  const s = [0, 2, 4].map(i => c[i]*nx + c[i+1]*ny), q = [0, 2, 4].map(i => c[i+1]*nx - c[i]*ny);
+  const s0 = Math.min(...s), s1 = Math.max(...s), q0 = Math.min(...q) - 1, q1 = Math.max(...q) + 1;
+  const n = Math.max(2, Math.min(8192, Math.ceil((s1 - s0 + 2)*g))), cv = document.createElement('canvas');
+  cv.width = n; cv.height = 1;
+  const cx = cv.getContext('2d'), id = cx.createImageData(n, 1);
+  for(let i = 0; i < n; i++){
+    const at = g*Math.min(s1, Math.max(s0, s0 - 1 + (i + 0.5)/n*(s1 - s0 + 2)));   // a pixel more on both sides, in the color of the edge
+    const o = (pcTexel(m12 + dy*at, ih, repeat)*iw + pcTexel(m02 + dx*at, iw, repeat))*4;
+    for(let k = 0; k < 4; k++) id.data[i*4+k] = src[o+k];
+  }
+  cx.putImageData(id, 0, 0);
+  ctx.save(); ctx.transform(nx, ny, -ny, nx, 0, 0);
+  ctx.drawImage(cv, 0, 0, n, 1, s0 - 1, q0, s1 - s0 + 2, q1 - q0);
+  ctx.restore();
+}
+function pcTexel(v, n, repeat){ v = Math.round(v); return repeat ? ((v % n) + n) % n : Math.max(0, Math.min(n - 1, v)); }
+
+// The 3D view: the same scale and offset for the graphics card, and let a picture
+// repeat when it has them or when a face goes past its edge, as on the pattern.
+const _uvPast = new WeakMap();
+function pcUvPastEdge(uv, from, count){
+  for(let i = from; i < from + count; i++){
+    const u = uv.getX(i), v = uv.getY(i);
+    if(u < -0.01 || u > 1.01 || v < -0.01 || v > 1.01) return true;
+  }
+  return false;
+}
+// The images of a .pdo come after its model. With flat shading on, the model has another
+// material by then than the one the loader knows.
+function pcTexOnFlat(){
+  objects.forEach((o, i) => { if(textures[o.texIdx] && o.mesh.material.type === 'MeshBasicMaterial') assignTex(o.texIdx, i); });
+}
+function pcSyncTexFit(){
+  const past = new Set(), uvOf = o => o && o.mesh && o.mesh.geometry.attributes.uv;
+  objects.forEach(o => {
+    const uv = uvOf(o); if(!uv || !(o.texIdx >= 0)) return;
+    if(!_uvPast.has(uv)) _uvPast.set(uv, pcUvPastEdge(uv, 0, uv.count));
+    if(_uvPast.get(uv)) past.add(o.texIdx);
+  });
+  faceTexMap.forEach((ti, key) => {
+    if(!(ti >= 0) || past.has(ti)) return;
+    const [oi, fi] = key.split(':').map(Number), uv = uvOf(objects[oi]);
+    if(uv && !objects[oi].mesh.geometry.index && pcUvPastEdge(uv, fi*3, 3)) past.add(ti);
+  });
+  textures.forEach((t, i) => {
+    const tex = t && !t.isColor && !t.isPaint && t.threeTexture; if(!tex) return;
+    const f = t.fit || PC_NO_FIT, want = !!t.fit || past.has(i), has = tex.wrapS === THREE.RepeatWrapping;
+    if(want !== has && (want || tex._pcRepeat)){
+      tex.wrapS = tex.wrapT = want ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
+      tex._pcRepeat = want; tex.needsUpdate = true;
+    }
+    tex.center.set(0.5, 0.5); tex.repeat.set(1/f.sx, 1/f.sy); tex.offset.set(-f.ox, -f.oy);
+  });
+}
+
+// The fields for it: #texfit-bar under the textures of the pattern, #texfit-panel in
+// Objects & Textures. All of them show and change the selected texture.
+let _fitLink = false;                                          // X and Y scale together
+let _fitUndo = null;                                           // the texture being changed: one undo step for a whole drag
+function pcFitTex(){ const t = textures[selectedTexIdx]; return t && !t.isColor && !t.isPaint && t.img ? t : null; }
+function pcFitUI(){
+  pcGradUI();
+  const t = pcFitTex(), f = t && t.fit || PC_NO_FIT;
+  document.getElementById('texfit-bar').classList.toggle('show', !!t && activeTool === 'facetex');
+  document.getElementById('texfit-panel').classList.toggle('show', !!t);
+  document.querySelectorAll('[data-fit]').forEach(el => {
+    const k = el.dataset.fit;
+    if(el !== document.activeElement) el.value = Math.round(f[k]*1000)/10;
+  });
+  document.querySelectorAll('[data-fit-link]').forEach(b => b.classList.toggle('on', _fitLink));
+}
+function pcSetFit(t, fit){
+  fit = pcFitOf(fit);
+  if(JSON.stringify(fit) === JSON.stringify(t.fit || null)) return;
+  if(_fitUndo !== t){ pushUndo('Texture scale and offset'); _fitUndo = t; }
+  t.fit = fit;
+  pcSyncTexFit(); pcFitUI();
+  if(unfolded) schedulePaperDraw();
+  poke3D();
+}
+function texFitInput(el){
+  const t = pcFitTex(); if(!t) return;
+  const k = el.dataset.fit, scale = k[0] === 's', f = t.fit || PC_NO_FIT;
+  const v = parseFloat(el.value)/100;
+  if(!isFinite(v) || (scale && v < 0.05)) return;              // still typing
+  const to = Object.assign({}, f, { [k]: v });
+  if(scale && _fitLink){ const other = k === 'sx' ? 'sy' : 'sx'; to[other] = f[other]*v/f[k]; }
+  pcSetFit(t, to);
+}
+function texFitDone(){ _fitUndo = null; setTimeout(pcFitUI, 0); }   // after a field lost the cursor, so that it shows what it became
+function texFitReset(){ const t = pcFitTex(); if(!t) return; _fitUndo = null; pcSetFit(t, null); _fitUndo = null; }
+function texFitLink(){ _fitLink = !_fitLink; pcFitUI(); }
+
+// A number field (.num-drag) changes when it is dragged left or right. A click without
+// dragging opens it for typing.
+function pcMouseDrag(move, done){
+  const up = e => { document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up); if(done) done(e); };
+  document.addEventListener('mousemove', move); document.addEventListener('mouseup', up);
+}
+document.addEventListener('mousedown', e => {
+  const el = e.target;
+  if(e.button || !el.classList || !el.classList.contains('num-drag') || el.disabled || el === document.activeElement) return;
+  e.preventDefault();                                          // else the click already opens it
+  if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  const x0 = e.clientX, v0 = parseFloat(el.value) || 0, byPart = el.max > 1000;   // the scale: 1% of itself per pixel
+  let moved = false;
+  pcMouseDrag(ev => {
+    const d = ev.clientX - x0;
+    if(!moved && Math.abs(d) < 3) return;
+    moved = true; document.documentElement.classList.add('num-dragging');
+    el.value = Math.round(Math.min(+el.max, Math.max(+el.min, byPart ? v0*Math.pow(1.01, d) : v0 + d)));
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  }, () => {
+    document.documentElement.classList.remove('num-dragging');
+    if(moved) el.dispatchEvent(new Event('change', { bubbles: true }));
+    else { el.focus(); el.select(); }
+  });
+});
+
+// ── GRADIENT MAP ─────────────────────────────────────────────────────────────
+// A texture image that is drawn from t.grad, so everything that works with an image
+// (3D, pattern, exports, scale and offset) works with it too. Places are in parts of the
+// square, from its top left corner.
+//   type      'linear', 'corners' or 'radial'
+//   line      linear: where it starts and ends          rad   radial: center, size, direction of its line
+//   keys      linear and radial: colors along the line  mids  the middle of the change between two keys
+//   corners   4 corners: top left, top right, bottom left, bottom right
+//   edges     the middle of the change on the top, bottom, left and right edge
+//   pts       4 corners and radial: extra colors anywhere, r = how far they reach
+// Never change the object in t.grad, put a new one there: the undo steps keep the old one.
+const PC_GRAD_PX = 512;
+function pcGradOf(g){                                          // within the limits, what is missing filled in
+  g = g || {};
+  const num = (v, a, b, d) => v == null || !isFinite(+v) ? d : Math.min(b, Math.max(a, +v));
+  const hex = (c, d) => /^#[0-9a-f]{6}$/i.test(c) ? c.toLowerCase() : d;
+  const list = v => Array.isArray(v) ? v.filter(o => o && typeof o === 'object').slice(0, 60) : [];
+  const L = g.line || {}, R = g.rad || {}, old = list(g.keys);
+  const keys = (old.length > 1 ? old : [{ p:0, c:'#ff5a36' }, { p:1, c:'#2f6bff' }]).map(k => ({ p: num(k.p, 0, 1, 0), c: hex(k.c, '#ffffff') })).sort((a, b) => a.p - b.p);
+  keys[0].p = 0; keys[keys.length-1].p = 1;
+  const line = { ax: num(L.ax, 0, 1, 0.5), ay: num(L.ay, 0, 1, 0), bx: num(L.bx, 0, 1, 0.5), by: num(L.by, 0, 1, 1) };
+  if(Math.hypot(line.bx - line.ax, line.by - line.ay) < 0.02) Object.assign(line, { ax:0.5, ay:0, bx:0.5, by:1 });
+  return {
+    type: ['linear','corners','radial'].includes(g.type) ? g.type : 'linear', line,
+    rad: { x: num(R.x, 0, 1, 0.5), y: num(R.y, 0, 1, 0.5), r: num(R.r, 0.02, 1.42, 0.5), a: num(R.a, -7, 7, 0) },
+    keys, mids: keys.slice(1).map((k, i) => num((g.mids || [])[i], 0.05, 0.95, 0.5)),
+    corners: ['#ff5a36','#ffd23f','#2f6bff','#3ddc84'].map((c, i) => hex((g.corners || [])[i], c)),
+    edges: [0, 1, 2, 3].map(i => num((g.edges || [])[i], 0.05, 0.95, 0.5)),
+    pts: list(g.pts).map(p => ({ x: num(p.x, 0, 1, 0.5), y: num(p.y, 0, 1, 0.5), c: hex(p.c, '#ffffff'), r: num(p.r, 0.02, 1.5, 0.35) })),
+  };
+}
+function pcGradMid(f, m){ return m === 0.5 ? f : Math.pow(f, -Math.LN2/Math.log(m)); }   // half of the change at m
+// The line of the keys: [start x, y, end x, y]. A circle looks the same in every
+// direction, so its line turns to where it fits in the square.
+function pcGradLine(g){
+  if(g.type !== 'radial') return [g.line.ax, g.line.ay, g.line.bx, g.line.by];
+  const { x, y, r, a } = g.rad, ok = v => v >= -1e-6 && v <= 1 + 1e-6;
+  for(let i = 0; i < 48; i++){
+    const d = a + (i % 2 ? 1 : -1)*Math.ceil(i/2)*Math.PI/24, ex = x + r*Math.cos(d), ey = y + r*Math.sin(d);
+    if(ok(ex) && ok(ey)) return [x, y, ex, ey];
+  }
+  const fx = x < 0.5 ? 1 : 0, fy = y < 0.5 ? 1 : 0, k = Math.min(1, r/Math.hypot(fx - x, fy - y));
+  return [x, y, x + (fx - x)*k, y + (fy - y)*k];
+}
+// (x, y, out) → puts the red, green and blue of that place in out
+function pcGradFn(g){
+  const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+  let base;
+  if(g.type === 'corners'){
+    const C = g.corners.map(rgb), [T, B, L, R] = g.edges;
+    base = (x, y, o) => {
+      const u = pcGradMid(x, T + (B - T)*y), v = pcGradMid(y, L + (R - L)*x);
+      for(let k = 0; k < 3; k++) o[k] = (C[0][k]*(1-u) + C[1][k]*u)*(1-v) + (C[2][k]*(1-u) + C[3][k]*u)*v;
+    };
+  } else {
+    const N = 2048, ramp = new Float32Array(N*3), K = g.keys.map(k => rgb(k.c));
+    for(let i = 0, k = 0; i < N; i++){
+      const p = i/(N - 1);
+      while(k < K.length - 2 && p > g.keys[k+1].p) k++;
+      const w = g.keys[k+1].p - g.keys[k].p, f = pcGradMid(w > 0 ? Math.min(1, (p - g.keys[k].p)/w) : 1, g.mids[k]);
+      for(let c = 0; c < 3; c++) ramp[i*3+c] = K[k][c] + (K[k+1][c] - K[k][c])*f;
+    }
+    const [ax, ay, bx, by] = pcGradLine(g), dx = bx - ax, dy = by - ay, len = dx*dx + dy*dy, r = Math.sqrt(len), round = g.type === 'radial';
+    base = (x, y, o) => {
+      const p = round ? Math.hypot(x - ax, y - ay)/r : ((x - ax)*dx + (y - ay)*dy)/len;
+      const i = Math.round(Math.min(1, Math.max(0, p))*(N - 1))*3;
+      o[0] = ramp[i]; o[1] = ramp[i+1]; o[2] = ramp[i+2];
+    };
+  }
+  const P = g.type === 'linear' ? [] : g.pts.map(p => ({ x: p.x, y: p.y, rr: p.r*p.r, c: rgb(p.c) }));
+  if(!P.length) return base;
+  return (x, y, o) => {                                        // its own color in the middle, nothing left of it at its edge
+    base(x, y, o);
+    let sum = 1;
+    for(const p of P){
+      const q = ((x - p.x)*(x - p.x) + (y - p.y)*(y - p.y))/p.rr;
+      if(q >= 1) continue;
+      const a = (1 - q)*(1 - q), w = a/(1 - a + 1e-6);
+      o[0] += w*p.c[0]; o[1] += w*p.c[1]; o[2] += w*p.c[2]; sum += w;
+    }
+    o[0] /= sum; o[1] /= sum; o[2] /= sum;
+  };
+}
+function pcGradAt(g, x, y){ const o = [0, 0, 0]; pcGradFn(g)(x, y, o); return '#' + o.map(v => Math.round(v).toString(16).padStart(2, '0')).join(''); }
+function pcGradDraw(t, rough){                               // rough: quicker, during a drag
+  const cv = t.img, n = rough ? 128 : cv.width, to = rough ? document.createElement('canvas') : cv; if(rough) to.width = to.height = n;
+  const cx = to.getContext('2d'), id = cx.createImageData(n, n), d = id.data, fn = pcGradFn(t.grad), o = [0, 0, 0];
+  for(let j = 0, i = 0; j < n; j++) for(let k = 0; k < n; k++, i += 4){
+    fn((k + 0.5)/n, (j + 0.5)/n, o);
+    d[i] = o[0]; d[i+1] = o[1]; d[i+2] = o[2]; d[i+3] = 255;   // rounds by itself
+  }
+  cx.putImageData(id, 0, 0);
+  if(rough) cv.getContext('2d').drawImage(to, 0, 0, cv.width, cv.width);
+  _pcTexPatterns.delete(cv); cv._bleedCanvas = t._px = null;           // copies of what was in it
+  const s = document.createElement('canvas'); s.width = s.height = 48; s.getContext('2d').drawImage(cv, 0, 0, 48, 48); t._thumb = s.toDataURL();
+  t.threeTexture.needsUpdate = true;
+}
+function pcGradTex(name, grad){
+  const cv = document.createElement('canvas'); cv.width = cv.height = PC_GRAD_PX;
+  const tex = new THREE.CanvasTexture(cv); tex.flipY = true;
+  const t = { name: String(name || 'Gradient map'), url: 'gradient:' + Date.now() + ':' + Math.random().toString(36).slice(2, 7), threeTexture: tex, img: cv, grad };
+  pcGradDraw(t);
+  return t;
+}
+function createGradMap(){
+  if(!modelLoaded) return;
+  pushUndo('Add gradient map');
+  let nr = 1; while(textures.some(t => t && t.name === 'Gradient map ' + nr)) nr++;
+  textures.push(pcGradTex('Gradient map ' + nr, pcGradOf()));
+  selectedTexIdx = textures.length - 1;
+  buildTexList(); buildTexList2();
+  if(unfolded && activeTool !== 'facetex') setTool('facetex');
+}
+
+// A model without texture coordinates would get one color per face. Its faces (all, or
+// those in the list) get the gradient over the whole object, as seen from the front;
+// from above or from the side when the object is flat that way.
+function pcGradUv(oi, faces){
+  const o = objects[oi], g = o && o.mesh && o.mesh.geometry, P = g && g.attributes.position;
+  if(!P || g.index) return;
+  if(!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(P.count*2), 2));
+  const uv = g.attributes.uv, n = Math.floor(P.count/3), done = new Set();
+  const none = f => {                                          // all on one corner, or what the loader puts there itself
+    const [a, b, c, d, e, h] = [0, 1, 2].flatMap(k => [uv.getX(f*3+k), uv.getY(f*3+k)]);
+    return (!a && !c && !e && b === d && d === h && (b === 0 || b === 1)) || (!a && !b && c === 1 && !d && e === 0.5 && h === 1);
+  };
+  g.computeBoundingBox();
+  const lo = g.boundingBox.min, S = new THREE.Vector3(); g.boundingBox.getSize(S);
+  const top = S.y < 0.3*Math.min(S.x, S.z), side = !top && S.x < 0.3*Math.min(S.y, S.z);
+  const part = (v, k) => S[k] > 0 ? Math.min(1, Math.max(0, (v - lo[k])/S[k])) : 0.5;
+  const list = faces || Array.from({ length: n }, (x, i) => i);
+  list.forEach(f => {
+    if(f >= n || !none(f)) return;
+    for(let i = f*3; i < f*3 + 3; i++) uv.setXY(i, side ? 1 - part(P.getZ(i), 'z') : part(P.getX(i), 'x'), top ? 1 - part(P.getZ(i), 'z') : part(P.getY(i), 'y'));
+    done.add(f);
+  });
+  if(!done.size) return;
+  uv.needsUpdate = true; _uvPast.delete(uv);
+  if(o._crackMesh && o._crackMesh.geometry.attributes.uv) o._crackMesh.geometry.attributes.uv.copy(uv).needsUpdate = true;
+  unfoldedPolys.forEach(p => {
+    if(p.objIdx === oi && done.has(p.faceIdx)) p.uvs = [0, 1, 2].map(k => { const v = uv.getY(p.faceIdx*3+k); return { u: uv.getX(p.faceIdx*3+k), v: p.uvNoFlip ? 1 - v : v }; });
+  });
+}
+
+// The type and the preview next to the scale, and the window with the square (#grad-pop).
+// The square is 240 pixels, with 12 around it for the keys on its edges.
+let _gradSel = { kind:'key', i:0 };                            // the key in the row under the square
+let _gradUndo = null;                                          // the texture being changed: one undo step for a whole drag
+function pcGradSel(){ const t = textures[selectedTexIdx]; return t && t.grad ? t : null; }
+// Everything to grab in the square. key: a color on the line, mid/edge: a diamond,
+// corner, pt: an extra color, size: how far that one reaches
+function pcGradGrips(g){
+  const out = [];
+  if(g.type === 'corners'){
+    g.corners.forEach((c, i) => out.push({ kind:'corner', i, x: i % 2, y: i >> 1, c }));
+    g.edges.forEach((m, i) => out.push({ kind:'edge', i, x: i < 2 ? m : i - 2, y: i < 2 ? i : m }));
+  } else {
+    const [ax, ay, bx, by] = pcGradLine(g), at = p => ({ x: ax + (bx - ax)*p, y: ay + (by - ay)*p });
+    g.mids.forEach((m, i) => out.push({ kind:'mid', i, ...at(g.keys[i].p + m*(g.keys[i+1].p - g.keys[i].p)) }));
+    g.keys.forEach((k, i) => out.push({ kind:'key', i, c: k.c, ...at(k.p) }));
+  }
+  if(g.type !== 'linear') g.pts.forEach((p, i) => {
+    out.push({ kind:'pt', i, x: p.x, y: p.y, c: p.c });
+    if(_gradSel.kind !== 'pt' || _gradSel.i !== i) return;
+    const a = p.x === 0.5 && p.y === 0.5 ? 0 : Math.atan2(0.5 - p.y, 0.5 - p.x), x = p.x + p.r*Math.cos(a), y = p.y + p.r*Math.sin(a);
+    if(x >= 0 && x <= 1 && y >= 0 && y <= 1) out.push({ kind:'size', i, x, y });
+  });
+  return out;
+}
+function pcGradUI(){
+  const t = pcGradSel(), g = t && t.grad, pop = document.getElementById('grad-pop');
+  document.querySelectorAll('.grad-ui').forEach(e => e.classList.toggle('show', !!t));
+  if(!t || !(activeTool === 'facetex' || document.getElementById('obj-tex-modal').style.display !== 'none')) pop.classList.remove('show');
+  if(!t) return;
+  document.querySelectorAll('[data-grad-type]').forEach(e => { e.value = g.type; });
+  document.querySelectorAll('[data-grad-prev]').forEach(e => { e.style.backgroundImage = `url(${t._thumb})`; });
+  if(!pop.classList.contains('show')) return;
+  pop.querySelector('canvas').getContext('2d').drawImage(t.img, 0, 0, 240, 240);
+  let grips = pcGradGrips(g), sel = grips.find(h => h.kind === _gradSel.kind && h.i === _gradSel.i);
+  if(!sel){ _gradSel = { kind: g.type === 'corners' ? 'corner' : 'key', i: 0 }; grips = pcGradGrips(g); sel = grips.find(h => h.kind === _gradSel.kind && h.i === 0); }
+  const X = v => (12 + v*240).toFixed(1), at = h => `cx="${X(h.x)}" cy="${X(h.y)}"`;
+  let s = '';
+  if(g.type !== 'corners'){
+    const [ax, ay, bx, by] = pcGradLine(g), l = `x1="${X(ax)}" y1="${X(ay)}" x2="${X(bx)}" y2="${X(by)}"`;
+    s += `<line ${l} stroke="#000" stroke-opacity=".55" stroke-width="3"/><line ${l} stroke="#fff" stroke-width="1"/>`;
+  }
+  if(sel.kind === 'pt'){
+    const r = (g.pts[sel.i].r*240).toFixed(1);
+    s += `<circle ${at(sel)} r="${r}" fill="none" stroke="#000" stroke-opacity=".55" stroke-width="2.5"/><circle ${at(sel)} r="${r}" fill="none" stroke="#fff" stroke-dasharray="4 3"/>`;
+  }
+  grips.forEach(h => {
+    const on = h === sel;
+    if(h.c) s += `<circle ${at(h)} r="8.5" fill="#000" fill-opacity=".6"/><circle ${at(h)} r="6.5" fill="${h.c}" stroke="${on ? '#e8c547' : '#fff'}" stroke-width="${on ? 3 : 2}"/>`;
+    else if(h.kind === 'size') s += `<circle ${at(h)} r="4" fill="#fff" stroke="#000" stroke-opacity=".7"/>`;
+    else s += `<rect x="-4" y="-4" width="8" height="8" transform="translate(${X(h.x)} ${X(h.y)}) rotate(45)" fill="${on ? '#e8c547' : '#fff'}" stroke="#000" stroke-opacity=".7"/>`;
+  });
+  pop.querySelector('svg').innerHTML = s;
+  const el = id => document.getElementById(id), put = (id, v) => { if(el(id) !== document.activeElement || id === 'grad-color') el(id).value = v; };
+  const isEnd = sel.kind === 'corner' || (sel.kind === 'key' && (sel.i === 0 || sel.i === g.keys.length - 1));
+  el('grad-color').disabled = el('grad-hex').disabled = !sel.c;
+  put('grad-color', sel.c || '#808080'); put('grad-hex', sel.c || '');
+  el('grad-num').disabled = isEnd; el('grad-del').disabled = isEnd || !sel.c;
+  el('grad-lbl-pos').style.display = sel.kind === 'pt' ? 'none' : ''; el('grad-lbl-size').style.display = sel.kind === 'pt' ? '' : 'none';
+  put('grad-num', sel.kind === 'corner' ? '' : Math.round(100*(sel.kind === 'pt' ? g.pts[sel.i].r : sel.kind === 'key' ? g.keys[sel.i].p : (sel.kind === 'mid' ? g.mids : g.edges)[sel.i])));
+}
+function pcGradEdit(change){                                   // change(g) works on a copy
+  const t = pcGradSel(); if(!t) return;
+  const g = JSON.parse(JSON.stringify(t.grad)); change(g);
+  if(JSON.stringify(g) === JSON.stringify(t.grad)) return;
+  if(_gradUndo !== t){ pushUndo('Edit gradient'); _gradUndo = t; }
+  t.grad = g;
+  pcGradShow(t, true);
+}
+function pcGradShow(t, rough){
+  pcGradDraw(t, rough); pcGradUI();
+  if(unfolded) schedulePaperDraw();
+  poke3D();
+}
+function gradDone(el){                                         // the end of a drag, or of typing
+  if(_gradUndo) pcGradShow(_gradUndo);
+  _gradUndo = null;
+  if(el && el.type !== 'number' && el.blur) el.blur();         // so that Ctrl+Z works again
+  buildTexList(); buildTexList2();
+}
+function gradType(el){ pcGradEdit(g => { g.type = el.value; }); gradDone(el); }
+function gradColor(el){
+  const c = el.value.trim().replace(/^#?/, '#'); if(!/^#[0-9a-f]{6}$/i.test(c)) return;   // still typing
+  const { kind, i } = _gradSel;
+  pcGradEdit(g => { if(kind === 'corner') g.corners[i] = c.toLowerCase(); else if(kind === 'key') g.keys[i].c = c.toLowerCase(); else if(kind === 'pt') g.pts[i].c = c.toLowerCase(); });
+}
+function gradNum(el){ const v = parseFloat(el.value)/100; if(isFinite(v)) pcGradEdit(g => pcGradSet(g, v)); }
+function pcGradSet(g, v){                                      // the number of the selected key
+  const { kind, i } = _gradSel, lim = (a, b) => Math.min(b, Math.max(a, v));
+  if(kind === 'mid') g.mids[i] = lim(0.05, 0.95);
+  else if(kind === 'edge') g.edges[i] = lim(0.05, 0.95);
+  else if(kind === 'pt') g.pts[i].r = lim(0.02, 1.5);
+  else if(kind === 'key' && i > 0 && i < g.keys.length - 1) g.keys[i].p = lim(g.keys[i-1].p + 0.01, g.keys[i+1].p - 0.01);
+}
+function gradDelete(){
+  const { kind, i } = _gradSel;
+  pcGradEdit(g => {
+    if(kind === 'pt') g.pts.splice(i, 1);
+    else if(kind === 'key' && i > 0 && i < g.keys.length - 1){ g.keys.splice(i, 1); g.mids.splice(i - 1, 2, 0.5); }
+  });
+  gradDone();
+}
+function gradClose(){ document.getElementById('grad-pop').classList.remove('show'); }
+function gradOpen(from){
+  const pop = document.getElementById('grad-pop'), was = pop.classList.contains('show');
+  if(!pcGradSel()) return;
+  if(was && from){ gradClose(); return; }
+  pop.classList.add('show');
+  if(!was){
+    // under the preview, or beside the window with the textures
+    const by = from || [...document.querySelectorAll('[data-grad-prev]')].find(e => e.offsetWidth) || pop, win = by.closest('#obj-tex-panel'), r = (win || by).getBoundingClientRect();
+    pop.style.left = Math.max(8, Math.min(window.innerWidth - pop.offsetWidth - 8, win ? r.right + 8 : r.left)) + 'px';
+    pop.style.top = Math.max(8, Math.min(window.innerHeight - pop.offsetHeight - 8, win ? r.top : r.bottom + 8)) + 'px';
+  }
+  pcGradUI();
+}
+function pcGradDown(e){
+  const t = pcGradSel(); if(e.button || !t) return;
+  e.preventDefault();
+  if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  const box = e.currentTarget.getBoundingClientRect(), in01 = v => Math.min(1, Math.max(0, v));
+  const at = ev => ({ x: in01((ev.clientX - box.left - 12)/240), y: in01((ev.clientY - box.top - 12)/240) });
+  const px = (e.clientX - box.left - 12)/240, py = (e.clientY - box.top - 12)/240, m = at(e);
+  let hit = null, best = 10/240;
+  pcGradGrips(t.grad).forEach(h => { const d = Math.hypot(h.x - px, h.y - py); if(d <= best){ best = d; hit = h; } });
+  const along = (g, q) => { const [ax, ay, bx, by] = pcGradLine(g), dx = bx - ax, dy = by - ay; return ((q.x - ax)*dx + (q.y - ay)*dy)/(dx*dx + dy*dy); };
+  if(!hit){                                                    // nothing there yet: a new color, the one of that place
+    const g0 = t.grad, p = along(g0, m), [ax, ay, bx, by] = pcGradLine(g0);
+    const onLine = g0.type === 'linear' || (g0.type === 'radial' && p > 0 && p < 1 && Math.hypot(ax + (bx - ax)*p - m.x, ay + (by - ay)*p - m.y) < 10/240);
+    if(onLine){
+      const i = g0.keys.findIndex(k => k.p > p), k = i > 0 && g0.keys[i-1];
+      if(!k || p - k.p < 0.01 || g0.keys[i].p - p < 0.01) return;
+      const c = pcGradAt(g0, ax + (bx - ax)*p, ay + (by - ay)*p);
+      _gradSel = { kind:'key', i };
+      pcGradEdit(g => { g.keys.splice(i, 0, { p, c }); g.mids.splice(i - 1, 1, 0.5, 0.5); });
+    } else {
+      _gradSel = { kind:'pt', i: g0.pts.length };
+      pcGradEdit(g => g.pts.push({ x: m.x, y: m.y, c: pcGradAt(g0, m.x, m.y), r: 0.35 }));
+    }
+    hit = _gradSel;
+  }
+  const { kind, i } = hit;
+  if(kind !== 'size') _gradSel = { kind, i };
+  pcGradUI();
+  const start = t.grad, x0 = e.clientX, y0 = e.clientY;
+  let moved = false;
+  pcMouseDrag(ev => {
+    if(!moved && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 3) return;
+    moved = true;
+    const q = at(ev);
+    pcGradEdit(g => {
+      const last = g.keys.length - 1;
+      if(kind === 'key' && (i === 0 || i === last)){
+        if(g.type === 'linear'){
+          const L = g.line, [fx, fy] = i ? [L.ax, L.ay] : [L.bx, L.by];
+          if(ev.shiftKey){                                     // straight, or 45 degrees
+            const a = Math.round(Math.atan2(q.y - fy, q.x - fx)/(Math.PI/4))*Math.PI/4, r = Math.abs(Math.cos(a)*(q.x - fx) + Math.sin(a)*(q.y - fy));
+            q.x = in01(fx + r*Math.cos(a)); q.y = in01(fy + r*Math.sin(a));
+          }
+          if(Math.hypot(q.x - fx, q.y - fy) < 0.03) return;
+          if(i){ L.bx = q.x; L.by = q.y; } else { L.ax = q.x; L.ay = q.y; }
+        } else if(i){
+          const d = Math.hypot(q.x - g.rad.x, q.y - g.rad.y);
+          if(d >= 0.03){ g.rad.r = d; g.rad.a = Math.atan2(q.y - g.rad.y, q.x - g.rad.x); }
+        } else {
+          g.rad.x = q.x; g.rad.y = q.y;
+          g.rad.r = Math.min(start.rad.r, Math.hypot(Math.max(q.x, 1 - q.x), Math.max(q.y, 1 - q.y)));   // not past the farthest corner
+        }
+      }
+      else if(kind === 'key') pcGradSet(g, along(g, q));
+      else if(kind === 'mid') pcGradSet(g, (along(g, q) - g.keys[i].p)/(g.keys[i+1].p - g.keys[i].p));
+      else if(kind === 'edge') pcGradSet(g, i < 2 ? q.x : q.y);
+      else if(kind === 'pt'){ g.pts[i].x = q.x; g.pts[i].y = q.y; }
+      else if(kind === 'size') pcGradSet(g, Math.hypot(q.x - g.pts[i].x, q.y - g.pts[i].y));
+    });
+  }, () => gradDone());
+}
+function pcGradInit(){
+  const pop = document.getElementById('grad-pop'), svg = pop.querySelector('svg');
+  makeDraggable(pop, document.getElementById('grad-head'));
+  svg.addEventListener('mousedown', pcGradDown);
+  svg.addEventListener('dblclick', () => { const c = document.getElementById('grad-color'); if(!c.disabled) c.click(); });
+  document.addEventListener('keydown', e => {
+    const a = document.activeElement;
+    if(!pop.classList.contains('show') || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) return;
+    if(e.key === 'Delete' || e.key === 'Backspace'){ e.preventDefault(); gradDelete(); }
+    else if(e.key === 'Escape') gradClose();
+  });
 }
 
 // ── TEXTURE BLEED TILED CANVAS ───────────────────────────────────────────────
@@ -12201,8 +12801,9 @@ function pcPageNumbering(occ, col0, col1, row0, row1){
 // ── DRAW PAPER ───────────────────────────────────────────────────────────────
 function drawPaper(){
   const pc=document.getElementById('paper-canvas');
-  const ctx=pc.getContext('2d');
+  let ctx=pc.getContext('2d');
   const W=pc.width, H=pc.height;
+  if(_paintLay) _paintLay.ok=false;          // anything can have changed (see pcPaintPattern)
   ctx.clearRect(0,0,W,H);
 
   // White background
@@ -12677,11 +13278,7 @@ function drawPaper(){
         expandTriPath(bctx,bleedPoly);
         bctx.closePath();bctx.clip();
         const iw=texImg.naturalWidth||texImg.width,ih=texImg.naturalHeight||texImg.height;
-        // Honour uvNoFlip like the main pass — PDO UVs are sampled directly, OBJ/STL flipped
-        const _vfBl=poly.uvNoFlip?(v=>v):(v=>1-v);
-        const s0x=poly.uvs[0].u*iw,s0y=_vfBl(poly.uvs[0].v)*ih;
-        const s1x=poly.uvs[1].u*iw,s1y=_vfBl(poly.uvs[1].v)*ih;
-        const s2x=poly.uvs[2].u*iw,s2y=_vfBl(poly.uvs[2].v)*ih;
+        const [s0x,s0y,s1x,s1y,s2x,s2y]=pcTexPts(_texObjB,texImg,poly);
         const denom2=(bx-ax)*(cy-ay)-(cx-ax)*(by-ay);
         if(Math.abs(denom2)>0.01){
           const m00=((s1x-s0x)*(cy-ay)-(s2x-s0x)*(by-ay))/denom2;
@@ -12696,9 +13293,15 @@ function drawPaper(){
             // Tiled canvas: offset UVs by +1 tile so center tile aligns with original face.
             // The 3×3 canvas has the original image at tile [1,1] = pixel offset (iw, ih),
             // so we shift the UV origin by +iw/+ih in texture space before inverting.
-            const tc=getBleedTiledCanvas(texImg);
-            bctx.transform(inv00,inv10,inv01,inv11,-(inv00*(m02+iw)+inv01*(m12+ih)),-(inv10*(m02+iw)+inv11*(m12+ih)));
-            bctx.drawImage(tc,0,0);
+            // With a scale or offset the image can be small: repeat it as often as needed.
+            if(_texObjB.fit){
+              bctx.transform(inv00,inv10,inv01,inv11,-(inv00*m02+inv01*m12),-(inv10*m02+inv11*m12));
+              pcDrawTex(bctx,texImg,s0x,s0y,s1x,s1y,s2x,s2y,10*totalBleed*(Math.abs(m00)+Math.abs(m01)+Math.abs(m10)+Math.abs(m11)));
+            } else {
+              const tc=getBleedTiledCanvas(texImg);
+              bctx.transform(inv00,inv10,inv01,inv11,-(inv00*(m02+iw)+inv01*(m12+ih)),-(inv10*(m02+iw)+inv11*(m12+ih)));
+              bctx.drawImage(tc,0,0);
+            }
           } else { bctx.fillStyle=faceFillC;bctx.fill(); } // degenerate UV fallback
         } else { bctx.fillStyle=faceFillC;bctx.fill(); }
       }
@@ -12772,15 +13375,8 @@ function drawPaper(){
     ctx.closePath();
     ctx.clip();
       // Affine texture mapping: solve screen->UV transform (dst->src), not src->dst.
-      const [u0,u1,u2]=[poly.uvs[0].u,poly.uvs[1].u,poly.uvs[2].u];
-      const [v0,v1,v2]=[poly.uvs[0].v,poly.uvs[1].v,poly.uvs[2].v];
       const iw=texImg.naturalWidth||texImg.width, ih=texImg.naturalHeight||texImg.height;
-      // PDO UVs (uvNoFlip=true): use v directly (image convention, Y-down pattern)
-      // OBJ/STL UVs: OpenGL convention (v=0=bottom), flip with (1-v)
-      const _vf = poly.uvNoFlip ? (v => v) : (v => 1-v);
-      const s0x=u0*iw, s0y=_vf(v0)*ih;
-      const s1x=u1*iw, s1y=_vf(v1)*ih;
-      const s2x=u2*iw, s2y=_vf(v2)*ih;
+      const [s0x,s0y,s1x,s1y,s2x,s2y]=pcTexPts(_texObjM,texImg,poly);
       const denom2=(bx-ax)*(cy-ay)-(cx-ax)*(by-ay);
       if(Math.abs(denom2)>0.01){
         const m00=((s1x-s0x)*(cy-ay)-(s2x-s0x)*(by-ay))/denom2;
@@ -12801,8 +13397,7 @@ function drawPaper(){
         } else {
           // Degenerate UV (collinear/stacked): M maps all screen pixels onto
           // a 1D line in texture space. The two row vectors of M are parallel.
-          // Strategy: find the screen direction with max UV movement, build a
-          // 1×N strip of that texture slice, draw it with ctx.transform.
+          // pcDrawStrip draws that line of the texture across the face.
           // This is O(N) in texture resolution, not O(pixels).
 
           // Lazily cache the decoded texture pixel data per texture
@@ -12829,51 +13424,7 @@ function drawPaper(){
               ctx.restore();
               return;
             }
-            // UV direction vector (row 0 of M dominates if larger, else row 1)
-            // The UV line direction in texture space for a unit screen step is (m00,m10)
-            // for x and (m01,m11) for y. Pick the screen axis with more UV movement.
-            const uvPerScrX=Math.hypot(m00,m10); // UV change per screen-x pixel
-            const uvPerScrY=Math.hypot(m01,m11); // UV change per screen-y pixel
-            // Build strip along whichever screen axis gives more UV coverage
-            // Length = max UV distance across the triangle bounding box
-            const minX=Math.min(ax,bx,cx), maxX=Math.max(ax,bx,cx);
-            const minY=Math.min(ay,by,cy), maxY=Math.max(ay,by,cy);
-            const bboxW=maxX-minX, bboxH=maxY-minY;
-            // Total UV span across bbox
-            const uvSpanX=uvPerScrX*bboxW, uvSpanY=uvPerScrY*bboxH;
-            const uvSpan=Math.ceil(Math.max(uvSpanX,uvSpanY,1));
-            // Direction in texture space to walk
-            const dirTx = uvSpanX>=uvSpanY ? m00/uvPerScrX||0 : m01/uvPerScrY||0;
-            const dirTy = uvSpanX>=uvSpanY ? m10/uvPerScrX||0 : m11/uvPerScrY||0;
-            // Start UV at the min corner of the bbox
-            const startTx = m00*minX + m01*minY + m02;
-            const startTy = m10*minX + m11*minY + m12;
-            // Build strip: 1 row, uvSpan columns
-            const stripC=document.createElement('canvas');
-            stripC.width=uvSpan; stripC.height=1;
-            const stripCtx=stripC.getContext('2d');
-            const sd=stripCtx.createImageData(uvSpan,1);
-            for(let i=0;i<uvSpan;i++){
-              const tx=Math.max(0,Math.min(iw-1,Math.round(startTx+dirTx*i)));
-              const ty=Math.max(0,Math.min(ih-1,Math.round(startTy+dirTy*i)));
-              const si=(ty*iw+tx)*4, oi=i*4;
-              sd.data[oi]=srcData[si]; sd.data[oi+1]=srcData[si+1];
-              sd.data[oi+2]=srcData[si+2]; sd.data[oi+3]=srcData[si+3];
-            }
-            stripCtx.putImageData(sd,0,0);
-            // Draw strip: map strip-x=0 -> bbox minX, strip-x=uvSpan -> bbox maxX (or Y)
-            // ctx is already in screen space; use drawImage with destination rect
-            if(uvSpanX>=uvSpanY){
-              // Strip varies with screen-X: draw strip stretched across bbox width, repeat for height
-              ctx.drawImage(stripC, 0,0, uvSpan,1, minX,minY, bboxW,bboxH);
-            } else {
-              // Strip varies with screen-Y: rotate 90°, stretch across bbox height
-              ctx.save();
-              ctx.translate(minX+bboxW/2, minY+bboxH/2);
-              ctx.rotate(Math.PI/2);
-              ctx.drawImage(stripC, 0,0, uvSpan,1, -bboxH/2,-bboxW/2, bboxH,bboxW);
-              ctx.restore();
-            }
+            pcDrawStrip(ctx, srcData, iw, ih, texObj.fit, [m00,m01,m02,m10,m11,m12], [ax,ay,bx,by,cx,cy]);
           }
         }
       }
@@ -12881,7 +13432,9 @@ function drawPaper(){
   });
 
   // Paint-map overlays: painted brush strokes drawn over the face textures.
+  if(_paintLayBuild) pcPaintLayUnder(ctx);                // see pcPaintPattern
   try{ pcDrawPaintPolys(ctx, scx, scy); }catch(e){}
+  if(_paintLayBuild) ctx=pcPaintLayOver(ctx, scx, scy);   // the rest goes on a layer of its own
 
   // Projected-texture overlays: bake each over the faces it covers, in the
   // texture layer (so fold/cut lines draw on top of it).
@@ -13572,7 +14125,7 @@ function selectOverlay(ov, additive){
   selectedOverlay = ov;
   const textBar = document.getElementById('text-format-bar');
   if(textBar) textBar.classList.toggle('show', !ov || ov.type === 'text' || ov.type === 'image' || activeTool === 'addtext');
-  if(textBar) textBar.classList.toggle('image-only', !!(ov && ov.type === 'image'));
+  if(textBar) textBar.classList.toggle('image-only', !!ov && ov.type === 'image' && activeTool !== 'addtext');
   if(ov && ov.type === 'text') syncTextFormatBar(ov);
   updateOverlayHandles();
   drawPaper();
@@ -14821,9 +15374,12 @@ function setTool(t){
   const hint=document.getElementById('p2d-rotate-hint');
   const hintBar=document.getElementById('p2d-hint');
   const textBar=document.getElementById('text-format-bar');
-  // Show text format bar when addtext is active OR a text overlay is selected
+  // Show text format bar when addtext is active OR a text overlay is selected (for an image: only its delete button)
   const showTextBar = (t==='addtext') || (t==='transform' && selectedOverlay && (selectedOverlay.type==='text' || selectedOverlay.type==='image'));
-  if(textBar) textBar.classList.toggle('show', showTextBar);
+  if(textBar){
+    textBar.classList.toggle('show', showTextBar);
+    textBar.classList.toggle('image-only', t!=='addtext' && !!selectedOverlay && selectedOverlay.type==='image');
+  }
   const facetexBar=document.getElementById('facetex-bar');
   if(facetexBar){
     facetexBar.classList.toggle('show', t==='facetex');
@@ -14835,6 +15391,7 @@ function setTool(t){
     if(t==='nest' && typeof updateNestBar==='function') updateNestBar();
   }
   try{ pcUpdatePaintUI(); }catch(e){}
+  try{ pcFitUI(); }catch(e){}
   if(t==='rotate'){
     hint.textContent='drag to rotate · shift+click to multi-select'; hint.classList.add('show');
     if(hintBar) hintBar.textContent='LEFT DRAG to select/rotate · SHIFT+CLICK / SHIFT DRAG select multiple objects · RIGHT DRAG to pan';
@@ -15254,6 +15811,7 @@ function paintFaceTexture(objIdx, faceIdx, texIdx){
     // Whole source face: paint every fan triangle, not just the picked one
     faceGroupTris(objIdx, faceIdx).forEach(fi => faceTexMap.set(`${objIdx}:${fi}`, texIdx));
   }
+  if(textures[texIdx] && textures[texIdx].grad) pcGradUv(objIdx, texTarget === 'object' ? null : faceGroupTris(objIdx, faceIdx));
   updateHideTexBtn();
 }
 
@@ -15265,6 +15823,7 @@ function clearFaceTexMeshes(){
 
 function rebuildFaceTexMeshes(){
   clearFaceTexMeshes();
+  pcSyncTexFit();
   try{ pcUpdateHiddenBaseFaces(); }catch(err){ console.warn('hide base faces failed', err); }
   faceTexMap.forEach((texIdx, key)=>{
     const [objIdxStr, faceIdxStr] = key.split(':');
@@ -15588,7 +16147,8 @@ function pcCloseOverlayMenu(){
 // canvas triangle (dst pixel coords). drawImage only paints inside the image's
 // own bounds, so the mapping naturally clips the decal to the photo rectangle —
 // same clean edge as the live view, with transparency composited over the atlas.
-function pcDrawTexTriAffine(ctx, img, sp, dp){
+// `crop`: only this part of the image, in a canvas of its own ({cv,x,y,w,h}).
+function pcDrawTexTriAffine(ctx, img, sp, dp, crop){
   const p0=sp[0],p1=sp[1],p2=sp[2], q0=dp[0],q1=dp[1],q2=dp[2];
   const dp1x=p1.x-p0.x, dp1y=p1.y-p0.y, dp2x=p2.x-p0.x, dp2y=p2.y-p0.y;
   const det=dp1x*dp2y-dp2x*dp1y;
@@ -15605,7 +16165,8 @@ function pcDrawTexTriAffine(ctx, img, sp, dp){
   ctx.moveTo(q0.x,q0.y); ctx.lineTo(q1.x,q1.y); ctx.lineTo(q2.x,q2.y); ctx.closePath();
   ctx.clip();
   ctx.setTransform(a,b,c,d,e,f);                 // then map the photo into the triangle
-  ctx.drawImage(img,0,0);
+  if(crop) ctx.drawImage(crop.cv, 0,0,crop.w,crop.h, crop.x,crop.y,crop.w,crop.h);
+  else ctx.drawImage(img,0,0);
   ctx.restore();
   ctx.setTransform(1,0,0,1,0,0);
 }
@@ -15667,6 +16228,7 @@ function createPaintMap(){
   for(let i=0;i<30 && !(pos=tryPack(scale));i++) scale*=0.92;
   if(!pos){ alert('Could not lay out the paint map.'); return; }
   const cv=document.createElement('canvas'); cv.width=SIZE; cv.height=SIZE;
+  cv.getContext('2d',{willReadFrequently:true});   // the brush reads it back all the time
   const tex=new THREE.CanvasTexture(cv);
   tex.flipY=false;   // uv v = y/SIZE with (0,0) = top-left, like projected overlays
   if(THREE.SRGBColorSpace) tex.colorSpace=THREE.SRGBColorSpace;
@@ -15768,24 +16330,212 @@ function rebuildPaintMeshes(){
 // serves drawPaper and every raster export.
 function pcDrawPaintPolys(ctx, sx, sy){
   if(!unfoldedPolys||!unfoldedPolys.length) return;
-  const maps=pcPaintMaps().filter(t=>t._hasPaint);
-  if(!maps.length) return;
-  const W2=ctx.canvas.width, H2=ctx.canvas.height;
-  maps.forEach(t=>{
-    unfoldedPolys.forEach(p=>{
-      const key=p.objIdx+':'+p.faceIdx;
-      const sp=t.uvByFace.get(key); if(!sp) return;
-      if(t._paintedIslands.size && !t._paintedIslands.has(t.islandOfFace.get(key))) return;
-      const [a,b,c]=p.pts, iid=p.islandId;
-      const dp=[{x:sx(a.x,a.y,iid),y:sy(a.x,a.y,iid)},
-                {x:sx(b.x,b.y,iid),y:sy(b.x,b.y,iid)},
-                {x:sx(c.x,c.y,iid),y:sy(c.x,c.y,iid)}];
-      if(Math.max(dp[0].x,dp[1].x,dp[2].x)<0||Math.min(dp[0].x,dp[1].x,dp[2].x)>W2||
-         Math.max(dp[0].y,dp[1].y,dp[2].y)<0||Math.min(dp[0].y,dp[1].y,dp[2].y)>H2) return;
-      pcDrawTexTriAffine(ctx, t.img,
-        [{x:sp[0][0],y:sp[0][1]},{x:sp[1][0],y:sp[1][1]},{x:sp[2][0],y:sp[2][1]}], dp);
+  pcPaintMaps().filter(t=>t._hasPaint).forEach(t=>
+    pcPaintFaces(t, ctx.canvas.width, ctx.canvas.height, sx, sy, true, (sp,dp)=>pcDrawTexTriAffine(ctx, t.img, sp, dp)));
+}
+// Every visible face of the pattern that has a place in paint map t: its triangle in
+// the atlas and on the canvas. onlyPainted skips pieces that have no paint yet.
+function pcPaintFaces(t, W2, H2, sx, sy, onlyPainted, fn){
+  unfoldedPolys.forEach(p=>{
+    const key=p.objIdx+':'+p.faceIdx;
+    const sp=t.uvByFace.get(key); if(!sp) return;
+    const isl=t.islandOfFace.get(key);
+    if(onlyPainted && t._paintedIslands.size && !t._paintedIslands.has(isl)) return;
+    const [a,b,c]=p.pts, iid=p.islandId;
+    const dp=[{x:sx(a.x,a.y,iid),y:sy(a.x,a.y,iid)},
+              {x:sx(b.x,b.y,iid),y:sy(b.x,b.y,iid)},
+              {x:sx(c.x,c.y,iid),y:sy(c.x,c.y,iid)}];
+    if(Math.max(dp[0].x,dp[1].x,dp[2].x)<0||Math.min(dp[0].x,dp[1].x,dp[2].x)>W2||
+       Math.max(dp[0].y,dp[1].y,dp[2].y)<0||Math.min(dp[0].y,dp[1].y,dp[2].y)>H2) return;
+    fn([{x:sp[0][0],y:sp[0][1]},{x:sp[1][0],y:sp[1][1]},{x:sp[2][0],y:sp[2][1]}], dp, isl, iid);
+  });
+}
+
+// ── FAST REDRAW WHILE PAINTING ──────────────────────────────────────────────
+// A brush dab changes a small spot, but it used to redraw the whole pattern and
+// send the whole 2048×2048 atlas to the graphics card, every frame. Now the brush
+// reports what it changed (pcPaintTouch), and only that spot is refreshed:
+//   · in the 3D view by pcPaintUpload, just before the view is drawn;
+//   · on the pattern by pcPaintPattern. Everything under the paint and everything
+//     on top of it (lines, numbers, texts) is kept as two pictures, so a spot is
+//     put together again from: under + painted faces + over.
+// A normal drawPaper() makes the two pictures invalid; the next dab rebuilds them.
+const PC_PAINT_TILE=128;                     // the atlas is copied in tiles of this size
+const _paintUp=new Map(), _paintPat=new Map();   // map → (island in the atlas → [x0,y0,x1,y1] changed)
+let _paintLay=null, _paintLayBuild=false;
+
+// The pixels of an atlas tile as they were before the stroke (for undo, and for
+// the 3D brush, which always mixes with the picture from before the stroke).
+function pcPaintTile(d, n){
+  let im=d.tiles.get(n);
+  if(!im){
+    const cv=d.t.img, T=PC_PAINT_TILE, nx=Math.ceil(cv.width/T), x=(n%nx)*T, y=Math.floor(n/nx)*T;
+    im=cv.getContext('2d').getImageData(x, y, Math.min(T,cv.width-x), Math.min(T,cv.height-y));
+    d.tiles.set(n, im);
+  }
+  return im;
+}
+// The brush changes this box of the atlas (call it BEFORE painting there).
+function pcPaintTouch(d, iid, x0, y0, x1, y1){
+  const cv=d.t.img, T=PC_PAINT_TILE, nx=Math.ceil(cv.width/T);
+  x0=Math.max(0,Math.floor(x0)); y0=Math.max(0,Math.floor(y0));
+  x1=Math.min(cv.width,Math.ceil(x1)); y1=Math.min(cv.height,Math.ceil(y1));
+  if(!(x1>x0 && y1>y0)) return;
+  const grow=(m,k,a,b,c,e)=>{
+    const r=m.get(k);
+    if(!r) m.set(k,[a,b,c,e]);
+    else { if(a<r[0])r[0]=a; if(b<r[1])r[1]=b; if(c>r[2])r[2]=c; if(e>r[3])r[3]=e; }
+  };
+  for(let ty=Math.floor(y0/T); ty*T<y1; ty++) for(let tx=Math.floor(x0/T); tx*T<x1; tx++){
+    const n=ty*nx+tx;
+    pcPaintTile(d, n);
+    grow(d.box, n, Math.max(x0,tx*T), Math.max(y0,ty*T), Math.min(x1,tx*T+T), Math.min(y1,ty*T+T));
+  }
+  [_paintUp,_paintPat].forEach(m=>{
+    if(!m.has(d.t)) m.set(d.t, new Map());
+    grow(m.get(d.t), iid, x0, y0, x1, y1);
+  });
+}
+// Undo: the pixels from before the stroke, only where it painted.
+function pcPaintUndoParts(d){
+  const T=PC_PAINT_TILE, nx=Math.ceil(d.t.img.width/T), parts=[];
+  d.box.forEach((b,n)=>{
+    const im=d.tiles.get(n), ox=(n%nx)*T, oy=Math.floor(n/nx)*T, w=b[2]-b[0], h=b[3]-b[1];
+    const out=new ImageData(w,h);
+    for(let y=0;y<h;y++){
+      const s=((b[1]-oy+y)*im.width+b[0]-ox)*4;
+      out.data.set(im.data.subarray(s, s+w*4), y*w*4);
+    }
+    parts.push({x:b[0], y:b[1], w, h, data:out});
+  });
+  return parts;
+}
+// Send the changed spots of the paint maps to the graphics card.
+function pcPaintUpload(){
+  if(!_paintUp.size) return;
+  _paintUp.forEach((rects,t)=>{
+    const tex=t.threeTexture, pr=renderer.properties.get(tex), mip=tex.generateMipmaps;
+    // Not there yet, or a complete new picture is on its way: send all of it
+    if(!pr.__webglTexture || pr.__version!==tex.version){ tex.needsUpdate=true; return; }
+    try{
+      const cx=t.img.getContext('2d'), list=[...rects.values()];
+      list.forEach((r,i)=>{
+        const im=cx.getImageData(r[0], r[1], r[2]-r[0], r[3]-r[1]);
+        tex.generateMipmaps=mip && i===list.length-1;     // the small versions once, at the end
+        renderer.copyTextureToTexture(new THREE.Vector2(r[0],r[1]),
+          new THREE.DataTexture(im.data, im.width, im.height, THREE.RGBAFormat), tex);
+      });
+    }catch(e){ tex.needsUpdate=true; }
+    tex.generateMipmaps=mip;
+  });
+  _paintUp.clear();
+}
+// Keep what lies under the paint …
+function pcPaintLayUnder(ctx){
+  const cv=ctx.canvas;
+  if(!_paintLay) _paintLay={ under:document.createElement('canvas'), over:document.createElement('canvas'), scraps:[], maps:[], ok:false };
+  const u=_paintLay.under;
+  if(u.width!==cv.width||u.height!==cv.height){ u.width=cv.width; u.height=cv.height; }
+  const ux=u.getContext('2d');
+  ux.globalCompositeOperation='copy'; ux.drawImage(cv,0,0);
+}
+// … remember where every face is, and draw the rest on the second layer.
+function pcPaintLayOver(ctx, sx, sy){
+  const L=_paintLay, cv=ctx.canvas, o=L.over;
+  if(o.width!==cv.width||o.height!==cv.height){ o.width=cv.width; o.height=cv.height; }
+  const ox=o.getContext('2d');
+  ox.clearRect(0,0,o.width,o.height);
+  ['lineCap','lineJoin','lineWidth','strokeStyle','fillStyle','font','textAlign','textBaseline'].forEach(k=>{ ox[k]=ctx[k]; });
+  L.maps=pcPaintMaps().map(t=>{
+    const faces=[];
+    pcPaintFaces(t, cv.width, cv.height, sx, sy, false, (s,q,isl,cur)=>{
+      const ux=s[1].x-s[0].x, uy=s[1].y-s[0].y, vx=s[2].x-s[0].x, vy=s[2].y-s[0].y, det=ux*vy-vx*uy;
+      if(Math.abs(det)<1e-9) return;
+      const px=q[1].x-q[0].x, py=q[1].y-q[0].y, rx=q[2].x-q[0].x, ry=q[2].y-q[0].y;
+      const a=(px*vy-rx*uy)/det, c=(ux*rx-vx*px)/det, b=(py*vy-ry*uy)/det, d=(ux*ry-vx*py)/det;
+      if(Math.abs(a*d-b*c)<1e-12) return;
+      const box=l=>[Math.min(l[0].x,l[1].x,l[2].x), Math.min(l[0].y,l[1].y,l[2].y), Math.max(l[0].x,l[1].x,l[2].x), Math.max(l[0].y,l[1].y,l[2].y)];
+      faces.push({ s, q, isl, cur, A:box(s), B:box(q), M:[a,b,c,d, q[0].x-a*s[0].x-c*s[0].y, q[0].y-b*s[0].x-d*s[0].y] });
+    });
+    return {t, faces};
+  });
+  return ox;
+}
+// Bring the pattern up to date after painting.
+function pcPaintPattern(){
+  if(!_paintPat.size || !unfolded) return;
+  const pc=document.getElementById('paper-canvas'), ctx=pc.getContext('2d');
+  let L=_paintLay;
+  const fits=L && L.ok && L.under.width===pc.width && L.under.height===pc.height &&
+             [..._paintPat.keys()].every(t=>L.maps.some(m=>m.t===t));
+  if(!fits){                                  // first dab in this view: draw everything once
+    _paintPat.clear();
+    _paintLayBuild=true;
+    try{ drawPaper(); L=_paintLay; if(L){ ctx.drawImage(L.over,0,0); L.ok=unfoldedPolys.length>0; } }
+    catch(e){ _paintLayBuild=false; drawPaper(); }
+    finally{ _paintLayBuild=false; }
+    return;
+  }
+  const boxes=new Map();                      // piece of the pattern → box on the canvas
+  _paintPat.forEach((rects,t)=>L.maps.find(m=>m.t===t).faces.forEach(f=>{
+    const r=rects.get(f.isl); if(!r) return;
+    const m=3, x0=Math.max(r[0],f.A[0])-m, y0=Math.max(r[1],f.A[1])-m, x1=Math.min(r[2],f.A[2])+m, y1=Math.min(r[3],f.A[3])+m;
+    if(x1<=x0||y1<=y0) return;
+    const [a,b,c,d,e,g]=f.M, X=[a*x0+c*y0+e, a*x1+c*y0+e, a*x0+c*y1+e, a*x1+c*y1+e], Y=[b*x0+d*y0+g, b*x1+d*y0+g, b*x0+d*y1+g, b*x1+d*y1+g];
+    const p=[Math.max(Math.min(...X),f.B[0])-2, Math.max(Math.min(...Y),f.B[1])-2, Math.min(Math.max(...X),f.B[2])+2, Math.min(Math.max(...Y),f.B[3])+2];
+    if(p[2]<=p[0]||p[3]<=p[1]) return;
+    const q=boxes.get(f.cur);
+    if(!q) boxes.set(f.cur,p);
+    else { q[0]=Math.min(q[0],p[0]); q[1]=Math.min(q[1],p[1]); q[2]=Math.max(q[2],p[2]); q[3]=Math.max(q[3],p[3]); }
+  }));
+  _paintPat.clear();
+  boxes.forEach(b=>{
+    const x=Math.max(0,Math.floor(b[0])), y=Math.max(0,Math.floor(b[1]));
+    const w=Math.min(pc.width,Math.ceil(b[2]))-x, h=Math.min(pc.height,Math.ceil(b[3]))-y;
+    if(w>0 && h>0) pcPaintBox(ctx, L, x, y, w, h);
+  });
+}
+// Put one box of the pattern together again: under + painted faces + over.
+function pcPaintBox(ctx, L, x, y, w, h){
+  const list=[], crops=new Map();
+  L.maps.forEach((m,mi)=>{
+    const t=m.t; if(!t._hasPaint) return;
+    m.faces.forEach(f=>{
+      if(f.B[2]<x||f.B[0]>x+w||f.B[3]<y||f.B[1]>y+h) return;
+      if(t._paintedIslands.size && !t._paintedIslands.has(f.isl)) return;
+      // The part of the atlas that shows in this box. Only that is handed to the
+      // canvas: the whole atlas would have to be sent again after every dab.
+      const [a,b,c,d,e,g]=f.M, det=a*d-b*c;
+      let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+      for(let i=0;i<4;i++){
+        const X=(i&1?x+w+2:x-2)-e, Y=(i&2?y+h+2:y-2)-g, u=(d*X-c*Y)/det, v=(a*Y-b*X)/det;
+        if(u<x0)x0=u; if(u>x1)x1=u; if(v<y0)y0=v; if(v>y1)y1=v;
+      }
+      x0=Math.max(x0,f.A[0]); y0=Math.max(y0,f.A[1]); x1=Math.min(x1,f.A[2]); y1=Math.min(y1,f.A[3]);
+      if(x1<x0||y1<y0) return;
+      const k=mi+':'+f.isl+':'+f.cur, r=crops.get(k);
+      if(!r) crops.set(k,{t,x0,y0,x1,y1});
+      else { r.x0=Math.min(r.x0,x0); r.y0=Math.min(r.y0,y0); r.x1=Math.max(r.x1,x1); r.y1=Math.max(r.y1,y1); }
+      list.push([t,f,k]);
     });
   });
+  let n=0;
+  crops.forEach(r=>{
+    const S=r.t.img;
+    r.x=Math.max(0,Math.floor(r.x0)-3); r.y=Math.max(0,Math.floor(r.y0)-3);
+    r.w=Math.min(S.width,Math.ceil(r.x1)+3)-r.x; r.h=Math.min(S.height,Math.ceil(r.y1)+3)-r.y;
+    const cv=L.scraps[n]||(L.scraps[n]=document.createElement('canvas')); n++;
+    if(cv.width<r.w||cv.height<r.h){ cv.width=Math.max(cv.width,Math.ceil(r.w/64)*64); cv.height=Math.max(cv.height,Math.ceil(r.h/64)*64); }
+    cv.getContext('2d').putImageData(S.getContext('2d').getImageData(r.x,r.y,r.w,r.h),0,0);
+    r.cv=cv;
+  });
+  ctx.save();
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.beginPath(); ctx.rect(x,y,w,h); ctx.clip();
+  ctx.drawImage(L.under, x,y,w,h, x,y,w,h);
+  list.forEach(([t,f,k])=>pcDrawTexTriAffine(ctx, t.img, f.s, f.q, crops.get(k)));
+  ctx.drawImage(L.over, x,y,w,h, x,y,w,h);
+  ctx.restore();
 }
 
 // Colour helpers + ribbon sync (hex ↔ picker ↔ CMYK)
@@ -15947,16 +16697,23 @@ function pcBrushCursor2D(e){
   const scale=(pOrigin&&pOrigin.base?pOrigin.base:1)*(pZoomLevel||1); // screen px per pattern mm
   pcBrushCursorShow(e.clientX, e.clientY, mm/2*scale);
 }
+// What lies under a point of the 3D view. The brush circle and the brush ask for the
+// same point one after the other, so the last answer is kept for a moment.
+let _paintRay=null;
+function pcPaintRay(cx,cy,rect){
+  const now=performance.now(), key=[cx,cy,rect.left,rect.top,rect.width,rect.height,
+    activeCam.matrixWorld.elements.join(), activeCam.projectionMatrix.elements.join()].join('|');
+  if(_paintRay && _paintRay.key===key && _paintRay.objs===objects && now-_paintRay.at<50) return _paintRay;
+  const ray=new THREE.Raycaster();
+  ray.setFromCamera(new THREE.Vector2(((cx-rect.left)/rect.width)*2-1, -((cy-rect.top)/rect.height)*2+1), activeCam);
+  const hits=ray.intersectObjects(objects.filter(o=>o.visible).map(o=>o.mesh), false);
+  return _paintRay={ key, objs:objects, at:now, hit:hits[0]||null, dir:ray.ray.direction };
+}
 function pcBrushCursor3D(mx,my,rect){
   if(!rect){ const c=document.getElementById('three-canvas'); if(!c) return; rect=c.getBoundingClientRect(); }
   const mm=parseFloat(document.getElementById('paint-size')?.value)||4;
   let dist=null;
-  try{
-    const ray=new THREE.Raycaster();
-    ray.setFromCamera(new THREE.Vector2(((mx-rect.left)/rect.width)*2-1, -((my-rect.top)/rect.height)*2+1), activeCam);
-    const hits=ray.intersectObjects(objects.filter(o=>o.visible).map(o=>o.mesh), false);
-    if(hits.length) dist=hits[0].distance;
-  }catch(e){}
+  try{ const h=pcPaintRay(mx,my,rect).hit; if(h) dist=h.distance; }catch(e){}
   let pxPerWorld; // 1 world unit = 1 mm
   if(activeCam && activeCam.isOrthographicCamera){
     pxPerWorld=rect.height/((activeCam.top-activeCam.bottom)/(activeCam.zoom||1));
@@ -16101,6 +16858,12 @@ function pcPaintDabAt(x,y){
   const cr=pcPaintIslandRect(d.t, iid);
   ctx.save();
   if(cr){ ctx.beginPath(); ctx.rect(cr.x,cr.y,cr.w,cr.h); ctx.clip(); }
+  const touch=(isl,b,cx,cy)=>{
+    let x0=cx-r-1, y0=cy-r-1, x1=cx+r+1, y1=cy+r+1;
+    if(b){ x0=Math.max(x0,b.x); y0=Math.max(y0,b.y); x1=Math.min(x1,b.x+b.w); y1=Math.min(y1,b.y+b.h); }
+    pcPaintTouch(d, isl, x0, y0, x1, y1);
+  };
+  touch(iid, cr, x, y);
   pcPaintDabRaw(ctx, d, x, y, r);
   ctx.restore();
   // Spill across seams: nearest cut edge per neighbouring piece
@@ -16132,6 +16895,7 @@ function pcPaintDabAt(x,y){
       ctx.lineTo(sm.qx2+ex/L*B+nx*B, sm.qy2+ey/L*B+ny*B);
       ctx.lineTo(sm.qx1-ex/L*B+nx*B, sm.qy1-ey/L*B+ny*B);
       ctx.closePath(); ctx.clip();
+      touch(to, jr, mx, my);
       pcPaintDabRaw(ctx, d, mx, my, r);
       ctx.restore();
       d.t._paintedIslands.add(to);
@@ -16221,7 +16985,7 @@ function pcPaintTailStep(tl, maxSteps, k){
 function pcPaintTailsAdvance(maxSteps, k){
   const d=_paintStroke; if(!d || !d.tails || !d.tails.length) return;
   d.tails=d.tails.filter(tl=>!pcPaintTailStep(tl, maxSteps, k));
-  d.t._hasPaint=true; d.t.threeTexture.needsUpdate=true; d.t._px=null;
+  d.t._hasPaint=true; d.t._px=null;
   if(typeof poke3D==='function') poke3D(800);
   pcSchedulePaintRedraw();
 }
@@ -16421,7 +17185,6 @@ function pcPaintTo(x,y,islandId){
   d.last={x,y}; d.lastIsland=islandId; d.liveEvt=d.evt;
   d.t._hasPaint=true;
   if(islandId!=null) d.t._paintedIslands.add(islandId);
-  d.t.threeTexture.needsUpdate=true;
   d.t._px=null;
   if(typeof poke3D==='function') poke3D(800);
   pcSchedulePaintRedraw();
@@ -16430,10 +17193,20 @@ let _paintRedrawPend=false;
 function pcSchedulePaintRedraw(){
   if(_paintRedrawPend) return;
   _paintRedrawPend=true;
-  requestAnimationFrame(()=>{ _paintRedrawPend=false; try{ if(unfolded) drawPaper(); }catch(e){} });
+  requestAnimationFrame(()=>{ _paintRedrawPend=false; try{ pcPaintPattern(); }catch(e){} });
+}
+// Changes as soon as an object is moved, scaled, edited, hidden or shown.
+function pcPaintModelKey(){
+  return objects.map(o=>{
+    if(!o || !o.mesh) return '-';
+    const g=o.mesh.geometry, p=g.attributes.position;
+    return [g.uuid, p.count, p.version, g.index?g.index.version:'', o.visible!==false && o.mesh.visible!==false, o.mesh.matrixWorld.elements.join()].join('/');
+  }).join(';');
 }
 function pcPaintStrokeBegin(t, is2D){
-  t._seams=null;   // objects may have moved since the last stroke (cross-object seams)
+  // The seams stay the same until an object is moved or changed (cross-object seams)
+  const mk=pcPaintModelKey();
+  if(t._seamsKey!==mk || t._seamsOf!==unfoldedPolys){ t._seams=null; t._seamsKey=mk; t._seamsOf=unfoldedPolys; }
   const hex=document.getElementById('paint-color')?.value||'#e8442c';
   _paintStroke={
     t, is2D:!!is2D, color:hex, rgb:pcHexToRgb(hex),
@@ -16456,13 +17229,8 @@ function pcPaintStrokeBegin(t, is2D){
   _paintStroke.path=[]; _paintStroke.pathIdx=0; _paintStroke.pathIsland=null;
   _paintStroke.scrPt=null; _paintStroke.scrIsland=null; _paintStroke.scrHit=null; _paintStroke.tails=[];
   _paintStroke.proj=null;
+  _paintStroke.tiles=new Map(); _paintStroke.box=new Map();   // see pcPaintTouch
   if(!is2D){ try{ if(!pcProjBegin(_paintStroke)) _paintStroke.proj=null; }catch(e){ _paintStroke.proj=null; } }
-  try{
-    const pre=document.createElement('canvas');
-    pre.width=t.img.width; pre.height=t.img.height;
-    pre.getContext('2d').drawImage(t.img,0,0);
-    _paintStroke.pre=pre;
-  }catch(e){ _paintStroke.pre=null; }
 }
 function pcPaintStrokeEnd(){
   const d=_paintStroke; if(!d) return;
@@ -16470,38 +17238,48 @@ function pcPaintStrokeEnd(){
   pcPaintStrokeFinish(d);
 }
 function pcPaintStrokeFinish(d){
-  try{ pcProjEnd(d); }catch(e){ d.proj=null; }
+  d.proj=null;
   // Remember the color actually painted with (not for the eraser)
   if(!d.erase && d.maxX>d.minX){ try{ pcAddRecentColor(d.color); }catch(e){} }
   const t=d.t;
-  pcUpdatePaintThumb(t);
-  buildTexList2(); buildTexList();
+  pcPaintRest(t);
   // Undo entry carrying the overwritten pixels (pcApplyPaintPatch swaps them,
   // so the same patch object serves undo and redo alternately).
-  if(d.pre && d.maxX>d.minX && !_undoSuppressed){
-    const x=Math.max(0,Math.floor(d.minX)), y=Math.max(0,Math.floor(d.minY));
-    const w=Math.min(t.img.width,Math.ceil(d.maxX))-x, h=Math.min(t.img.height,Math.ceil(d.maxY))-y;
-    if(w>0&&h>0){
-      try{
-        const snap=snapshotState('Paint stroke');
-        snap._paintPatch={url:t.url, x,y,w,h, data:d.pre.getContext('2d').getImageData(x,y,w,h)};
-        undoStack.push(snap);
-        if(undoStack.length>UNDO_MAX) undoStack.shift();
-        redoStack=[];
-        _updateUndoButtons();
-      }catch(e){}
-    }
+  if(d.box.size && d.maxX>d.minX && !_undoSuppressed){
+    try{
+      const snap=snapshotState('Paint stroke');
+      snap._paintPatch={url:t.url, parts:pcPaintUndoParts(d)};
+      undoStack.push(snap);
+      if(undoStack.length>UNDO_MAX) undoStack.shift();
+      redoStack=[];
+      _updateUndoButtons();
+    }catch(e){}
   }
-  if(unfolded) drawPaper();
+  try{ pcPaintPattern(); }catch(e){ if(unfolded) drawPaper(); }
+}
+// The small picture in the texture lists follows when the hand rests, so that the
+// next stroke can start right away.
+let _paintRestTimer=0;
+const _paintRestMaps=new Set();
+function pcPaintRest(t){
+  if(t) _paintRestMaps.add(t);
+  clearTimeout(_paintRestTimer);
+  _paintRestTimer=setTimeout(()=>{
+    if(_paintStroke){ pcPaintRest(); return; }
+    _paintRestMaps.forEach(pcUpdatePaintThumb); _paintRestMaps.clear();
+    buildTexList2(); buildTexList();
+  }, 250);
 }
 function pcApplyPaintPatch(p){
   const t=textures.find(t2=>t2&&t2.isPaint&&t2.url===p.url);
   if(!t||!t.img) return;
   try{
     const ctx=t.img.getContext('2d');
-    const cur=ctx.getImageData(p.x,p.y,p.w,p.h);
-    ctx.putImageData(p.data,p.x,p.y);
-    p.data=cur;
+    p.parts.forEach(q=>{
+      const cur=ctx.getImageData(q.x,q.y,q.w,q.h);
+      ctx.putImageData(q.data,q.x,q.y);
+      q.data=cur;
+    });
     t._hasPaint=true;
     t.threeTexture.needsUpdate=true;
     t._px=null;
@@ -16521,7 +17299,9 @@ function pcApplyPaintPatch(p){
 // don't exist for the brush any more.
 // Per stroke each texel keeps its MAX coverage (no dab build-up), composited
 // over the pre-stroke pixels.
-let _projStrokeA=null;
+// The depth image and the projected faces are kept as long as the view and the model
+// stay the same; the pixel buffers are filled tile by tile, where the brush comes.
+let _projView=null, _projBuf=null;
 function pcProjBegin(d){
   try{
     if(typeof renderer==='undefined' || !renderer || !activeCam || !objects) return false;
@@ -16531,6 +17311,11 @@ function pcProjBegin(d){
     const W=Math.max(1,Math.floor(sz.x)), H=Math.max(1,Math.floor(sz.y));
     activeCam.updateMatrixWorld();
     const near=activeCam.near, far=activeCam.far;
+    const vp=new THREE.Matrix4().multiplyMatrices(activeCam.projectionMatrix, activeCam.matrixWorldInverse);
+    objects.forEach(o=>{ if(o && o.mesh) o.mesh.updateMatrixWorld(); });
+    const key=[W,H,near,far,!!activeCam.isOrthographicCamera,vp.elements.join(),activeCam.matrixWorld.elements.join(),pcPaintModelKey()].join('|');
+    const V=_projView;
+    if(V && V.key===key && V.uv===t.uvByFace && V.polys===unfoldedPolys){ pcProjStart(d, V, canvas); return true; }
     // Depth image: linear view depth packed into 22 bits of RGB
     const rt=new THREE.WebGLRenderTarget(W,H,{minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,
       format:THREE.RGBAFormat,type:THREE.UnsignedByteType,depthBuffer:true});
@@ -16573,7 +17358,6 @@ function pcProjBegin(d){
       depth[i]= v>=4194303 ? Infinity : near+(v/4194303)*span;
     }
     // Project every paint-mapped face once (camera is fixed during a stroke)
-    const vp=new THREE.Matrix4().multiplyMatrices(activeCam.projectionMatrix, activeCam.matrixWorldInverse);
     const e=vp.elements, vm=activeCam.matrixWorldInverse.elements;
     const camPos=new THREE.Vector3(); activeCam.getWorldPosition(camPos);
     const camDir=new THREE.Vector3(); activeCam.getWorldDirection(camDir);
@@ -16637,18 +17421,34 @@ function pcProjBegin(d){
         const gi=cy*GW+cx; (grid[gi]||(grid[gi]=[])).push(fi);
       }
     });
-    const ctx=t.img.getContext('2d');
-    const cur=ctx.getImageData(0,0,SIZE,SIZE);
-    const pre=new Uint8ClampedArray(cur.data);
-    if(!_projStrokeA || _projStrokeA.length!==SIZE*SIZE) _projStrokeA=new Float32Array(SIZE*SIZE);
-    d.proj={ W,H, depth, vp:e.slice(), vm:vm.slice(), faces, grid, CELL, GW, GH,
-             stamp:new Uint32Array(faces.length), stampN:0,
-             rect:canvas.getBoundingClientRect(), cur, pre, SIZE, last:null, R:null,
-             dx0:1e9, dy0:1e9, dx1:-1e9, dy1:-1e9 };
+    _projView={ key, uv:t.uvByFace, polys:unfoldedPolys, W,H, depth, vp:e.slice(), vm:vm.slice(), faces, grid, CELL, GW, GH,
+                stamp:new Uint32Array(faces.length), stampN:0 };
+    pcProjStart(d, _projView, canvas);
     return true;
   }catch(err){
     console.warn('Projection paint unavailable, falling back:', err);
     return false;
+  }
+}
+function pcProjStart(d, V, canvas){
+  const SIZE=d.t.img.width, T=PC_PAINT_TILE;
+  if(!_projBuf || _projBuf.SIZE!==SIZE)
+    _projBuf={ SIZE, cur:new ImageData(SIZE,SIZE), pre:new Uint8ClampedArray(SIZE*SIZE*4), SA:new Float32Array(SIZE*SIZE) };
+  d.proj=Object.assign({}, V, _projBuf, { rect:canvas.getBoundingClientRect(), last:null, R:null, view:V,
+           nx:Math.ceil(SIZE/T), have:new Uint8Array(Math.ceil(SIZE/T)**2) });
+}
+// Fill the buffers for this part of the atlas (last pixel included), each tile once per stroke.
+function pcProjLoad(d, x0, y0, x1, y1){
+  const P=d.proj, T=PC_PAINT_TILE;
+  for(let ty=Math.floor(y0/T); ty*T<=y1; ty++) for(let tx=Math.floor(x0/T); tx*T<=x1; tx++){
+    const n=ty*P.nx+tx;
+    if(P.have[n]) continue;
+    P.have[n]=1;
+    const im=pcPaintTile(d, n), w=im.width;
+    for(let y=0;y<im.height;y++){
+      const o=(ty*T+y)*P.SIZE+tx*T, row=im.data.subarray(y*w*4, (y+1)*w*4);
+      P.cur.data.set(row, o*4); P.pre.set(row, o*4); P.SA.fill(0, o, o+w);
+    }
   }
 }
 function pcProjAdvance(hitFn, px, py){
@@ -16670,22 +17470,23 @@ function pcProjAdvance(hitFn, px, py){
 }
 function pcProjCapsule(d, ax,ay, bx,by, R){
   const P=d.proj, t=d.t, SIZE=P.SIZE, W=P.W, H=P.H;
-  const e=P.vp, vm=P.vm, depth=P.depth, cur=P.cur.data, pre=P.pre, SA=_projStrokeA;
+  const e=P.vp, vm=P.vm, depth=P.depth, cur=P.cur.data, pre=P.pre, SA=P.SA;
   const hard=d.hard, op=d.opacity, erase=d.erase, cr=d.rgb.r, cg=d.rgb.g, cb=d.rgb.b;
   const qx0=Math.min(ax,bx)-R-1, qx1=Math.max(ax,bx)+R+1, qy0=Math.min(ay,by)-R-1, qy1=Math.max(ay,by)+R+1;
   if(qx1<0||qy1<0||qx0>W||qy0>H) return;
   const sdx=bx-ax, sdy=by-ay, sL=sdx*sdx+sdy*sdy;
   const segDist=(x,y)=>{ let u=sL>0?((x-ax)*sdx+(y-ay)*sdy)/sL:0; u=u<0?0:u>1?1:u; return Math.hypot(x-ax-u*sdx, y-ay-u*sdy); };
   // candidate faces from the screen grid
-  if(++P.stampN>=0xFFFFFFFF){ P.stamp.fill(0); P.stampN=1; }
-  const st=P.stampN, cand=[];
+  const V=P.view;                             // the stamps are shared by all strokes in this view
+  if(++V.stampN>=0xFFFFFFFF){ V.stamp.fill(0); V.stampN=1; }
+  const st=V.stampN, cand=[];
   const cx0=Math.max(0,Math.floor(qx0/P.CELL)), cx1=Math.min(P.GW-1,Math.floor(qx1/P.CELL));
   const cy0=Math.max(0,Math.floor(qy0/P.CELL)), cy1=Math.min(P.GH-1,Math.floor(qy1/P.CELL));
   for(let cy=cy0;cy<=cy1;cy++) for(let cx=cx0;cx<=cx1;cx++){
     const l=P.grid[cy*P.GW+cx]; if(!l) continue;
     for(const fi of l){ if(P.stamp[fi]!==st){ P.stamp[fi]=st; cand.push(fi); } }
   }
-  let dx0=1e9,dy0=1e9,dx1=-1e9,dy1=-1e9;
+  const chg=new Map();                        // island → changed box of the atlas
   for(const fi of cand){
     const f=P.faces[fi];
     if(f.bb[2]<qx0||f.bb[0]>qx1||f.bb[3]<qy0||f.bb[1]>qy1) continue;
@@ -16718,7 +17519,8 @@ function pcProjCapsule(d, ax,ay, bx,by, R){
     const tx0=Math.max(0,Math.floor(rx0)), tx1=Math.min(SIZE-1,Math.ceil(rx1));
     const ty0=Math.max(0,Math.floor(ry0)), ty1=Math.min(SIZE-1,Math.ceil(ry1));
     if(tx1<tx0||ty1<ty0) continue;
-    let touched=false;
+    pcProjLoad(d, tx0, ty0, tx1, ty1);
+    let dx0=1e9,dy0=1e9,dx1=-1e9,dy1=-1e9;
     for(let ty=ty0; ty<=ty1; ty++){
       const cyA=ty+0.5;
       for(let tx=tx0; tx<=tx1; tx++){
@@ -16764,27 +17566,26 @@ function pcProjCapsule(d, ax,ay, bx,by, R){
           cur[j+3]=Math.round(oa*255);
         }
         if(tx<dx0)dx0=tx; if(tx>dx1)dx1=tx; if(ty<dy0)dy0=ty; if(ty>dy1)dy1=ty;
-        touched=true;
       }
     }
-    if(touched && f.island!=null) t._paintedIslands.add(f.island);
+    if(dx1<dx0) continue;
+    if(f.island!=null) t._paintedIslands.add(f.island);
+    const b=chg.get(f.island);
+    if(!b) chg.set(f.island,[dx0,dy0,dx1,dy1]);
+    else { b[0]=Math.min(b[0],dx0); b[1]=Math.min(b[1],dy0); b[2]=Math.max(b[2],dx1); b[3]=Math.max(b[3],dy1); }
   }
-  if(dx1<dx0) return;
-  t.img.getContext('2d').putImageData(P.cur, 0,0, dx0,dy0, dx1-dx0+1, dy1-dy0+1);
-  P.dx0=Math.min(P.dx0,dx0); P.dy0=Math.min(P.dy0,dy0); P.dx1=Math.max(P.dx1,dx1); P.dy1=Math.max(P.dy1,dy1);
-  d.minX=Math.min(d.minX,dx0); d.minY=Math.min(d.minY,dy0);
-  d.maxX=Math.max(d.maxX,dx1+1); d.maxY=Math.max(d.maxY,dy1+1);
-  t._hasPaint=true; t.threeTexture.needsUpdate=true; t._px=null;
+  if(!chg.size) return;
+  // Per island, not one box around all of them: those can lie far apart in the atlas
+  const ctx=t.img.getContext('2d');
+  chg.forEach(([x0,y0,x1,y1],iid)=>{
+    pcPaintTouch(d, iid, x0, y0, x1+1, y1+1);
+    ctx.putImageData(P.cur, 0,0, x0,y0, x1-x0+1, y1-y0+1);
+    d.minX=Math.min(d.minX,x0); d.minY=Math.min(d.minY,y0);
+    d.maxX=Math.max(d.maxX,x1+1); d.maxY=Math.max(d.maxY,y1+1);
+  });
+  t._hasPaint=true; t._px=null;
   if(typeof poke3D==='function') poke3D(800);
   pcSchedulePaintRedraw();
-}
-// Release the per-stroke buffers (and zero the coverage we used).
-function pcProjEnd(d){
-  const P=d&&d.proj; if(!P) return;
-  if(_projStrokeA && P.dx1>=P.dx0){
-    for(let y=P.dy0;y<=P.dy1;y++) _projStrokeA.fill(0, y*P.SIZE+P.dx0, y*P.SIZE+P.dx1+1);
-  }
-  d.proj=null;
 }
 
 // 3D painting: capture-phase mousedown (before orbit), raycast → face →
@@ -16800,15 +17601,11 @@ function pcInstallPaint3D(){
     // Outside the 3D view the ray would still hit parts of the model that are
     // off-screen — treat it as "off the model".
     if(cx<rect.left||cx>rect.right||cy<rect.top||cy>rect.bottom) return null;
-    const ndcX=((cx-rect.left)/rect.width)*2-1;
-    const ndcY=-((cy-rect.top)/rect.height)*2+1;
-    const ray=new THREE.Raycaster();
-    ray.setFromCamera(new THREE.Vector2(ndcX,ndcY),activeCam);
-    const hits=ray.intersectObjects(objects.filter(o=>o.visible).map(o=>o.mesh),false);
-    if(!hits.length) return null;
-    const objIdx=objects.findIndex(o=>o.mesh===hits[0].object);
+    const {hit,dir}=pcPaintRay(cx,cy,rect);
+    if(!hit) return null;
+    const objIdx=objects.findIndex(o=>o.mesh===hit.object);
     if(objIdx<0) return null;
-    const faceIdx=hits[0].faceIndex;
+    const faceIdx=hit.faceIndex;
     const key=objIdx+':'+faceIdx;
     const sp=t.uvByFace.get(key); if(!sp) return null;
     const obj=objects[objIdx], geom=obj.mesh.geometry, posA=geom.attributes.position, idxA=geom.index;
@@ -16823,9 +17620,9 @@ function pcInstallPaint3D(){
     // around the curve / down the whole side face. Treat it as off the model.
     const tri=new THREE.Triangle(A,B,C2);
     const nrm=new THREE.Vector3(); tri.getNormal(nrm);
-    if(Math.abs(nrm.dot(ray.ray.direction)) < 0.17) return null;
+    if(Math.abs(nrm.dot(dir)) < 0.17) return null;
     const bc=new THREE.Vector3();
-    tri.getBarycoord(hits[0].point,bc);
+    tri.getBarycoord(hit.point,bc);
     // Geometry corner → pts corner via vertex keys (atlas tris are in pts order)
     const p=unfoldedPolys.find(p2=>p2.objIdx===objIdx&&p2.faceIdx===faceIdx);
     const w=[bc.x,bc.y,bc.z];
@@ -16846,7 +17643,7 @@ function pcInstallPaint3D(){
     if(activeCam.isOrthographicCamera){
       pxPerWorld=rect.height/((activeCam.top-activeCam.bottom)/(activeCam.zoom||1));
     } else {
-      pxPerWorld=(rect.height/2)/(Math.max(1e-6,hits[0].distance)*Math.tan((activeCam.fov||50)*0.5*Math.PI/180));
+      pxPerWorld=(rect.height/2)/(Math.max(1e-6,hit.distance)*Math.tan((activeCam.fov||50)*0.5*Math.PI/180));
     }
     const wPer=A.distanceTo(B)+B.distanceTo(C2)+C2.distanceTo(A);
     const aPer=Math.hypot(sp[1][0]-sp[0][0],sp[1][1]-sp[0][1])+
@@ -16856,7 +17653,7 @@ function pcInstallPaint3D(){
       x:wPts[0]*sp[0][0]+wPts[1]*sp[1][0]+wPts[2]*sp[2][0],
       y:wPts[0]*sp[0][1]+wPts[1]*sp[1][1]+wPts[2]*sp[2][1],
       island:t.islandOfFace.get(key),
-      wp:hits[0].point.clone(), mmpp:1/Math.max(1e-9,pxPerWorld),
+      wp:hit.point.clone(), mmpp:1/Math.max(1e-9,pxPerWorld),
       apw: wPer>1e-9 ? aPer/wPer : t.paintPxPerMm };
   };
   canvas.addEventListener('mousedown', e=>{
@@ -16915,6 +17712,12 @@ function pcPaint2DHit(mx,my){
     island:t.islandOfFace.get(key) };
 }
 
+// The place of a face in a paint map, or null when its piece has no paint.
+function pcPaintOnFace(t, p){
+  const key = p.objIdx + ':' + p.faceIdx, sp = t.uvByFace.get(key);
+  return sp && !(t._paintedIslands.size && !t._paintedIslands.has(t.islandOfFace.get(key))) ? sp : null;
+}
+
 // For a .pdo: the faces under a projected image or text get a texture of their own,
 // drawn as they lie in the pattern. In the texture of the model several faces can use
 // the same spot, and flat-coloured faces have none. polyUv: face → its new uvs.
@@ -16925,12 +17728,19 @@ function pcBakeProjectedIntoMatList(matList, polyMat, polyUv){
     if(!parts.has(poly.islandId)) parts.set(poly.islandId, new Set());
     parts.get(poly.islandId).add(poly);
   }));
+  const paints = pcPaintMaps().filter(t => t._hasPaint), fitted = new Set(polyUv.keys());   // see pcBakePaintIntoMatList
+  fitted.forEach(p => {
+    if(!paints.some(t => pcPaintOnFace(t, p))) return;
+    if(!parts.has(p.islandId)) parts.set(p.islandId, new Set());
+    parts.get(p.islandId).add(p);
+  });
   const PAD = 3;
   parts.forEach((faces, iid) => {
     let x0 = 1e18, y0 = 1e18, x1 = -1e18, y1 = -1e18, k = 10;  // k = pixels per mm, more when the texture itself is sharper
     const inTexture = (p, im) => {                             // the corners of a face in the pixels of its picture
       const w = im.naturalWidth || im.width, h = im.naturalHeight || im.height;
-      return p.uvs.map(c => ({ x: c.u*w, y: (p.uvNoFlip ? c.v : 1 - c.v)*h }));
+      const m = polyUv.get(p) || p;
+      return m.uvs.map(c => ({ x: c.u*w, y: (m.uvNoFlip ? c.v : 1 - c.v)*h }));
     };
     const twice = ([a, b, c]) => (b.x-a.x)*(c.y-a.y) - (c.x-a.x)*(b.y-a.y);   // twice the area
     faces.forEach(p => {
@@ -16969,6 +17779,10 @@ function pcBakeProjectedIntoMatList(matList, polyMat, polyUv){
         cx.fillRect(0, 0, cv.width, cv.height);
       }
       cx.restore();
+      if(fitted.has(p)) paints.forEach(t => {
+        const sp = pcPaintOnFace(t, p);
+        if(sp) pcDrawTexTriAffine(cx, t.img, sp.map(([x, y]) => ({ x, y })), q);
+      });
     });
     // Let the edges run out a little, so no light line shows where faces meet
     const copy = document.createElement('canvas'); copy.width = cv.width; copy.height = cv.height;
@@ -17001,15 +17815,16 @@ function pcBakeProjectedIntoMatList(matList, polyMat, polyUv){
 // (p.uvs), so each painted face's atlas triangle is warped from paint space into
 // the material image's model-UV space — the same corner mapping pcDrawPaintPolys
 // uses for the 2D pattern (sp[k] ↔ p.pts[k] ↔ p.uvs[k]).
-function pcBakePaintIntoMatList(matList, polyMat){
+// Faces with a scaled or moved picture (in polyUv) are left out: that picture repeats,
+// so the paint would come back on other faces. pcBakeProjectedIntoMatList paints those.
+function pcBakePaintIntoMatList(matList, polyMat, polyUv){
   const maps = (typeof pcPaintMaps==='function' ? pcPaintMaps() : []).filter(t => t && t._hasPaint && t.img);
   if(!maps.length) return;
   const byMat = new Map();                       // material index → [{poly, img, sp}]
   maps.forEach(t => {
     unfoldedPolys.forEach(p => {
-      const key = p.objIdx + ':' + p.faceIdx;
-      const sp = t.uvByFace.get(key); if(!sp) return;
-      if(t._paintedIslands.size && !t._paintedIslands.has(t.islandOfFace.get(key))) return;
+      const sp = pcPaintOnFace(t, p);
+      if(!sp || polyUv.has(p)) return;
       const mi = polyMat.get(p);
       if(mi == null) return;
       if(!byMat.has(mi)) byMat.set(mi, []);
@@ -17393,10 +18208,7 @@ function pcCutSpread(list){
 function pcCuts3D(){ return activeTool === 'cut2d' || (pcEdgeDebugActive && !pcLock); }
 function setCutMode(m){
   cutMode = m;
-  document.querySelectorAll('#cut-bar [data-cut]').forEach(b => {
-    b.classList.toggle('on', b.dataset.cut === m);
-    if(b.dataset.cut === m) document.getElementById('cut-bar-text').textContent = b.title;
-  });
+  document.querySelectorAll('#cut-bar [data-cut]').forEach(b => b.classList.toggle('on', b.dataset.cut === m));
 }
 // Alt while Shift is down and the bar is there. The browser must not open its menu then.
 function pcCutAlt(e){
@@ -17548,7 +18360,11 @@ function buildOBJ(){
     const n = pos.count;
     out += 'o ' + ((o.name||('object'+(oi+1))).replace(/\s+/g,'_')) + '\n';
     for(let i=0;i<n;i++) out += 'v '  + (pos.getX(i)*s).toFixed(6) + ' ' + (pos.getY(i)*s).toFixed(6) + ' ' + (pos.getZ(i)*s).toFixed(6) + '\n';
-    if(uv)  for(let i=0;i<n;i++) out += 'vt ' + uv.getX(i).toFixed(6) + ' ' + uv.getY(i).toFixed(6) + '\n';
+    if(uv)  for(let i=0;i<n;i++){
+      const key = oi + ':' + Math.floor(i/3), ti = !g.index && faceTexMap.has(key) ? faceTexMap.get(key) : o.texIdx;
+      const f = textures[ti] && textures[ti].fit || PC_NO_FIT;
+      out += 'vt ' + ((uv.getX(i)-0.5)/f.sx+0.5-f.ox).toFixed(6) + ' ' + ((uv.getY(i)-0.5)/f.sy+0.5-f.oy).toFixed(6) + '\n';
+    }
     if(nrm) for(let i=0;i<n;i++) out += 'vn ' + nrm.getX(i).toFixed(6) + ' ' + nrm.getY(i).toFixed(6) + ' ' + nrm.getZ(i).toFixed(6) + '\n';
     const idx = g.index ? g.index.array : null;
     const triCount = idx ? Math.floor(idx.length/3) : Math.floor(n/3);
@@ -18471,11 +19287,7 @@ if(!totalPages) return;
         expandTriPath(bctx2,bleedPoly2);
         bctx2.closePath();bctx2.clip();
         const iw=texImg.naturalWidth||texImg.width,ih=texImg.naturalHeight||texImg.height;
-        // Honour uvNoFlip like the main pass — PDO UVs are sampled directly, OBJ/STL flipped
-        const _vfBl2=poly.uvNoFlip?(v=>v):(v=>1-v);
-        const s0x=poly.uvs[0].u*iw,s0y=_vfBl2(poly.uvs[0].v)*ih;
-        const s1x=poly.uvs[1].u*iw,s1y=_vfBl2(poly.uvs[1].v)*ih;
-        const s2x=poly.uvs[2].u*iw,s2y=_vfBl2(poly.uvs[2].v)*ih;
+        const [s0x,s0y,s1x,s1y,s2x,s2y]=pcTexPts(_texObjExp,texImg,poly);
         const denom2=(bx-ax)*(cy-ay)-(cx-ax)*(by-ay);
         if(Math.abs(denom2)>1e-6){
           const m00=((s1x-s0x)*(cy-ay)-(s2x-s0x)*(by-ay))/denom2;
@@ -18487,7 +19299,9 @@ if(!totalPages) return;
           const det=m00*m11-m01*m10;
           if(Math.abs(det)>1e-10){
             const inv00=m11/det,inv01=-m01/det,inv10=-m10/det,inv11=m00/det;
-            if(texBleedPxExp2>0){
+            if(texBleedPxExp2>0 && _texObjExp.fit){
+              try{bctx2.transform(inv00,inv10,inv01,inv11,-(inv00*m02+inv01*m12),-(inv10*m02+inv11*m12));pcDrawTex(bctx2,texImg,s0x,s0y,s1x,s1y,s2x,s2y,10*totalBleedExp2*(Math.abs(m00)+Math.abs(m01)+Math.abs(m10)+Math.abs(m11)));}catch(e){}
+            } else if(texBleedPxExp2>0){
               const tc=getBleedTiledCanvas(texImg);
               try{bctx2.transform(inv00,inv10,inv01,inv11,-(inv00*(m02+iw)+inv01*(m12+ih)),-(inv10*(m02+iw)+inv11*(m12+ih)));bctx2.drawImage(tc,0,0);}catch(e){}
             } else {
@@ -18559,11 +19373,8 @@ if(!totalPages) return;
       ctx.beginPath();
       ctx.moveTo(ax,ay); ctx.lineTo(bx,by); ctx.lineTo(cx,cy); ctx.closePath();
       ctx.clip();
-        const [u0,u1,u2]=[poly.uvs[0].u,poly.uvs[1].u,poly.uvs[2].u];
-        const [v0,v1,v2]=[poly.uvs[0].v,poly.uvs[1].v,poly.uvs[2].v];
         const iw=texImg.naturalWidth||texImg.width,ih=texImg.naturalHeight||texImg.height;
-        const _vf2=poly.uvNoFlip?(v=>v):(v=>1-v);
-        const s0x=u0*iw,s0y=_vf2(v0)*ih,s1x=u1*iw,s1y=_vf2(v1)*ih,s2x=u2*iw,s2y=_vf2(v2)*ih;
+        const [s0x,s0y,s1x,s1y,s2x,s2y]=pcTexPts(_texObjMain,texImg,poly);
         const denom2=(bx-ax)*(cy-ay)-(cx-ax)*(by-ay);
         if(Math.abs(denom2)>1e-6){
           const m00=((s1x-s0x)*(cy-ay)-(s2x-s0x)*(by-ay))/denom2;
@@ -18602,38 +19413,7 @@ if(!totalPages) return;
                 ctx.restore();
                 return;
               }
-              const uvPerScrX=Math.hypot(m00,m10);
-              const uvPerScrY=Math.hypot(m01,m11);
-              const minX=Math.min(ax,bx,cx),maxX=Math.max(ax,bx,cx);
-              const minY=Math.min(ay,by,cy),maxY=Math.max(ay,by,cy);
-              const bboxW=maxX-minX,bboxH=maxY-minY;
-              const uvSpanX=uvPerScrX*bboxW,uvSpanY=uvPerScrY*bboxH;
-              const uvSpan=Math.ceil(Math.max(uvSpanX,uvSpanY,1));
-              const dirTx=uvSpanX>=uvSpanY?(uvPerScrX>0?m00/uvPerScrX:0):(uvPerScrY>0?m01/uvPerScrY:0);
-              const dirTy=uvSpanX>=uvSpanY?(uvPerScrX>0?m10/uvPerScrX:0):(uvPerScrY>0?m11/uvPerScrY:0);
-              const startTx=m00*minX+m01*minY+m02;
-              const startTy=m10*minX+m11*minY+m12;
-              const stripC=document.createElement('canvas');
-              stripC.width=uvSpan; stripC.height=1;
-              const stripCtx2=stripC.getContext('2d');
-              const sd=stripCtx2.createImageData(uvSpan,1);
-              for(let i=0;i<uvSpan;i++){
-                const tx=Math.max(0,Math.min(iw-1,Math.round(startTx+dirTx*i)));
-                const ty=Math.max(0,Math.min(ih-1,Math.round(startTy+dirTy*i)));
-                const si=(ty*iw+tx)*4,oi2=i*4;
-                sd.data[oi2]=srcData[si];sd.data[oi2+1]=srcData[si+1];
-                sd.data[oi2+2]=srcData[si+2];sd.data[oi2+3]=srcData[si+3];
-              }
-              stripCtx2.putImageData(sd,0,0);
-              if(uvSpanX>=uvSpanY){
-                ctx.drawImage(stripC,0,0,uvSpan,1,minX,minY,bboxW,bboxH);
-              } else {
-                ctx.save();
-                ctx.translate(minX+bboxW/2,minY+bboxH/2);
-                ctx.rotate(Math.PI/2);
-                ctx.drawImage(stripC,0,0,uvSpan,1,-bboxH/2,-bboxW/2,bboxH,bboxW);
-                ctx.restore();
-              }
+              pcDrawStrip(ctx, srcData, iw, ih, texObj.fit, [m00,m01,m02,m10,m11,m12], [ax,ay,bx,by,cx,cy]);
             }
           }
         }
@@ -18977,10 +19757,7 @@ if(!totalPages) return;
             beCtx.save();
             beCtx.beginPath();expandTriFPath(beCtx,bleedPtsF);beCtx.closePath();beCtx.clip();
             const iw=texImg.naturalWidth||texImg.width,ih=texImg.naturalHeight||texImg.height;
-            const _vf=poly.uvNoFlip?(v=>v):(v=>1-v); // PDO patterns are pre-flipped → sample V directly (match raster/screen)
-            const s0x=poly.uvs[0].u*iw,s0y=_vf(poly.uvs[0].v)*ih;
-            const s1x=poly.uvs[1].u*iw,s1y=_vf(poly.uvs[1].v)*ih;
-            const s2x=poly.uvs[2].u*iw,s2y=_vf(poly.uvs[2].v)*ih;
+            const [s0x,s0y,s1x,s1y,s2x,s2y]=pcTexPts(textures[_ftVA],texImg,poly);
             const denom2=(bx-ax)*(cy2-ay)-(cx2-ax)*(by-ay);
             if(Math.abs(denom2)>1e-6){
               const m00=((s1x-s0x)*(cy2-ay)-(s2x-s0x)*(by-ay))/denom2;
@@ -18992,7 +19769,9 @@ if(!totalPages) return;
               const det=m00*m11-m01*m10;
               if(Math.abs(det)>1e-10){
                 const inv00=m11/det,inv01=-m01/det,inv10=-m10/det,inv11=m00/det;
-                if(texBleedPxF>0){
+                if(texBleedPxF>0 && textures[_ftVA].fit){
+                  try{beCtx.transform(inv00,inv10,inv01,inv11,-(inv00*m02+inv01*m12),-(inv10*m02+inv11*m12));pcDrawTex(beCtx,texImg,s0x,s0y,s1x,s1y,s2x,s2y,10*totalBleedF*(Math.abs(m00)+Math.abs(m01)+Math.abs(m10)+Math.abs(m11)));}catch(e){}
+                } else if(texBleedPxF>0){
                   const tc=getBleedTiledCanvas(texImg);
                   try{beCtx.transform(inv00,inv10,inv01,inv11,-(inv00*(m02+iw)+inv01*(m12+ih)),-(inv10*(m02+iw)+inv11*(m12+ih)));beCtx.drawImage(tc,0,0);}catch(e){}
                 } else {
@@ -19050,10 +19829,7 @@ if(!totalPages) return;
           bCtxA.save();
           bCtxA.beginPath();expandTriFPath(bCtxA,bleedPtsA);bCtxA.closePath();bCtxA.clip();
           const iw=texImg.naturalWidth||texImg.width,ih=texImg.naturalHeight||texImg.height;
-          const _vf=poly.uvNoFlip?(v=>v):(v=>1-v); // PDO patterns are pre-flipped → sample V directly (match raster/screen)
-          const s0x=poly.uvs[0].u*iw,s0y=_vf(poly.uvs[0].v)*ih;
-          const s1x=poly.uvs[1].u*iw,s1y=_vf(poly.uvs[1].v)*ih;
-          const s2x=poly.uvs[2].u*iw,s2y=_vf(poly.uvs[2].v)*ih;
+          const [s0x,s0y,s1x,s1y,s2x,s2y]=pcTexPts(textures[_ftVB],texImg,poly);
           const denom2=(bx-ax)*(cy2-ay)-(cx2-ax)*(by-ay);
           if(Math.abs(denom2)>1e-6){
             const m00=((s1x-s0x)*(cy2-ay)-(s2x-s0x)*(by-ay))/denom2;
@@ -19142,10 +19918,7 @@ if(!totalPages) return;
           } else if(texImg&&(texImg.complete!==false)&&(texImg.naturalWidth||texImg.width)){
             nbBCtx.beginPath();expandTriFPath(nbBCtx,bleedPtsNB);nbBCtx.closePath();nbBCtx.clip();
             const iw=texImg.naturalWidth||texImg.width,ih=texImg.naturalHeight||texImg.height;
-            const _vf=poly.uvNoFlip?(v=>v):(v=>1-v); // PDO patterns are pre-flipped → sample V directly (match raster/screen)
-            const s0x=poly.uvs[0].u*iw,s0y=_vf(poly.uvs[0].v)*ih;
-            const s1x=poly.uvs[1].u*iw,s1y=_vf(poly.uvs[1].v)*ih;
-            const s2x=poly.uvs[2].u*iw,s2y=_vf(poly.uvs[2].v)*ih;
+            const [s0x,s0y,s1x,s1y,s2x,s2y]=pcTexPts(_texObjVC,texImg,poly);
             const denom2=(bx-ax)*(cy2-ay)-(cx2-ax)*(by-ay);
             if(Math.abs(denom2)>1e-6){
               const m00=((s1x-s0x)*(cy2-ay)-(s2x-s0x)*(by-ay))/denom2;
@@ -19204,10 +19977,7 @@ if(!totalPages) return;
           nbCtx.save();
           nbCtx.beginPath();nbCtx.moveTo(ax,ay);nbCtx.lineTo(bx,by);nbCtx.lineTo(cx2,cy2);nbCtx.closePath();nbCtx.clip();
           const iw=texImg.naturalWidth||texImg.width,ih=texImg.naturalHeight||texImg.height;
-          const _vf=poly.uvNoFlip?(v=>v):(v=>1-v); // PDO patterns are pre-flipped → sample V directly (match raster/screen)
-          const s0x=poly.uvs[0].u*iw,s0y=_vf(poly.uvs[0].v)*ih;
-          const s1x=poly.uvs[1].u*iw,s1y=_vf(poly.uvs[1].v)*ih;
-          const s2x=poly.uvs[2].u*iw,s2y=_vf(poly.uvs[2].v)*ih;
+          const [s0x,s0y,s1x,s1y,s2x,s2y]=pcTexPts(_texObjVD,texImg,poly);
           const denom2=(bx-ax)*(cy2-ay)-(cx2-ax)*(by-ay);
           if(Math.abs(denom2)>1e-6){
             const m00=((s1x-s0x)*(cy2-ay)-(s2x-s0x)*(by-ay))/denom2;
@@ -19244,30 +20014,7 @@ if(!totalPages) return;
                   nbCtx.restore();
                   return;
                 }
-                const uvPerScrX=Math.hypot(m00,m10), uvPerScrY=Math.hypot(m01,m11);
-                const minX=Math.min(ax,bx,cx2),maxX=Math.max(ax,bx,cx2);
-                const minY=Math.min(ay,by,cy2),maxY=Math.max(ay,by,cy2);
-                const bboxW=maxX-minX, bboxH=maxY-minY;
-                const uvSpanX=uvPerScrX*bboxW, uvSpanY=uvPerScrY*bboxH;
-                const uvSpan=Math.ceil(Math.max(uvSpanX,uvSpanY,1));
-                const dirTx=uvSpanX>=uvSpanY?(m00/uvPerScrX||0):(m01/uvPerScrY||0);
-                const dirTy=uvSpanX>=uvSpanY?(m10/uvPerScrX||0):(m11/uvPerScrY||0);
-                const startTx=m00*minX+m01*minY+m02, startTy=m10*minX+m11*minY+m12;
-                const stripC=document.createElement('canvas');stripC.width=uvSpan;stripC.height=1;
-                const stripCtx=stripC.getContext('2d');const sd=stripCtx.createImageData(uvSpan,1);
-                for(let i=0;i<uvSpan;i++){
-                  const tx=Math.max(0,Math.min(iw-1,Math.round(startTx+dirTx*i)));
-                  const ty=Math.max(0,Math.min(ih-1,Math.round(startTy+dirTy*i)));
-                  const si=(ty*iw+tx)*4,oi=i*4;
-                  sd.data[oi]=srcData[si];sd.data[oi+1]=srcData[si+1];sd.data[oi+2]=srcData[si+2];sd.data[oi+3]=srcData[si+3];
-                }
-                stripCtx.putImageData(sd,0,0);
-                if(uvSpanX>=uvSpanY){
-                  nbCtx.drawImage(stripC,0,0,uvSpan,1,minX,minY,bboxW,bboxH);
-                } else {
-                  nbCtx.save();nbCtx.translate(minX+bboxW/2,minY+bboxH/2);nbCtx.rotate(Math.PI/2);
-                  nbCtx.drawImage(stripC,0,0,uvSpan,1,-bboxH/2,-bboxW/2,bboxH,bboxW);nbCtx.restore();
-                }
+                pcDrawStrip(nbCtx, srcData, iw, ih, texObj.fit, [m00,m01,m02,m10,m11,m12], [ax,ay,bx,by,cx2,cy2]);
               }
             }
           }
@@ -19903,13 +20650,13 @@ function buildTexList(){
     const d=document.createElement('div');
     d.className='tex-row';
     if(ti===selectedTexIdx) d.style.background='rgba(232,197,71,.12)';
-    const swatchStyle = t.isPaint
+    const swatchStyle = t.isPaint || t.grad
       ? `background-image:url(${t._thumb||''});background-size:cover;`
       : t.isColor
         ? `background-color:${t.url};`
         : `background-image:url(${t.url});`;
-    d.innerHTML=`<div class="swatch" title="${t.isPaint?'Paint map — select it, then paint with the brush':'Double-click to '+(t.isColor?'edit color':'replace image')}" style="${swatchStyle}"></div>
-      <span class="tex-name"${t.isPaint?'':' translate="no"'} title="${t.name}" style="flex:1">${t.name}</span>
+    d.innerHTML=`<div class="swatch" title="${t.isPaint?'Paint map — select it, then paint with the brush':'Double-click to '+(t.isColor?'edit color':t.grad?'edit the gradient':'replace image')}" style="${swatchStyle}"></div>
+      <span class="tex-name"${t.isPaint||t.grad?'':' translate="no"'} title="${t.name}" style="flex:1">${t.name}</span>
       <button title="Delete texture" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:13px;padding:1px 4px;border-radius:3px;flex-shrink:0;line-height:1" onmouseover="this.style.color='var(--danger)'" onmouseout="this.style.color='var(--muted)'" onclick="event.stopPropagation();PC.deleteTex(${ti})">🗑</button>`;
     let _clickTimer=null;
     d.addEventListener('click', ()=>{
@@ -19931,6 +20678,7 @@ function applyTexToSelected(){
   pushUndo('Apply texture');
   revealTextures();
   assignTex(selectedTexIdx, selectedObjIdx);
+  pcSyncTexFit();
   if(unfolded) drawPaper();
 }
 
@@ -20559,6 +21307,7 @@ function makeDraggable(panel, handle){
 }
 
 function initDraggableWindows(){
+  pcGradInit();
   // Pattern window settings
   makeDraggable(
     document.getElementById('settings-panel'),
@@ -20585,7 +21334,7 @@ document.addEventListener('DOMContentLoaded', init);
 // Global Ctrl+Z / Ctrl+Y (Ctrl+Shift+Z) for undo/redo
 document.addEventListener('keydown', function(e){
   const tag = document.activeElement ? document.activeElement.tagName : '';
-  if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT') return; // let inputs handle their own keys
+  if((tag==='INPUT' && document.activeElement.type!=='range')||tag==='TEXTAREA'||tag==='SELECT') return; // let inputs handle their own keys (a slider has no undo of its own)
   if((e.ctrlKey||e.metaKey) && !e.shiftKey && e.key==='z'){ e.preventDefault(); PC.undo(); }
   if((e.ctrlKey||e.metaKey) && (e.key==='y' || (e.shiftKey && e.key==='z'))){ e.preventDefault(); PC.redo(); }
 });
@@ -20734,7 +21483,9 @@ async function buildPapBlob(){
                  hasPaint:!!t._hasPaint };
       }
       return { name:t.name, isColor:t.isColor||false,
-               dataUrl: t.isColor ? t.url : await blobUrlToDataUrl(t.url) };
+               fit: t.fit || undefined,          // scale and offset of the image
+               grad: t.grad || undefined,        // a gradient: the picture is for versions that don't know it
+               dataUrl: t.isColor ? t.url : t.grad ? t.img.toDataURL('image/png') : await blobUrlToDataUrl(t.url) };
     }));
 
     // Paper UI settings
@@ -20975,6 +21726,7 @@ async function buildPdoFromScratch(){
       if(v[0]==='#') return parseInt(v.slice(1),16);
       const m=v.match(/\d+/g); return m ? ((+m[0])<<16)|((+m[1])<<8)|(+m[2]) : 0x99aabb; }catch(e){ return 0x99aabb; } };
   const matList = [], matKeyIdx = new Map(), polyMat = new Map();
+  const polyUv = new Map();          // face → its place in the picture, when that isn't p.uvs
   unfoldedPolys.forEach(p => {
     const obj = objects[p.objIdx];
     const fk = p.objIdx + ':' + p.faceIdx;
@@ -20987,13 +21739,16 @@ async function buildPdoFromScratch(){
     let mi = matKeyIdx.get(key);
     if(mi === undefined){ mi = matList.length; matList.push(entry); matKeyIdx.set(key, mi); }
     polyMat.set(p, mi);
+    if(entry.img && t.fit && p.uvs){   // a .pdo has no scale or offset: they go into the uvs
+      const im = entry.img, w = im.naturalWidth || im.width, h = im.naturalHeight || im.height, c = pcTexPts(t, im, p);
+      polyUv.set(p, { uvs: [0, 1, 2].map(k => ({ u: c[2*k]/w, v: c[2*k+1]/h })), uvNoFlip: true });
+    }
   });
   if(!matList.length) matList.push({color:0x99aabb, img:null, name:'default'});
 
   // Paint and projected overlays have to be part of the textures: a .pdo has no
   // layers. Paint first, the overlays lie on top of it, as in the pattern.
-  const polyUv = new Map();
-  try{ pcBakePaintIntoMatList(matList, polyMat); }catch(err){ console.warn('paint bake failed', err); }
+  try{ pcBakePaintIntoMatList(matList, polyMat, polyUv); }catch(err){ console.warn('paint bake failed', err); }
   try{ pcBakeProjectedIntoMatList(matList, polyMat, polyUv); }catch(err){ console.warn('projected bake failed', err); }
 
   // ── Geometry: one PDO object per app object ──────────────────────────────
@@ -21259,7 +22014,13 @@ async function exportPDO(){
   // textures we can't touch.
   const _hasProjected = overlays.some(o => o.projected);
   const _hasPaint = (typeof pcPaintMaps==='function') && pcPaintMaps().some(t => t && t._hasPaint);
-  const _fresh = !isPDOFile || !_loadedPdoBytes || _hasProjected || _hasPaint;
+  // Also when a face shows another texture than the file gave it (put on it here, or
+  // the image was replaced: only those have a blob: address), or a scaled or moved one.
+  const _hasNewTex = unfoldedPolys.some(p => {
+    const k = p.objIdx + ':' + p.faceIdx, own = faceTexMap.has(k), ti = own ? faceTexMap.get(k) : p.pdoTexIdx, t = textures[ti];
+    return (own && ti !== p.pdoTexIdx) || !!t && !t.isPaint && !!(t.fit || /^blob:/.test(t.url || ''));
+  });
+  const _fresh = !isPDOFile || !_loadedPdoBytes || _hasProjected || _hasPaint || _hasNewTex;
   if(_fresh && (!unfolded || !unfoldedPolys.length)){
     alert('Unfold the model first, then export as .pdo.');
     return;
@@ -21574,7 +22335,7 @@ function captureScreenshot(size, cleanModel){
       if(l && l.material && l.material.resolution) l.material.resolution.set(size*ss, size*ss);
     });
     renderer.setClearColor(PC_SHOT_BG, 1);                // flat background, same in light + dark mode
-    try { renderer.render(scene, activeCam); } catch(e){} // fresh frame so the WebGL buffer is valid
+    try { pcPaintUpload(); renderer.render(scene, activeCam); } catch(e){} // fresh frame so the WebGL buffer is valid
 
     const src = renderer.domElement;
     const out = document.createElement('canvas');
@@ -21783,6 +22544,7 @@ async function loadPap(pap){
     if(td.isPaint){
       const cv=document.createElement('canvas');
       cv.width=td.paintSize||2048; cv.height=td.paintSize||2048;
+      cv.getContext('2d',{willReadFrequently:true});
       const fin=()=>{
         const tex=new THREE.CanvasTexture(cv);
         tex.flipY=false;
@@ -21805,6 +22567,12 @@ async function loadPap(pap){
       } else fin();
       return;
     }
+    if(td.grad){
+      textures[ti]=pcGradTex(td.name, pcGradOf(td.grad));
+      textures[ti].fit=pcFitOf(td.fit);
+      resolve();
+      return;
+    }
     // Color texture (hex value stored as dataUrl)
     if(td.isColor){
       const cv=document.createElement('canvas'); cv.width=1; cv.height=1;
@@ -21820,7 +22588,7 @@ async function loadPap(pap){
       const loader = new THREE.TextureLoader();
       loader.load(td.dataUrl, tex => {
         tex.flipY = true;
-        textures[ti]={name:td.name, url:td.dataUrl, threeTexture:tex, img};
+        textures[ti]={name:td.name, url:td.dataUrl, threeTexture:tex, img, fit:pcFitOf(td.fit)};
         resolve();
       }, undefined, ()=>{ placeholder(); resolve(); });
     };
@@ -21836,6 +22604,7 @@ async function loadPap(pap){
       assignTex(od.texIdx, oi);
     }
   });
+  pcSyncTexFit();
 
   // Compute baseBBox (may auto-set modelScaleFactor, we'll override after)
   computeBaseBBox();
@@ -22311,9 +23080,10 @@ function pcDebugEdge(edgeKey3D, source){
 }
 
 return pcWithLock({
-  openFile, handleFile, loadPrimitive, showSamplesSub, hideSamplesSubSoon, loadTex, replaceTexImage, editTex, refreshTexIn3D, assignTex, applyTexToSelected, clearTexFromSelected,
+  openFile, handleFile, loadPrimitive, showSamplesSub, hideSamplesSubSoon, loadTex, replaceTexImage, editTex, refreshTexIn3D, texFitInput, texFitDone, texFitReset, texFitLink, assignTex, applyTexToSelected, clearTexFromSelected,
   toggleTexAddMenu, closeTexAddMenu, openColorTexDialog, closeColorTexDialog, confirmColorTex, deleteTex,
   createPaintMap, paintColorFrom, togglePaintEraser,
+  createGradMap, gradType, gradOpen, gradClose, gradColor, gradNum, gradDone, gradDelete,
   toggleFacetexAddMenu, closeFacetexAddMenu,
   savePap, openPap, printPattern, deleteSelectedFaceTex,
   toggleGlobalSettings, toggleObjTexPanel, buildObjList2, buildTexList2,
