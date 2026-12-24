@@ -331,6 +331,18 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);fon
   min-width:0;width:100%;box-sizing:border-box;
 }
 #nest-bar.show{display:flex;}
+/* CUT TOOL BAR: under the pattern tools, or under the 3D tools as long as there is no pattern */
+#cut-bar{
+  display:none;align-items:center;gap:4px;padding:0 8px;
+  border-bottom:1px solid var(--border);background:var(--surface);
+  flex-shrink:0;height:34px;overflow:hidden;white-space:nowrap;
+  min-width:0;width:100%;box-sizing:border-box;
+}
+#cut-bar.show{display:flex;}
+#v3d-tools-bar:not(.show) + #cut-bar{display:none;}
+#cut-bar .tbtn{flex-shrink:0;}
+.cut-bar-info{font-size:10px;color:var(--muted);flex-shrink:0;margin-inline-start:6px}
+#cut-bar-text{flex-shrink:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
 /* PAINT BRUSH BAR — its own row below the texture bar.
    Scrolls horizontally when the 2D panel is resized too narrow. */
 #paint-bar{
@@ -1029,7 +1041,7 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);fon
   <style>
     body.pc-locked #btn-lock{display:inline-block!important}
     body.pc-locked :is(#btn-unfold,#btn-save-pap,#btn-upload-plaza,#btn-save-upload,#btn-set-thumb,#btn-admin-pdo,#btn-export-inner,#btn-reset,#btn-undo,#btn-redo,#btn-pattern-settings,
-      #tool-transform,#tool-rotate,#tool-nest,#tool-cut2d,#tool-tabflip,#tool-facetex,#tool-addtext,#tool-addimage,#btn-settings,#paper-settings select,#v3d-settings-bar input){opacity:.3!important;cursor:not-allowed!important}
+      #tool-transform,#tool-rotate,#tool-nest,#tool-cut2d,#vc-cut,#tool-tabflip,#tool-facetex,#tool-addtext,#tool-addimage,#btn-settings,#paper-settings select,#v3d-settings-bar input){opacity:.3!important;cursor:not-allowed!important}
   </style>
   <!-- Help button (visible from the start so the guide + desktop app are reachable before loading a model) -->
   <div id="help-wrap" style="position:relative;margin-left:4px">
@@ -1300,6 +1312,7 @@ function pcDesktopDirect(){
         <button class="vcbtn" title="Right view [3]" onclick="PC.preset('right')">R</button>
         <button class="vcbtn" title="Fit to view [0]" onclick="PC.fit()">⤢</button>
         <div class="vcbtn-sep"></div>
+        <button class="vcbtn" id="vc-cut" title="Cut tool [C]" onclick="PC.setTool('cut2d')">✂</button>
         <button class="vcbtn" id="vc-wire" title="Wireframe [N]" onclick="PC.toggleWire()"><i class="ti ti-vector-triangle" aria-hidden="true"></i></button>
         <button class="vcbtn on" id="vc-seams" title="Close cut seams (hide the gaps)" onclick="PC.toggleSeams()"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><path d="M12 3l8 4.5L12 12L4 7.5z" fill="currentColor" fill-opacity=".9"/><path d="M4 7.5L12 12v9l-8 -4.5z" fill="currentColor" fill-opacity=".5"/><path d="M20 7.5L12 12v9l8 -4.5z" fill="currentColor" fill-opacity=".22"/></svg></button>
         <button class="vcbtn" id="vc-hide-tex" title="Hide Texture [H]" onclick="PC.toggleHideTex()" style="display:none"><i id="vc-hide-tex-icon" class="ti ti-eye" aria-hidden="true"></i></button>
@@ -1590,6 +1603,15 @@ function pcDesktopDirect(){
         <div class="tf-sep"></div>
         <button class="tbtn" id="nest-run-btn" onclick="PC.nestPieces()" title="Pack the selected pieces (or all pieces when nothing is selected) onto the pages, inside the margins" style="flex-shrink:0;color:var(--accent);border-color:var(--accent);font-weight:700">▦ Nest all</button>
         <span style="font-size:9px;color:var(--muted);line-height:1.25;min-width:0;margin-left:6px">page margin = Settings ⚙ › Margin guide</span>
+      </div>
+      <!-- CUT TOOL BAR (moves to the 3D tools while there is no pattern, see pcPlaceCutBar) -->
+      <div id="cut-bar">
+        <span style="font-size:9px;font-weight:700;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;margin-inline-end:4px;flex-shrink:0">Hold Shift</span>
+        <button class="tbtn on" data-cut="path" onclick="PC.setCutMode('path')" title="Click an edge, then hold Shift and click another one: all edges from one to the other are cut">Point to point</button>
+        <button class="tbtn" data-cut="loop" onclick="PC.setCutMode('loop')" title="Hold Shift and click an edge: cuts the whole line, or joins it again">Loop</button>
+        <button class="tbtn" data-cut="ring" onclick="PC.setCutMode('ring')" title="Click an edge, then hold Shift and click a parallel one: all parallel edges from one to the other are cut">Parallel</button>
+        <span class="cut-bar-info">Alt: switch mode</span>
+        <span class="cut-bar-info" id="cut-bar-text"></span>
       </div>
       <div id="paper-wrap">
         <canvas id="paper-canvas"></canvas>
@@ -2746,8 +2768,7 @@ let mBtn=-1, mDown=null, mDownSph=null;
 let hoveredEdgeIdx = -1;
 let lastCutEdgeIdx = -1; // most recently clicked/toggled edge — used as shift-path anchor
 let shiftDown = false;
-let pathEdgeIndices = []; // edges along shift-highlighted path (excluding anchor)
-let pathLines = null; // THREE.LineSegments2 for the shift-path highlight
+let pathLines = null; // THREE.LineSegments2 for the edges in cutPick (Shift held)
 
 // paper 2d
 let pZoomLevel = 1;
@@ -3196,7 +3217,8 @@ function init(){
   window.addEventListener('mouseup',   onMU);
   canvas.addEventListener('wheel',     onWheel, {passive:false});
   canvas.addEventListener('contextmenu', e=>e.preventDefault());
-  canvas.addEventListener('mouseleave', ()=>{ clearHoverFace(); hoveredEdgeIdx=-1; pathEdgeIndices=[]; rebuildHoverLine(); });
+  canvas.addEventListener('mouseleave', ()=>{ clearHoverFace(); hoveredEdgeIdx=-1; rebuildHoverLine(); });
+  pcInitCutBar();
 
   // Track Shift key for cutline-path highlighting
   window.addEventListener('keydown', e=>{
@@ -3204,14 +3226,22 @@ function init(){
       shiftDown=true;
       if(modelLoaded) rebuildHoverLine();
     }
+    // Shift held, and a tap on Alt: the next choice in the bar of the cut tool
+    if(pcCutAlt(e) && !e.repeat){
+      const all=[...document.querySelectorAll('#cut-bar [data-cut]')].map(b=>b.dataset.cut);
+      setCutMode(all[(all.indexOf(cutMode)+1)%all.length]);
+      if(modelLoaded) rebuildHoverLine();
+    }
   });
   window.addEventListener('keyup', e=>{
+    pcCutAlt(e);
     if(e.key==='Shift'){
       shiftDown=false;
-      pathEdgeIndices=[];
       rebuildHoverLine();
     }
   });
+  // Another window comes in front while Shift is down: its keyup never gets here
+  window.addEventListener('blur', ()=>{ if(shiftDown){ shiftDown=false; rebuildHoverLine(); } });
 
   // Divider drag
   const divider = document.getElementById('divider');
@@ -3941,6 +3971,7 @@ function init(){
     } else if(activeTool==='cut2d'||activeTool==='tabflip'){
       // Hover highlight for cut/tabflip tool
       hoveredEdge2D=pickEdge2D(mx,my);
+      if(shiftDown || cutPick) rebuildHoverLine();
       schedulePaperDraw();
     } else if(activeTool==='facetex'){
       if(pcPaintActive()) pcBrushCursor2D(e);
@@ -3984,7 +4015,9 @@ function init(){
       const rect2=pc.getBoundingClientRect();
       const mx=e.clientX-rect2.left, my=e.clientY-rect2.top;
       const hit=pickEdge2D(mx,my);
-      if(hit) cut2DEdge(hit.islandId, hit.edgeKey3D, hit.type);
+      hoveredEdge2D=hit;
+      if(hit && shiftDown) rebuildHoverLine();
+      if(hit && !pcCutClick(hit.islandId)) cut2DEdge(hit.islandId, hit.edgeKey3D, hit.type);
     } else if(activeTool==='tabflip'){
       const rect2=pc.getBoundingClientRect();
       const mx=e.clientX-rect2.left, my=e.clientY-rect2.top;
@@ -4064,7 +4097,7 @@ function init(){
     }
     if(!selectionBox){ islandDrag=null; islandRotate=null; pc.classList.remove('grabbing'); drawPaper(); }
   });
-  pc.addEventListener('mouseleave', ()=>{pDrag=null;islandDrag=null;islandRotate=null;selectionBox=null;hoveredEdge2D=null;hoveredFacePoly=null;pc.classList.remove('grabbing');drawPaper();});
+  pc.addEventListener('mouseleave', ()=>{pDrag=null;islandDrag=null;islandRotate=null;selectionBox=null;hoveredEdge2D=null;hoveredFacePoly=null;pc.classList.remove('grabbing');if(cutPick) rebuildHoverLine();drawPaper();});
   pc.addEventListener('dblclick', e=>{
     if(e.button !== 0 || pcLock) return;
     const rect=pc.getBoundingClientRect();
@@ -5523,7 +5556,7 @@ function pcSetLock(lock){
   if(lock){
     undoStack = []; redoStack = []; _updateUndoButtons();      // steps of the model that was open before
     pcClearXform();
-    hoveredEdgeIdx = -1; pathEdgeIndices = []; rebuildHoverLine();
+    hoveredEdgeIdx = -1; rebuildHoverLine();
     document.getElementById('settings-modal').classList.remove('open');
     ['export-settings-modal','obj-tex-modal','color-tex-modal'].forEach(id => { const el = document.getElementById(id); if(el) el.style.display = 'none'; });
   }
@@ -7412,7 +7445,8 @@ function parseOBJ(text, fname){
   const vPos=[], vNorm=[], vUV=[];
   let curGroup='default', curMtl=null;
   const groups={};
-  const getG = n=>{ if(!groups[n]) groups[n]={name:n,tris:[],mtls:[],hasVt:false}; return groups[n] };
+  const getG = n=>{ if(!groups[n]) groups[n]={name:n,tris:[],mtls:[],src:[],hasVt:false}; return groups[n] };
+  let faceNr=0;
   // 1-based OBJ index → 0-based; negative indices count back from the latest element
   const ix = (s,n)=>{ const i=parseInt(s,10); return i<0 ? n+i : (i||1)-1; };
 
@@ -7434,7 +7468,9 @@ function parseOBJ(text, fname){
       for(let i=1;i<vts.length-1;i++){
         g.tris.push([vts[0],vts[i],vts[i+1]]);
         g.mtls.push(curMtl);
+        g.src.push(faceNr);
       }
+      faceNr++;
     }
   }
 
@@ -7460,7 +7496,7 @@ function parseOBJ(text, fname){
     });
     const mesh=new THREE.Mesh(geom,mat);
     mesh.name=g.name; scene.add(mesh);
-    objects.push({mesh,name:g.name,visible:true,texIdx:-1,matColor:mat.color.getHex(),hasUV:g.hasVt});
+    objects.push({mesh,name:g.name,visible:true,texIdx:-1,matColor:mat.color.getHex(),hasUV:g.hasVt,src:g.src});
     const _oi=objects.length-1;
     g.mtls.forEach((m,fi)=>{
       const hx=_pcHexFromMtl(m);
@@ -7733,7 +7769,7 @@ function buildEdgeMeta(){
         const ka=vk(lva),kb=vk(lvb);
         const k=ka<kb?`${ka}|${kb}`:`${kb}|${ka}`;
         if(!map.has(k)){
-          map.set(k,{key:k,va:va.clone(),vb:vb.clone(),objIdx:oi,faces:[fIdx]});
+          map.set(k,{key:k,a:ka,b:kb,va:va.clone(),vb:vb.clone(),objIdx:oi,faces:[fIdx]});
         } else {
           map.get(k).faces.push(fIdx);
         }
@@ -8191,15 +8227,20 @@ function rebuildHoverLine(){
   if(hoverLine){ scene.remove(hoverLine); hoverLine.geometry.dispose(); hoverLine.material.dispose(); hoverLine=null; }
   if(pathLines){ scene.remove(pathLines); pathLines.geometry.dispose(); pathLines.material.dispose(); pathLines=null; }
 
-  // Compute / draw shift-held path highlight between lastCutEdgeIdx and hoveredEdgeIdx
-  pathEdgeIndices = [];
-  if(shiftDown && lastCutEdgeIdx>=0 && hoveredEdgeIdx>=0 && hoveredEdgeIdx!==lastCutEdgeIdx){
-    pathEdgeIndices = findEdgePath(lastCutEdgeIdx, hoveredEdgeIdx);
+  const lineW = parseFloat(document.getElementById('v3d-line-width')?.value || 2);
+  // Shift held: the edges a click would cut or join
+  if(pcCutAim() && unfolded) schedulePaperDraw();
+  if(cutPick){
+    const pathPts = [];
+    cutPick.keys.forEach(k=>cutPick.net.edges.get(k).idx.forEach(i=>pcEdgeDisplaySegs(edgeMeta[i]).forEach(s=>pathPts.push(...s))));
+    const pgeom = new THREE.LineSegmentsGeometry();
+    pgeom.setPositions(pathPts);
+    pathLines = new THREE.LineSegments2(pgeom, makeLineMat(cutPick.join ? '#4fd1c5' : '#ffcc33', lineW * 2.5, -3));
+    scene.add(pathLines);
   }
 
   if(hoveredEdgeIdx<0) return;
   const e = edgeMeta[hoveredEdgeIdx];
-  const lineW = parseFloat(document.getElementById('v3d-line-width')?.value || 2);
   const geom = new THREE.LineSegmentsGeometry();
   const hovPts=[];
   pcEdgeDisplaySegs(e).forEach(s=>hovPts.push(...s));
@@ -8208,17 +8249,6 @@ function rebuildHoverLine(){
     isEdgeCut(e) ? '#ffffff' : '#ff8888', lineW * 2.5, -3
   ));
   scene.add(hoverLine);
-
-  if(pathEdgeIndices.length){
-    const pathPts = [];
-    pathEdgeIndices.forEach(idx=>{
-      pcEdgeDisplaySegs(edgeMeta[idx]).forEach(s=>pathPts.push(...s));
-    });
-    const pgeom = new THREE.LineSegmentsGeometry();
-    pgeom.setPositions(pathPts);
-    pathLines = new THREE.LineSegments2(pgeom, makeLineMat('#ffcc33', lineW * 2.5, -3));
-    scene.add(pathLines);
-  }
 }
 
 // ── SHIFT-PATH: find shortest chain of connected edges between two edges ────
@@ -8372,7 +8402,7 @@ function onMM(e){
   }
 
   if(pcXform){
-    if(hoveredEdgeIdx!==-1 || (pathEdgeIndices && pathEdgeIndices.length)){ hoveredEdgeIdx=-1; pathEdgeIndices=[]; rebuildHoverLine(); }
+    if(hoveredEdgeIdx!==-1){ hoveredEdgeIdx=-1; rebuildHoverLine(); }
     return;
   }
   // Always update hovered edge when model is loaded
@@ -8521,7 +8551,7 @@ function updateHoveredEdge(mx,my,rect){
     const sax=(pa.x+1)/2*sw, say=(1-(pa.y+1)/2)*sh;
     const sbx=(pb.x+1)/2*sw, sby=(1-(pb.y+1)/2)*sh;
     const screenDist=ptSegDist2D(smx,smy,sax,say,sbx,sby);
-    if(screenDist >= bestDist) return;
+    if(screenDist >= bestDist || pcCutHidden(e.key)) return;
 
     // ── Depth test (3D occlusion) ─────────────────────────────────────────────
     // Find the closest point on the edge to the cursor in screen space, then
@@ -8583,41 +8613,9 @@ function toggleCutEdge(){
   // Admin edge-debug: log instead of cutting.
   if(pcEdgeDebugActive){ pcDebugEdge(edgeMeta[hoveredEdgeIdx].key, '3D view'); return; }
 
-  // ── Shift+click: cut the entire highlighted path between the last cut
-  // edge and the hovered edge ──────────────────────────────────────────────
-  if(shiftDown && pathEdgeIndices.length>1){
-    pushUndo('Cut edge path');
-    pathEdgeIndices.forEach(idx=>{
-      const pe = edgeMeta[idx];
-      cutSet.add(pe.key);
-      manualCutSet.add(pe.key);
-    });
-    lastCutEdgeIdx = hoveredEdgeIdx;
-    // Remember the path's last edge BEFORE the path is cleared (it used to be
-    // read after, so it was always undefined).
-    const lastPe = edgeMeta[pathEdgeIndices[pathEdgeIndices.length-1]];
-    hoveredEdgeIdx = -1;
-    pathEdgeIndices = [];
-    rebuildHoverLine();
-    if(unfolded){
-      const pathIid = lastPe && faceIslandMap ? faceIslandMap.get(lastPe.objIdx*1000000+lastPe.faces[0]) : undefined;
-      // PDO: regroup the stored layout around the new cuts (it reads every cut,
-      // not just this edge). Without an edge the PDO fell through to a full
-      // re-unfold from the 3D mesh, which threw the file's whole layout away.
-      // Other models: a path can cross several pieces, and the one-edge
-      // incremental update only re-lays the pieces touching that edge — so they
-      // keep the full layout-preserving re-unfold.
-      unfold(true, (isPDOFile && lastPe) ? lastPe.key : undefined, pathIid);
-    } else {
-      faceIslandMap = null;
-      buildCutList();
-      updateStats();
-      rebuildEdgeLines();
-    }
-    return;
-  }
-
   const e=edgeMeta[hoveredEdgeIdx];
+  // Shift+click: many edges at once, see pcCutAim
+  if(pcCutClick(faceIslandMap ? faceIslandMap.get(e.objIdx*1000000+e.faces[0]) : undefined)) return;
   pushUndo(cutSet.has(e.key) ? 'Join edge' : 'Cut edge');
   if(cutSet.has(e.key)){
     cutSet.delete(e.key);
@@ -8631,7 +8629,6 @@ function toggleCutEdge(){
   lastCutEdgeIdx = hoveredEdgeIdx;
   // Clear hover so the line doesn't flicker at its old position during rebuild
   hoveredEdgeIdx = -1;
-  pathEdgeIndices = [];
   rebuildHoverLine();
   if(unfolded){
     const clickedIid = faceIslandMap ? faceIslandMap.get(e.objIdx*1000000+e.faces[0]) : undefined;
@@ -9097,6 +9094,8 @@ function applyUiScale(val){
     #v3d-settings-bar, #paper-settings, #text-format-bar { height: ${Math.round(38*s)}px !important; }
     #facetex-bar { height: ${Math.round(52*s)}px !important; padding: 0 ${Math.round(8*s)}px !important; }
     #nest-bar { height: ${Math.round(34*s)}px !important; padding: 0 ${Math.round(8*s)}px !important; gap: ${Math.round(6*s)}px !important; }
+    #cut-bar { height: ${Math.round(34*s)}px !important; padding: 0 ${Math.round(8*s)}px !important; gap: ${Math.round(4*s)}px !important; }
+    .cut-bar-info { font-size: ${Math.round(10*s)}px !important; }
     #paint-bar { height: ${Math.round(34*s)}px !important; padding: 0 ${Math.round(8*s)}px !important; gap: ${Math.round(5*s)}px !important; }
     #paint-bar .pbr-num { width: ${Math.round(34*s)}px !important; min-width: ${Math.round(34*s)}px !important; }
     #paint-recent-bar { height: ${Math.round(24*s)}px !important; padding: 0 ${Math.round(8*s)}px !important; }
@@ -9878,7 +9877,8 @@ function computePdoFoldKeys(){
   });
 }
 
-function unfold(preserveLayout, changedEdgeKey, clickedIslandId){
+// cutKeys: all edges that were cut, when it is more than changedEdgeKey (see pcCutEdges)
+function unfold(preserveLayout, changedEdgeKey, clickedIslandId, cutKeys){
   if(!objects.length) return;
   // Guard: a bare unfold() (the toolbar button) on an already-unfolded PDO
   // throws away the piece layout stored in the file and re-lays everything out
@@ -10136,6 +10136,19 @@ function unfold(preserveLayout, changedEdgeKey, clickedIslandId){
         _splitDirCache.set(tid, dir);
         return dir;
       };
+      // Many cuts at once: the parts of a piece move apart around the biggest one
+      const spread = new Map();
+      if(cutKeys){
+        const from = new Map(); // old island -> its parts -> middle
+        unfoldedPolys.forEach((poly, pi) => {
+          const parts = from.get(poly.islandId) || new Map(), c = parts.get(tempId[pi]) || {x:0, y:0, n:0};
+          poly.pts.forEach(v => { c.x += v.x; c.y += v.y; c.n++; });
+          parts.set(tempId[pi], c); from.set(poly.islandId, parts);
+        });
+        from.forEach(parts => {
+          if(parts.size > 1) pcCutSpread([...parts].map(([id, c]) => ({ id, x: c.x/c.n, y: c.y/c.n, stay: heirTids.has(id) }))).forEach((v, id) => spread.set(id, v));
+        });
+      }
       // Apply new IDs and offsets
       const newOffsets = islandOffsets.slice();
       const newAngles = islandAngles.slice();
@@ -10160,8 +10173,9 @@ function unfold(preserveLayout, changedEdgeKey, clickedIslandId){
             const isHeir = heirTids.has(tid);
             const sz = groupSize.get(tid)||1;
             // Split non-heir: nudge offset so piece moves slightly away (like OBJ/STL)
-            const nudge = (!groupIsJoin && !isHeir) ? Math.max(3, Math.sqrt(sz)*0.35) : 0;
-            const sd = nudge ? _splitDir(tid, oid) : { x: 0, y: 0 };
+            const sp = spread.get(tid);
+            const nudge = sp ? 1 : (!groupIsJoin && !isHeir) ? Math.max(3, Math.sqrt(sz)*0.35) : 0;
+            const sd = sp || (nudge ? _splitDir(tid, oid) : { x: 0, y: 0 });
             newOffsets[fid] = { x: hIo.x + sd.x*nudge, y: hIo.y + sd.y*nudge };
             newAngles[fid] = islandAngles[oid]||0;
           }
@@ -10276,12 +10290,12 @@ function unfold(preserveLayout, changedEdgeKey, clickedIslandId){
     // Find which old islandIds contain the changed edge
     const affectedOldIslands = new Set();
     oldPolys.forEach(p => {
-      if(p.edgeKeys3D && p.edgeKeys3D.some(k => k === changedEdgeKey))
+      if(p.edgeKeys3D && p.edgeKeys3D.some(k => k === changedEdgeKey || (cutKeys && cutKeys.has(k))))
         affectedOldIslands.add(p.islandId);
     });
     // Also include islands that share faces with the changed edge via edgeMeta
     edgeMeta.forEach(e => {
-      if(e.key !== changedEdgeKey) return;
+      if(e.key !== changedEdgeKey && !(cutKeys && cutKeys.has(e.key))) return;
       e.faces.forEach(fi => {
         const iid = faceIslandMap.get(e.objIdx*1000000+fi);
         if(iid !== undefined) affectedOldIslands.add(iid);
@@ -10420,6 +10434,7 @@ function unfold(preserveLayout, changedEdgeKey, clickedIslandId){
       const clickedHeir = (clickedIslandId !== undefined) ? oldIslandHeir.get(clickedIslandId) : undefined;
       const heirSet = new Set(oldIslandHeir.values());
 
+      const cutParts = new Map(); // many cuts at once: old island -> its parts, see pcCutSpread
       newIslandPolys.forEach((polys, nid) => {
         // Anchor on a face that came from the island the user clicked whenever
         // the new island contains one: that keeps the clicked piece exactly
@@ -10467,7 +10482,11 @@ function unfold(preserveLayout, changedEdgeKey, clickedIslandId){
         // result contains the clicked island's faces is anchored on them and must
         // never be nudged — even when the other piece contributed more faces.
         const isClickedHeir = (nid === clickedHeir) || (!!clickedRefNew && srcIslands.size > 1);
-        if(!isClickedHeir){
+        if(cutKeys){
+          const oid = refOldPoly.islandId;
+          if(!cutParts.has(oid)) cutParts.set(oid, []);
+          cutParts.get(oid).push({ id: nid, x: nc.x+offX, y: nc.y+offY, stay: oldIslandHeir.get(oid) === nid });
+        } else if(!isClickedHeir){
           let maxR=0;
           polys.forEach(p=>p.pts.forEach(v=>{const d=Math.hypot(v.x-nc.x,v.y-nc.y);if(d>maxR)maxR=d;}));
           const nudge = Math.max(3, maxR*0.35);
@@ -10510,6 +10529,7 @@ function unfold(preserveLayout, changedEdgeKey, clickedIslandId){
 
         islandOffsets[nid] = {x: offX, y: offY};
       });
+      cutParts.forEach(parts => pcCutSpread(parts).forEach((v, id) => { islandOffsets[id].x += v.x; islandOffsets[id].y += v.y; }));
     }
     // ────────────────────────────────────────────────────────────────────────────
 
@@ -11799,6 +11819,7 @@ function pickIsland(mx, my){
   const oy=pad-mnY*base+pOff.y;
 
   // Test in reverse order so top-drawn islands get priority
+  const mids=new Map(); // once per piece: islandCenter() goes over all triangles
   for(let i=unfoldedPolys.length-1;i>=0;i--){
     const poly=unfoldedPolys[i];
     const iid=poly.islandId;
@@ -11806,7 +11827,8 @@ function pickIsland(mx, my){
     const ang=islandAngles[iid]||0;
     function rotatedPt(px,py){
       if(!ang) return {x:ox+px*base+ioff.x*base, y:oy+py*base+ioff.y*base};
-      const c=islandCenter(iid);
+      if(!mids.has(iid)) mids.set(iid,islandCenter(iid));
+      const c=mids.get(iid);
       const rx=px-c.x, ry=py-c.y;
       return {
         x:ox+(c.x+rx*Math.cos(ang)-ry*Math.sin(ang))*base+ioff.x*base,
@@ -13012,7 +13034,8 @@ function drawPaper(){
   }
 
   // Draw cut tool hover highlight
-  if((activeTool==='cut2d'||activeTool==='tabflip') && hoveredEdge2D){
+  if(cutPick) pcDrawCutPick(ctx, scx, scy);
+  else if((activeTool==='cut2d'||activeTool==='tabflip') && hoveredEdge2D){
     const {va,vb,type,edgeKey3D,islandId}=hoveredEdge2D;
     const ax=scx(va.x,va.y,islandId), ay=scy(va.x,va.y,islandId);
     const bx=scx(vb.x,vb.y,islandId), by=scy(vb.x,vb.y,islandId);
@@ -14772,8 +14795,12 @@ function updateNestBar(){
 
 // ── 2D TOOL SYSTEM ────────────────────────────────────────────────────────────
 function setTool(t){
+  // Without a pattern cutting is the only tool, so it is always on
+  pcCutOnly=!document.getElementById('view2d').classList.contains('show');
+  if(pcCutOnly) t='cut2d';
   activeTool=t;
   if(['facecheck','facetex','cut2d','tabflip','addtext'].includes(t) && pcXform) pcClearXform();
+  pcSyncCutBar();
   ['transform','rotate','nest','cut2d','tabflip','facecheck','addtext','facetex'].forEach(id=>{
     const el=document.getElementById('tool-'+id);
     if(!el) return;
@@ -17107,9 +17134,321 @@ function cut2DEdge(islandId, edgeKey3D, type){
     cutSet.add(edgeKey3D);
     manualJoinSet.delete(edgeKey3D);
   }
+  lastCutEdgeIdx = edgeMeta.findIndex(e => e.key === edgeKey3D);   // where a path with Shift starts
   // Clear the hover highlight immediately so it doesn't flash at the old position
   hoveredEdge2D = null;
   unfold(true, edgeKey3D, islandId);
+}
+
+// ── HOLDING SHIFT WHILE CUTTING ──────────────────────────────────────────────
+// A click cuts or joins one edge. With Shift down it does many at once, and the bar of
+// the cut tool (#cut-bar) sets which ones: 'path' = from the edge that was clicked last
+// to this one, 'ring' = the same but across the parallel edges, 'loop' = on along the line.
+// Without the cut tool there is no bar, and Shift in the 3D view is always 'path'.
+// cutPick is what a click would do now. It is drawn in both views.
+let cutMode = 'path';
+const pcShiftMode = () => activeTool === 'cut2d' ? cutMode : 'path';
+let cutPick = null;       // { id, net, key, keys, join }
+let _cutNet = null;
+
+// Which triangles are one face to the eye: [object][triangle] -> number of the face.
+// A .pdo and an .obj say so themselves. In a model that is mostly loose triangles, flat
+// parts are one face, and two triangles that together look like a rectangle are too.
+function pcCutFaces(){
+  const tagged = new Map();
+  unfoldedPolys.forEach(p => { if(p.srcFace !== undefined && p.srcFace !== null) tagged.set(p.objIdx*1000000 + p.faceIdx, p.srcFace); });
+  const byObj = objects.map(() => []);
+  edgeMeta.forEach(e => { if(byObj[e.objIdx]) byObj[e.objIdx].push(e); });
+  let total = 0;
+  return objects.map((o, oi) => {
+    const g = o.mesh.geometry, idx = g.index, pos = g.attributes.position;
+    const n = Math.floor((idx ? idx.count : pos.count)/3), numbers = new Map(), first = new Map();
+    const up = Array.from({ length: n }, (_, f) => f), size = new Array(n).fill(1);
+    const top = f => { while(up[f] !== f) f = up[f] = up[up[f]]; return f; };
+    const merge = (a, b) => { a = top(a); b = top(b); if(a !== b){ up[a] = b; size[b] += size[a]; } };
+    for(let f = 0; f < n; f++){
+      const s = o.src && o.src.length === n ? o.src[f] : tagged.get(oi*1000000 + f);
+      if(s !== undefined){ if(first.has(s)) merge(f, first.get(s)); else first.set(s, f); }
+    }
+    const loose = up.map((_, f) => size[top(f)] === 1);
+    if(loose.filter(Boolean).length > n/2){
+      const pairs = byObj[oi].filter(e => e.faces.length === 2 && e.faceNormals.length === 2 && loose[e.faces[0]] && loose[e.faces[1]]);
+      pairs.forEach(e => { if(Math.abs(e.faceNormals[0].dot(e.faceNormals[1])) > 0.9998) merge(e.faces[0], e.faces[1]); });
+      const mw = o.mesh.matrixWorld, far = (f, e) => {              // the corner of f that is not on e
+        let best = null, d = -1;
+        for(let c = 0; c < 3; c++){
+          const v = new THREE.Vector3().fromBufferAttribute(pos, idx ? idx.getX(f*3 + c) : f*3 + c).applyMatrix4(mw);
+          const m = Math.min(v.distanceToSquared(e.va), v.distanceToSquared(e.vb));
+          if(m > d){ d = m; best = v; }
+        }
+        return best;
+      };
+      const corner = (a, b, c) => a.clone().sub(b).angleTo(c.clone().sub(b))*180/Math.PI;
+      const good = [];
+      pairs.forEach(e => {
+        if(e.dihedralDeg > 40 || size[top(e.faces[0])] > 1 || size[top(e.faces[1])] > 1) return;
+        const c = far(e.faces[0], e), d = far(e.faces[1], e);
+        const off = Math.max(...[corner(e.va, c, e.vb), corner(c, e.vb, d), corner(e.vb, d, e.va), corner(d, e.va, c)].map(a => Math.abs(a - 90)));
+        if(off <= 28) good.push({ e, score: off + e.dihedralDeg*0.2 });
+      });
+      good.sort((a, b) => a.score - b.score).forEach(({ e }) => {
+        if(size[top(e.faces[0])] === 1 && size[top(e.faces[1])] === 1) merge(e.faces[0], e.faces[1]);
+      });
+    }
+    return up.map((_, f) => { const s = top(f); if(!numbers.has(s)) numbers.set(s, total++); return numbers.get(s); });
+  });
+}
+
+// All edges of the visible objects as one net. Edges and points go by their place in
+// the model, so parts that are separate objects hang together too.
+function pcCutNet(){
+  const shown = objects.map(o => o.visible ? 1 : 0).join('');
+  if(_cutNet && _cutNet.meta === edgeMeta && _cutNet.shown === shown) return _cutNet;
+  const face = pcCutFaces(), edges = new Map(), points = new Map(), at = new Map(), sides = new Map(), pieces = new Map();
+  edgeMeta.forEach((e, i) => {
+    if(!objects[e.objIdx] || !objects[e.objIdx].visible || e.a === e.b) return;
+    let u = edges.get(e.key);
+    if(!u){
+      u = { key: e.key, a: e.a, b: e.b, va: e.va, vb: e.vb, n: 0, deg: e.dihedralDeg, idx: [], faces: new Set() };
+      edges.set(e.key, u);
+      [[e.a, e.va], [e.b, e.vb]].forEach(([k, v]) => { if(!points.has(k)){ points.set(k, []); at.set(k, v); } points.get(k).push(u); });
+    }
+    u.idx.push(i); u.n += e.faces.length;
+    e.faces.forEach(f => u.faces.add(face[e.objIdx][f]));
+  });
+  edges.forEach(u => {
+    u.inner = u.n > 1 && u.faces.size === 1;                       // a line inside a face
+    if(!u.inner) u.faces.forEach(f => { if(!sides.has(f)) sides.set(f, []); sides.get(f).push(u); });
+  });
+  unfoldedPolys.forEach(p => (p.edgeKeys3D || []).forEach(k => { if(!k) return; if(!pieces.has(k)) pieces.set(k, new Set()); pieces.get(k).add(p.islandId); }));
+  const between = u => (pieces.get(u.key)?.size || 0) > 1;
+  return _cutNet = { meta: edgeMeta, shown, edges, points, at, sides,
+    open: u => u.n < 2 && !between(u),                             // the border of an open model: nothing to cut
+    isCut: u => cutSet.has(u.key) || manualCutSet.has(u.key) || between(u) };
+}
+
+// The edge that goes on where u ends in point p, or null when the line stops there.
+function pcCutNext(net, u, p, inner){
+  const others = net.points.get(p).filter(o => o !== u && (inner || !o.inner));
+  if(u.n === 1){ const border = others.filter(o => o.n === 1); return border.length === 1 ? border[0] : null; }
+  const here = net.at.get(p), dir = here.clone().sub(u.a === p ? u.vb : u.va);
+  const turn = o => dir.angleTo((o.a === p ? o.vb : o.va).clone().sub(here))*180/Math.PI;
+  const shares = (o, f) => o.faces.has(f);
+  if(!inner){
+    // Around a face with many sides, such as the lid of a cylinder.
+    const wide = [...u.faces].filter(f => (net.sides.get(f) || []).length > 4);
+    if(wide.length === 1){ const o = others.filter(x => shares(x, wide[0])); if(o.length === 1 && turn(o[0]) <= 75) return o[0]; }
+    // Four edges in a point: straight across, whatever the angle.
+    if(others.length === 3){ const o = others.filter(x => ![...u.faces].some(f => shares(x, f))); if(o.length === 1) return o[0]; }
+  }
+  const list = others.map(o => ({ o, t: turn(o) })).sort((a, b) => a.t - b.t);
+  return list.length && list[0].t <= 35 && (!list[1] || list[1].t >= list[0].t + 10) ? list[0].o : null;
+}
+// Following the line: in both directions until it stops or is round.
+function pcCutLoop(net, start){
+  const seen = new Set([start.key]);
+  [start.a, start.b].forEach(p => {
+    for(let u = start;;){
+      const o = pcCutNext(net, u, p, start.inner);
+      if(!o || seen.has(o.key)) break;
+      seen.add(o.key); p = o.a === p ? o.b : o.a; u = o;
+    }
+  });
+  return [...seen];
+}
+// Parallel: from one edge to another, across every face with four sides to the edge on
+// the other side of it. Round a model there are two ways, the shortest one counts,
+// and when they are equally long the one nearest to the viewer.
+function pcCutRing(net, from, to){
+  let best = [];
+  const far = way => [...way].reduce((sum, u) => sum + activeCam.position.distanceTo(u.va) + activeCam.position.distanceTo(u.vb), 0);
+  if(from !== to && !from.inner) from.faces.forEach(f => {
+    const way = new Set([from]);
+    for(let u = from; u !== to;){
+      const s = net.sides.get(f);
+      if(!s || s.length !== 4) return;
+      const o = s.find(x => ![u.a, u.b].includes(x.a) && ![u.a, u.b].includes(x.b));
+      if(!o || way.has(o)) return;
+      way.add(o); u = o;
+      const next = [...o.faces].filter(x => x !== f);
+      if(u !== to && next.length !== 1) return;
+      f = next[0];
+    }
+    if(!best.length || way.size < best.length || (way.size === best.length && far(way) < far(best))) best = [...way];
+  });
+  return best.map(u => u.key);
+}
+// Works out cutPick from Shift and the edge under the mouse, in either view.
+// Returns true when that changed.
+function pcCutAim(){
+  const had = cutPick, flat = activeTool === 'cut2d' && hoveredEdge2D;
+  const mode = pcShiftMode(), key = !shiftDown ? null : flat ? hoveredEdge2D.edgeKey3D : hoveredEdgeIdx >= 0 ? edgeMeta[hoveredEdgeIdx].key : null;
+  cutPick = null;
+  if(!key) return !!had;
+  const net = pcCutNet(), u = net.edges.get(key), id = [mode, key, mode === 'loop' ? '' : lastCutEdgeIdx, cutSet.size].join(' ');
+  if(had && had.id === id && had.net === net){ cutPick = had; return false; }
+  if(!u) return !!had;
+  if(mode === 'path'){
+    const to = u.idx[0], path = lastCutEdgeIdx >= 0 && lastCutEdgeIdx !== to ? findEdgePath(lastCutEdgeIdx, to) : [];
+    const keys = path.map(i => edgeMeta[i].key).filter(k => net.edges.has(k) && !net.open(net.edges.get(k)));
+    if(keys.length) cutPick = { id, net, key, keys: new Set(keys), join: false };
+  } else {
+    const last = mode === 'ring' && lastCutEdgeIdx >= 0 ? net.edges.get(edgeMeta[lastCutEdgeIdx]?.key) : null;
+    const all = mode === 'loop' ? pcCutLoop(net, u) : last ? pcCutRing(net, last, u) : [];
+    // Only cut edges here (the last clicked one may just have been joined): join them again
+    const join = net.isCut(u) && (mode === 'loop' || all.every(k => k === last.key || net.isCut(net.edges.get(k))));
+    const keys = all.filter(k => { const o = net.edges.get(k); return !net.open(o) && net.isCut(o) === join; });
+    if(keys.length) cutPick = { id, net, key, keys: new Set(keys), join };
+  }
+  return !!(had || cutPick);
+}
+// Lines inside a flat face can't be seen, so a loop doesn't start there.
+function pcCutHidden(key){
+  if(!shiftDown || pcShiftMode() === 'path') return false;
+  const u = pcCutNet().edges.get(key);
+  return !!u && u.inner && u.deg <= 1;
+}
+// A click with Shift down. piece: the clicked piece, it stays in place.
+// Returns false when there is only one edge to do.
+function pcCutClick(piece){
+  if(!cutPick || cutPick.keys.size < 2) return false;
+  const { keys, join, key } = cutPick;
+  lastCutEdgeIdx = edgeMeta.findIndex(e => e.key === key);
+  hoveredEdgeIdx = -1; hoveredEdge2D = null;                       // no line left at the old place
+  rebuildHoverLine();
+  pcCutEdges([...keys], join, key, piece);
+  return true;
+}
+
+// Cuts or joins many edges in one undo step.
+function pcCutEdges(keys, join, first, piece){
+  if(keys.includes(first)) keys = [first, ...keys.filter(k => k !== first)];
+  const free = k => { cutSet.delete(k); manualCutSet.delete(k); autoCutSet.delete(k); manualJoinSet.add(k); };
+  if(!join || !unfolded){
+    pushUndo(join ? 'Join edges' : 'Cut edge path');
+    keys.forEach(k => { if(join) free(k); else { cutSet.add(k); manualCutSet.add(k); manualJoinSet.delete(k); } });
+    if(unfolded){ unfold(true, keys[0], piece, new Set(keys)); return; }
+    faceIslandMap = null;
+    buildCutList(); rebuildEdgeLines();
+    return;
+  }
+  // Two pieces come together along one edge: the clicked piece stays, else the biggest,
+  // and the other one is laid against it as it is. More edges between the two are only
+  // joined where the paper then really lies side by side; the rest has to stay cut.
+  // (One by one with unfold() this took seconds in a big model.)
+  const sides = new Map(), parts = new Map();
+  unfoldedPolys.forEach(p => {
+    if(!parts.has(p.islandId)) parts.set(p.islandId, []);
+    parts.get(p.islandId).push(p);
+    (p.edgeKeys3D || []).forEach(k => { if(k){ if(!sides.has(k)) sides.set(k, []); sides.get(k).push(p); } });
+  });
+  const two = k => { const l = sides.get(k) || [], q = l.find(p => p.islandId !== l[0].islandId); return q ? [l[0], q] : null; };
+  const ends = (p, k) => {                                         // the ends of edge k in triangle p, in a fixed order
+    const i = p.edgeKeys3D.indexOf(k), n = (i + 1)%3, v = p.vkeys3D;
+    return v[i] < v[n] ? [p.pts[i], p.pts[n]] : [p.pts[n], p.pts[i]];
+  };
+  const flush = k => {
+    const [p, q] = sides.get(k) || []; if(!q || p.islandId !== q.islandId) return false;
+    const a = ends(p, k), b = ends(q, k);
+    return Math.max(Math.hypot(a[0].x - b[0].x, a[0].y - b[0].y), Math.hypot(a[1].x - b[1].x, a[1].y - b[1].y)) < 0.05;
+  };
+  if(!keys.some(k => two(k) || flush(k))){ cut2DEdge(piece, first, 'cut'); return; }   // a cut inside one piece: as with a single edge
+  pushUndo('Join edges');
+  const turned = new Map();                                        // turned pieces: put the turn into their points
+  keys.forEach(k => (sides.get(k) || []).forEach(({ islandId: id }) => { if(islandAngles[id]) turned.set(id, islandCenter(id)); }));
+  turned.forEach((c, id) => {
+    const cs = Math.cos(islandAngles[id]), sn = Math.sin(islandAngles[id]);
+    parts.get(id).forEach(p => p.pts.forEach(v => { const x = v.x - c.x, y = v.y - c.y; v.x = c.x + cs*x - sn*y; v.y = c.y + sn*x + cs*y; }));
+    islandAngles[id] = 0;
+  });
+  keys.forEach(k => {
+    const pair = two(k); if(!pair) return;
+    const weight = p => p.islandId === piece ? Infinity : parts.get(p.islandId).length;
+    const [a, b] = weight(pair[0]) >= weight(pair[1]) ? pair : [pair[1], pair[0]];
+    const [d0, d1] = ends(a, k), [s0, s1] = ends(b, k).map(v => ({ x: v.x, y: v.y }));
+    const turn = Math.atan2(d1.y - d0.y, d1.x - d0.x) - Math.atan2(s1.y - s0.y, s1.x - s0.x), cs = Math.cos(turn), sn = Math.sin(turn);
+    const from = b.islandId, to = a.islandId;
+    parts.get(from).forEach(p => {
+      p.pts.forEach(v => { const x = v.x - s0.x, y = v.y - s0.y; v.x = d0.x + cs*x - sn*y; v.y = d0.y + sn*x + cs*y; });
+      p.islandId = to; parts.get(to).push(p);
+    });
+    parts.delete(from);
+    free(k);
+  });
+  keys.forEach(k => { if((cutSet.has(k) || manualCutSet.has(k)) && flush(k)) free(k); });
+  buildEdgeMeta(); buildFaceIslandMap();
+  if(isPDOFile) cutSet = new Set([...manualCutSet, ...autoCutSet]);
+  else { syncCutSetFromPolys(); syncCutSetFromEdgeMeta(); }
+  rebuildEdgeLines(); updateStats(); drawPaper();
+}
+
+// Many cuts at once can leave a row of pieces behind. Moves them apart around the one
+// that stays, so they don't lie against each other: list of { id, x, y, stay }.
+function pcCutSpread(list){
+  const out = new Map(), stay = list.find(p => p.stay) || list[0];
+  let near = Infinity;
+  list.forEach((p, i) => list.forEach((q, j) => { if(j > i) near = Math.min(near, Math.hypot(p.x - q.x, p.y - q.y)); }));
+  const f = Math.max(0.15, Math.min(1.5, 5/(near || 1)));
+  list.forEach(p => {
+    if(p === stay) return;
+    let x = (p.x - stay.x)*f, y = (p.y - stay.y)*f, d = Math.hypot(x, y);
+    if(d < 1e-6){ x = y = d = 1; }                                 // a hole in the middle: to the side
+    const far = Math.max(d, 5)/Math.hypot(x, y);
+    out.set(p.id, { x: x*far, y: y*far });
+  });
+  return out;
+}
+
+// In the pattern: the edges a click would cut (red) or join (green).
+function pcDrawCutPick(ctx, sx, sy){
+  ctx.save();
+  ctx.setLineDash([]); ctx.lineCap = 'round'; ctx.lineWidth = 3.5;
+  ctx.strokeStyle = cutPick.join ? 'rgba(79,209,197,0.95)' : 'rgba(245,101,101,0.95)';
+  ctx.beginPath();
+  unfoldedPolys.forEach(p => (p.edgeKeys3D || []).forEach((k, i) => {
+    if(!cutPick.keys.has(k)) return;
+    const v = p.pts[i], w = p.pts[(i + 1)%3];
+    ctx.moveTo(sx(v.x, v.y, p.islandId), sy(v.x, v.y, p.islandId)); ctx.lineTo(sx(w.x, w.y, p.islandId), sy(w.x, w.y, p.islandId));
+  }));
+  ctx.stroke();
+  ctx.restore();
+}
+
+// The bar. It belongs to the pattern window; without a pattern it sits under the 3D
+// tools, where the button of the cut tool then is too.
+function setCutMode(m){
+  cutMode = m;
+  document.querySelectorAll('#cut-bar [data-cut]').forEach(b => {
+    b.classList.toggle('on', b.dataset.cut === m);
+    if(b.dataset.cut === m) document.getElementById('cut-bar-text').textContent = b.title;
+  });
+}
+// Alt while Shift is down and the bar is there. The browser must not open its menu then.
+function pcCutAlt(e){
+  if(!shiftDown || activeTool !== 'cut2d' || !e.key || !e.key.startsWith('Alt')) return false;   // 'Alt' or 'AltGraph'
+  e.preventDefault();
+  return true;
+}
+let pcCutOnly = false;    // no pattern yet, see setTool
+// Shown while a click cuts: not while an object is being moved, turned or scaled.
+function pcSyncCutBar(){
+  const on = activeTool === 'cut2d' && !pcXform;
+  document.getElementById('cut-bar').classList.toggle('show', on);
+  document.getElementById('vc-cut').classList.toggle('on', on);
+}
+// When the pattern window opens or closes.
+function pcPlaceCutBar(){
+  const flat = document.getElementById('view2d').classList.contains('show'), bar = document.getElementById('cut-bar');
+  const above = document.getElementById(flat ? 'p2d-tools' : 'v3d-tools-bar');
+  document.getElementById('vc-cut').style.display = flat ? 'none' : '';
+  document.getElementById('vc-seams').style.display = flat ? '' : 'none';   // the model only opens along its cuts once it is unfolded
+  if(bar.previousElementSibling !== above){ above.after(bar); if(bar.classList.contains('show')) requestAnimationFrame(() => onResize()); }
+  if(flat === pcCutOnly) setTool('transform');                     // a new pattern starts with this tool; without one it becomes the cut tool
+}
+function pcInitCutBar(){
+  new MutationObserver(pcPlaceCutBar).observe(document.getElementById('view2d'), { attributes: true, attributeFilter: ['class'] });
+  pcPlaceCutBar();
+  setCutMode(cutMode);
 }
 
 // Hit-test 2D edges for the cut tool.
@@ -17130,13 +17469,15 @@ function pickEdge2D(mx,my){
     const io=islandOffsets[iid]||{x:0,y:0};
     const ang=islandAngles[iid]||0;
     if(ang){
-      const c=islandCenter(iid);
+      if(!mids.has(iid)) mids.set(iid,islandCenter(iid));
+      const c=mids.get(iid);
       const rx=x-c.x, ry=y-c.y;
       x=c.x+rx*Math.cos(ang)-ry*Math.sin(ang);
       y=c.y+rx*Math.sin(ang)+ry*Math.cos(ang);
     }
     return {x:ox+x*base+io.x*base, y:oy+y*base+io.y*base};
   }
+  const mids=new Map(); // middle of each turned piece, see pickIsland
   function sx2(x,y,iid){return spt(x,y,iid).x;}
   function sy2(x,y,iid){return spt(x,y,iid).y;}
 
@@ -17183,6 +17524,7 @@ function pickEdge2D(mx,my){
     const info=edgeInfo.get(k);
     if(!info.edgeKey3D) return;
     if(trueBoundary.has(info.edgeKey3D)) return; // real open mesh border, skip
+    if(pcCutHidden(info.edgeKey3D)) return;
 
     const ax=sx2(info.va.x,info.va.y,info.iid),ay=sy2(info.va.x,info.va.y,info.iid);
     const bx2=sx2(info.vb.x,info.vb.y,info.iid),by2=sy2(info.vb.x,info.vb.y,info.iid);
@@ -19675,6 +20017,7 @@ const PC_GZ_HOT = 0xffe14d;
 function pcSyncCutHint(){
   const h=document.getElementById('v3d-cut-hint'); if(!h) return;
   h.style.display = (pcXform || activeTool==='facecheck' || activeTool==='facetex') ? 'none' : 'block';
+  pcSyncCutBar();
 }
 function pcClearXform(){
   pcXform = null;
@@ -19689,7 +20032,7 @@ function pcSetXform(idx, mode){
   if(['facecheck','facetex','cut2d','tabflip','addtext','rotate'].includes(activeTool)) setTool('transform');
   pcXform = {idx, mode};
   pcSyncCutHint();
-  try{ hoveredEdgeIdx=-1; pathEdgeIndices=[]; rebuildHoverLine(); }catch(err){}
+  try{ hoveredEdgeIdx=-1; rebuildHoverLine(); }catch(err){}
   pcBuildGizmo(mode);
   buildVisPanel();
   try{ poke3D(1500); }catch(e){}
@@ -20117,7 +20460,7 @@ function clearAll(){
   _loadedPdoBytes=null; _loadedPdoName=null;
   try{ pcUploadHiddenObjs.clear(); if(pcHideObjectsActive) pcSetHideObjects(false); }catch(e){}
   islandOffsets=[]; islandCount=0; tabFlipSet=new Set();
-  unfolded=false; modelLoaded=false; hoveredEdgeIdx=-1; lastCutEdgeIdx=-1; pathEdgeIndices=[]; faceTexMap=new Map(); hoveredFacePoly=null; clearFaceTexMeshes();
+  unfolded=false; modelLoaded=false; hoveredEdgeIdx=-1; lastCutEdgeIdx=-1; faceTexMap=new Map(); hoveredFacePoly=null; clearFaceTexMeshes();
   baseBBox=null; modelScaleFactor=1;
   document.getElementById('bbox-section').classList.remove('show');
   document.getElementById('v3d-settings-bar').classList.remove('show');
@@ -20137,7 +20480,7 @@ function clearAll(){
   // Clear overlays (text + images added to the pattern)
   overlays=[]; pcPdoPlaced.clear();
   overlayIdCounter=0;
-  selectedOverlay=null;
+  selectedOverlay=null; _cutNet=cutPick=null;
   if(typeof selectedOverlays !== 'undefined') selectedOverlays.clear();
   const overlayContainer=document.getElementById('overlay-handles');
   if(overlayContainer) overlayContainer.innerHTML='';
@@ -20408,7 +20751,7 @@ async function buildPapBlob(){
       const pos  = g.attributes.position?.array ? Array.from(g.attributes.position.array)  : [];
       const uv   = g.attributes.uv?.array       ? Array.from(g.attributes.uv.array)        : [];
       const norm = g.attributes.normal?.array   ? Array.from(g.attributes.normal.array)    : [];
-      return { name:o.name, visible:o.visible, texIdx:o.texIdx, matColor:o.matColor, pos, uv, norm };
+      return { name:o.name, visible:o.visible, texIdx:o.texIdx, matColor:o.matColor, src:o.src, pos, uv, norm };
     });
 
     // Serialize textures — convert blob URLs to base64 so file is self-contained
@@ -21450,7 +21793,7 @@ async function loadPap(pap){
     const mesh = new THREE.Mesh(geom, mat);
     mesh.name = od.name;
     scene.add(mesh);
-    objects.push({mesh, name:od.name, visible:od.visible, texIdx:-1, matColor:od.matColor||0x99aabb});
+    objects.push({mesh, name:od.name, visible:od.visible, texIdx:-1, matColor:od.matColor||0x99aabb, src:od.src});
     mesh.visible = od.visible;
   }
 
@@ -22011,7 +22354,7 @@ return pcWithLock({
   unfold, redrawPaper, pZoom, pFit, nestPieces, nestSelectAll, nestSelectNone, exportPages, exportCutFiles, exportPDO, regMarksChanged, toggleExportMenu, showExportSub, hideExportSubSoon,
   openExportSettings, closeExportSettings, onPdfModeChange, setExpDpi, setExpPdfDpi, setExpPdfVecDpi, doExport,
   exportModel3D, exportTextures,
-  reset, fullReset, removeCut, setTool, rebuildEdgeLines,
+  reset, fullReset, removeCut, setTool, setCutMode, rebuildEdgeLines,
   toggleHelp, showVersionInfo, toggleBboxDisplay, toggleViewSettings, applyFov,
   openPreferences, closePreferences, applyUiScale,
   // Overlay tools
