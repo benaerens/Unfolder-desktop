@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Papercraft Unfolder
+Comment=Unfold 3D models into printable papercraft
+Exec=papercraft-unfolder %F
+Icon=${SNAP}/meta/gui/icon.png
+Terminal=false
+Categories=Graphics;3DGraphics;
+StartupWMClass=papercraft-unfolder
