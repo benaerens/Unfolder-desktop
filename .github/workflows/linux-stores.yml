@@ -1,0 +1,76 @@
+name: Linux store packages
+
+# Builds the package for the Snap Store and tries out the one for Arch Linux, both from the
+# .deb of the release. Starts only by hand (Actions > Linux store packages > Run workflow) and
+# publishes nothing: the packages and a picture of each running app are under "Artifacts".
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  snap:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: snapcore/action-build@v1
+        id: build
+      - name: Install and start it
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb imagemagick dbus-x11
+          sudo snap install --dangerous ${{ steps.build.outputs.snap }}
+          snap connections papercraft-unfolder
+          cat > /tmp/try.sh <<'EOF'
+          papercraft-unfolder &
+          sleep 25
+          import -window root snap-running.png
+          pgrep -x papercraft-unfo
+          EOF
+          xvfb-run -a -s "-screen 0 1366x860x24" dbus-run-session -- bash /tmp/try.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: snap
+          path: |
+            *.snap
+            snap-running.png
+
+  arch:
+    runs-on: ubuntu-24.04
+    container: archlinux:base-devel
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build, check, install and start it
+        run: |
+          pacman -Syu --noconfirm --needed namcap xorg-server-xvfb xorg-xauth imagemagick dbus ttf-dejavu
+          useradd -m builder
+          echo 'builder ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/builder
+          chown -R builder arch
+          cd arch
+          sudo -u builder makepkg -si --noconfirm
+          sudo -u builder bash -c 'makepkg --printsrcinfo > .SRCINFO'
+          namcap PKGBUILD *.pkg.tar.zst || true
+          pacman -Ql papercraft-unfolder-bin
+          ldd /usr/bin/papercraft-unfolder | grep 'not found' && exit 1
+          cat > /tmp/try.sh <<'EOF'
+          papercraft-unfolder &
+          sleep 20
+          import -window root /home/builder/arch-running.png
+          pgrep -x papercraft-unfo
+          EOF
+          sudo -u builder xvfb-run -a -s "-screen 0 1366x860x24" dbus-run-session -- bash /tmp/try.sh
+      - name: Collect
+        if: always()
+        run: cp /home/builder/arch-running.png arch/ || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: arch
+          include-hidden-files: true
+          path: |
+            arch/*.pkg.tar.zst
+            arch/PKGBUILD
+            arch/.SRCINFO
+            arch/arch-running.png
