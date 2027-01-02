@@ -1,0 +1,49 @@
+# Papercraft Unfolder for the Snap Store. It packs the .deb of the GitHub release, so it is
+# exactly the same app. For a new version: change `version` and the checksum of the .deb.
+name: papercraft-unfolder
+title: Papercraft Unfolder
+base: core24
+version: '1.0.20'
+summary: Unfold 3D models into papercraft patterns you can print
+description: |
+  Papercraft Unfolder turns 3D models into paper models you can build yourself.
+  Open a model, click Unfold, and you get a pattern with fold lines and glue
+  tabs, laid out on pages that fit your printer.
+
+  * Opens OBJ, STL, 3DS, FBX, PLY, PDO and PAP
+  * 3D model and pattern side by side: choose your own cut lines, join and
+    split pieces
+  * Colors, pictures, gradients, text and a paint brush
+  * Exports PDF, PNG, JPG, SVG and DXF for cutting machines, PDO, OBJ, STL,
+    3DS and FBX
+  * Works offline, without an account and without ads, in 22 languages
+
+  To open files on a USB stick, allow it once with:
+  sudo snap connect papercraft-unfolder:removable-media
+website: https://www.papercraftplaza.com/
+source-code: https://github.com/benaerens/Unfolder-desktop
+issues: https://github.com/benaerens/Unfolder-desktop/issues
+icon: snap/gui/icon.png
+grade: stable
+confinement: strict
+compression: lzo
+
+platforms:
+  amd64:
+
+apps:
+  papercraft-unfolder:
+    command: usr/bin/papercraft-unfolder
+    extensions: [gnome]
+    plugs:
+      - home
+      - removable-media
+
+parts:
+  app:
+    plugin: dump
+    source: https://github.com/benaerens/Unfolder-desktop/releases/download/v1.0.20/Papercraft.Unfolder_1.0.20_amd64.deb
+    source-type: deb
+    source-checksum: sha256/882dbc9c716d889b5c6c47e5ecbcb41593e875b8f2a9dc32330bcae2e639d47a
+    prime:
+      - usr/bin/papercraft-unfolder
