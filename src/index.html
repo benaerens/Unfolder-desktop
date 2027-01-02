@@ -28,12 +28,6 @@ html{ zoom: 1; }
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:'Rajdhani',sans-serif;font-size:14px}
 #app{display:flex;flex-direction:column;height:100vh;width:100%}
-#pc-ad-banner{
-  position:fixed;bottom:0;left:0;right:0;z-index:90;
-  display:flex;align-items:center;justify-content:center;gap:10px;
-  background:transparent;
-  height:50px;overflow:hidden;pointer-events:auto;
-}
 
 /* The language choice in the preferences, from the plugin PCP Languages */
 #pc-languages:not(:has(.pcp-languages)){display:none}
@@ -1262,8 +1256,7 @@ function pcDesktopDetect(){
   var isMac=/Mac/i.test(ua)||/Mac/i.test(plat);
   if(/Windows|Win32|Win64/i.test(ua)){os='windows';label='We detected Windows.';}
   else if(isMac){os='mac-arm';label='We detected macOS — newer Macs (M1/M2/M3) use Apple Silicon, older Macs use Intel.';}
-  else if(/Linux|X11/i.test(ua)&&!/Android/i.test(ua)){os='linux';label='We detected Linux.';}
-  else if(/Android|iPhone|iPad|iPod/i.test(ua)){label='The desktop app needs Windows, macOS or Linux — open this on a computer to download.';}
+  else if(/Linux|X11/i.test(ua)){os='linux';label='We detected Linux.';}
   document.querySelectorAll('#pc-desktop-modal .pcu-btn').forEach(function(b){b.classList.remove('pcu-primary');});
   if(os){var el=document.querySelector('#pc-desktop-modal .pcu-btn[data-os="'+os+'"]');if(el)el.classList.add('pcu-primary');}
   var n=document.getElementById('pcu-dl-note');if(n)n.textContent=label;
@@ -1301,7 +1294,7 @@ document.querySelectorAll('#pc-desktop-modal a[href]').forEach(function(a){
 // skip the modal and fetch the right installer at once. The modal still
 // opens when the choice can't be made for the user: Macs where Apple
 // Silicon vs Intel can't be detected (only Chromium exposes the CPU
-// architecture), and phones/unknown platforms (the modal explains).
+// architecture), and unknown platforms (the modal explains).
 var PCU_DL_URLS = {
   'windows':   'https://github.com/benaerens/Unfolder-desktop/releases/latest/download/Papercraft.Unfolder-windows-x64-setup.exe',
   'mac-arm':   'https://github.com/benaerens/Unfolder-desktop/releases/latest/download/Papercraft.Unfolder-macos-aarch64.dmg',
@@ -1317,7 +1310,7 @@ function pcDesktopGo(os){
 function pcDesktopDirect(){
   var ua=navigator.userAgent, plat=(navigator.platform||'');
   if(/Windows|Win32|Win64/i.test(ua)){ pcDesktopGo('windows'); return; }
-  if(/Linux|X11/i.test(ua) && !/Android/i.test(ua)){ pcDesktopGo('linux'); return; }
+  if(/Linux|X11/i.test(ua)){ pcDesktopGo('linux'); return; }
   if(/Mac/i.test(ua)||/Mac/i.test(plat)){
     try{
       if(navigator.userAgentData && navigator.userAgentData.getHighEntropyValues){
@@ -1566,7 +1559,7 @@ function pcDesktopDirect(){
               var os='';
               if(/Windows|Win32|Win64/i.test(ua))os=' — for Windows';
               else if(/Mac/i.test(ua)||/Mac/i.test(plat))os=' — for macOS';
-              else if(/Linux|X11/i.test(ua)&&!/Android/i.test(ua))os=' — for Linux';
+              else if(/Linux|X11/i.test(ua))os=' — for Linux';
               el.textContent=os;
             }
             if(document.readyState!=='loading')pcUzDetect();
@@ -3111,7 +3104,6 @@ function restoreSnapshot(snap){
   }
   if(snap.faceTexMap) faceTexMap = new Map(snap.faceTexMap);
   else faceTexMap = new Map();
-  rebuildFaceTexMeshes();
 }
 
 function pushUndo(label){
@@ -3177,8 +3169,8 @@ function undo(){
   restoreSnapshot(snap);
   // Re-apply model scale to meshes
   objects.forEach(o=>o.mesh.scale.setScalar(modelScaleFactor));
-  buildEdgeMeta();
-  rebuildEdgeLines();
+  if(unfolded && (isPDOFile || snap.pdoPolyState)) objects.forEach(o=>o.mesh.updateMatrixWorld(true));   // the edges and lines come below
+  else { buildEdgeMeta(); rebuildEdgeLines(); }
   rebuildFaceTexMeshes();
   if(checkedFace) applyFaceCheckHighlight3D(checkedFace.objIdx, checkedFace.faceIdx);
   clearHoverFace();
@@ -3231,8 +3223,8 @@ function redo(){
   const savedOff  = {x: pOff.x, y: pOff.y};
   restoreSnapshot(snap);
   objects.forEach(o=>o.mesh.scale.setScalar(modelScaleFactor));
-  buildEdgeMeta();
-  rebuildEdgeLines();
+  if(unfolded && (isPDOFile || snap.pdoPolyState)) objects.forEach(o=>o.mesh.updateMatrixWorld(true));   // the edges and lines come below
+  else { buildEdgeMeta(); rebuildEdgeLines(); }
   rebuildFaceTexMeshes();
   if(checkedFace) applyFaceCheckHighlight3D(checkedFace.objIdx, checkedFace.faceIdx);
   clearHoverFace();
@@ -3319,7 +3311,7 @@ function init(){
 
   // Any user input anywhere keeps the 3D view rendering at full rate for a
   // moment (see poke3D/animate); idle time drops to a 500 ms heartbeat.
-  ['pointerdown','pointermove','wheel','keydown','touchstart','touchmove']
+  ['pointerdown','pointermove','wheel','keydown']
     .forEach(ev => document.addEventListener(ev, () => poke3D(1500), {passive:true, capture:true}));
   poke3D(4000); // render freely during startup
 
@@ -4062,7 +4054,7 @@ function init(){
   pc.addEventListener('mousemove', e=>{
     const rect=pc.getBoundingClientRect();
     const mx=e.clientX-rect.left, my=e.clientY-rect.top;
-    if(pDrag){pOff.x=pDrag.ox+(e.clientX-pDrag.x);pOff.y=pDrag.oy+(e.clientY-pDrag.y);schedulePaperDraw();}
+    if(pDrag){pOff.x=pDrag.ox+(e.clientX-pDrag.x);pOff.y=pDrag.oy+(e.clientY-pDrag.y);schedulePaperPart();}
     else if(islandDrag && islandDrag.multi){
       hoveredEdge2D=null;
       // First real movement → commit the drag's pre-move undo snapshot
@@ -4080,7 +4072,7 @@ function init(){
           ov.py = origPos.py + dy;
         });
       }
-      schedulePaperDraw();
+      schedulePaperPart();
     } else if(islandRotate && !islandRotate._fromHandle){
       let ang=Math.atan2(my-islandRotate.cy,mx-islandRotate.cx);
       let delta=ang-islandRotate.startAngle;
@@ -4120,21 +4112,22 @@ function init(){
       } else {
         islandAngles[islandRotate.islandId]=(islandRotate.origAngles.get(islandRotate.islandId)||0)+delta;
       }
-      schedulePaperDraw();
+      schedulePaperPart();
     } else if(selectionBox){
       selectionBox.curX=mx; selectionBox.curY=my;
-      schedulePaperDraw();
+      schedulePaperPart();
     } else if(activeTool==='cut2d'||activeTool==='tabflip'){
       // Hover highlight for cut/tabflip tool
-      hoveredEdge2D=pickEdge2D(mx,my);
-      schedulePaperDraw();
+      const was=hoveredEdge2D, now=hoveredEdge2D=pickEdge2D(mx,my);
+      if(was!==now && !(was && now && was.edgeKey3D===now.edgeKey3D && was.islandId===now.islandId && was.type===now.type && was.va===now.va)) schedulePaperPart();
     } else if(activeTool==='facetex'){
       if(pcPaintActive()) pcBrushCursor2D(e);
       if(_paintStroke && _paintStroke.is2D){
         pcPaintAdvance(pcPaint2DHit, mx, my);
       } else if(!pcPaintActive()){
+        const was=hoveredFacePoly;
         hoveredFacePoly=pickFacePoly(mx,my);
-        schedulePaperDraw();
+        if(was!==hoveredFacePoly) schedulePaperPart();
       }
     }
   });
@@ -4251,9 +4244,9 @@ function init(){
       }
       selectionBox=null;
     }
-    if(!selectionBox){ islandDrag=null; islandRotate=null; pc.classList.remove('grabbing'); drawPaper(); }
+    if(!selectionBox){ islandDrag=null; islandRotate=null; pc.classList.remove('grabbing'); schedulePaperPart(); }
   });
-  pc.addEventListener('mouseleave', ()=>{pDrag=null;islandDrag=null;islandRotate=null;selectionBox=null;hoveredEdge2D=null;hoveredFacePoly=null;pc.classList.remove('grabbing');drawPaper();});
+  pc.addEventListener('mouseleave', ()=>{pDrag=null;islandDrag=null;islandRotate=null;selectionBox=null;hoveredEdge2D=null;hoveredFacePoly=null;pc.classList.remove('grabbing');schedulePaperPart();});
   pc.addEventListener('dblclick', e=>{
     if(e.button !== 0 || pcLooks()) return;
     const rect=pc.getBoundingClientRect();
@@ -4398,9 +4391,11 @@ function onResize(skipPaper){
   const pw = document.getElementById('paper-wrap');
   const pc = document.getElementById('paper-canvas');
 
-  pc.width = pw.clientWidth||380;
-  pc.height = pw.clientHeight||400;
-  if(unfolded) drawPaper();
+  const pcW = pw.clientWidth||380, pcH = pw.clientHeight||400;
+  if(pc.width !== pcW || pc.height !== pcH){
+    pc.width = pcW; pc.height = pcH;                           // this also clears it: draw at once
+    if(unfolded) drawPaperNow();
+  } else if(unfolded) drawPaper();
 
 }
 
@@ -5830,7 +5825,7 @@ function pcWithLock(api){
     if(PC_LOCK_ALLOWED.has(name) || typeof api[name] !== 'function'){ out[name] = api[name]; return; }
     out[name] = function(...args){
       if(pcLooks() && name === 'setTool' && args[0] === 'facecheck') return setTool(activeTool === 'facecheck' ? 'transform' : 'facecheck');
-      if(!pcLock) return api[name](...args);                   // on a phone the buttons of the tools aren't there
+      if(!pcLock) return api[name](...args);                 
       if(name === 'showExportSub') return;                     // opens by just pointing at it
       if(['buildPapBlob','captureScreenshot','getLoadedPdo'].includes(name)) throw new Error('This file is locked');
       pcShowLock();
@@ -8005,6 +8000,23 @@ function makeLineMat(color, linewidth, polygonOffsetFactor){
   return mat;
 }
 
+// The corners of a shape (three per triangle) with their keys, and the key of the edge from
+// every corner to the next one. Same rounding as in buildEdgeMeta/unfoldMesh, so they match
+// e.key. Kept until the shape changes.
+const _pcCornerKeys = new WeakMap();
+function pcCornerKeys(geom){
+  const posA=geom.attributes.position, idxA=geom.index, had=_pcCornerKeys.get(geom);
+  if(had && had.posA===posA && had.version===posA.version && had.idxA===idxA) return had;
+  const total=idxA?idxA.count:posA.count, PX=new Float64Array(total), PY=new Float64Array(total), PZ=new Float64Array(total), KS=new Array(total), EK=new Array(total);
+  for(let i=0;i<total;i++){
+    const li=idxA?idxA.getX(i):i, x=PX[i]=posA.getX(li), y=PY[i]=posA.getY(li), z=PZ[i]=posA.getZ(li);
+    KS[i]=`${Math.round(x*5000)},${Math.round(y*5000)},${Math.round(z*5000)}`;
+  }
+  for(let i=0;i<total;i++){ const a=KS[i], b=KS[i%3===2?i-2:i+1]; EK[i]=a<b?a+'|'+b:b+'|'+a; }
+  const now={posA,version:posA.version,idxA,PX,PY,PZ,KS,EK};
+  _pcCornerKeys.set(geom,now);
+  return now;
+}
 function rebuildEdgeLines(){
   removeEdgeLines();
   if(!modelLoaded) return;
@@ -8023,50 +8035,32 @@ function rebuildEdgeLines(){
   // boundary (i.e. it's an interior edge that was cut to separate islands)
   // then it is a cut seam.  This avoids all faceIdx / islandId / cutSet issues.
   if(unfolded && unfoldedPolys.length){
-    // Build true mesh boundary set (edges with only 1 face = open border, never a cut)
-    const trueMeshBoundary = computeTrueMeshBoundary();
+    // True mesh boundary: edges with only 1 face = open border, never a cut
+    const topo = pcGetPatternTopology(), trueMeshBoundary = topo.trueMeshBoundary;
 
     // Build edgeKey3D -> edgeMeta entry lookup for world-space positions
     const edgeMetaByKey = new Map();
     edgeMeta.forEach(e=>edgeMetaByKey.set(e.key, e));
 
-    // Count how many times each 2D edge key appears across all polys within an island.
-    // An edge that appears exactly once on an island boundary is an outer boundary edge.
-    // If its 3D counterpart is not a true mesh boundary → it's a cut seam.
-    const edgeFaceCount2D = new Map(); // "iid:2Dkey" -> count
-    unfoldedPolys.forEach(poly=>{
-      const [a,b,c] = poly.pts;
-      const iid = poly.islandId;
-      [[a,b],[b,c],[c,a]].forEach(([va,vb])=>{
-        const ka=`${Math.round(va.x*1000)},${Math.round(va.y*1000)}`;
-        const kb=`${Math.round(vb.x*1000)},${Math.round(vb.y*1000)}`;
-        const k=`${iid}:${ka<kb?ka+'|'+kb:kb+'|'+ka}`;
-        edgeFaceCount2D.set(k,(edgeFaceCount2D.get(k)||0)+1);
-      });
-    });
-
-    // Collect edgeKey3D for each 2D boundary edge (count===1)
+    // Every side of a piece (an edge that is in it once) whose 3D counterpart is not a true
+    // mesh boundary → it's a cut seam.
     // An interior edge whose two faces are in the SAME island is an attached seam,
     // not a cut — even if its 2D copies sit slightly apart (PDO precision). Such an
     // edge appears in only one island, so we skip it here to match the 2D pattern.
-    const _ek3dIslands = new Map();
-    unfoldedPolys.forEach(p=>{ if(!p.edgeKeys3D) return; p.edgeKeys3D.forEach(ek=>{ if(!ek) return; if(!_ek3dIslands.has(ek)) _ek3dIslands.set(ek,new Set()); _ek3dIslands.get(ek).add(p.islandId); }); });
     const cutEdgeKeys3D = new Set();
-    unfoldedPolys.forEach(poly=>{
-      const [a,b,c] = poly.pts;
-      const iid = poly.islandId;
-      [[a,b,0],[b,c,1],[c,a,2]].forEach(([va,vb,ei])=>{
-        const ka=`${Math.round(va.x*1000)},${Math.round(va.y*1000)}`;
-        const kb=`${Math.round(vb.x*1000)},${Math.round(vb.y*1000)}`;
-        const k2d=`${iid}:${ka<kb?ka+'|'+kb:kb+'|'+ka}`;
-        if((edgeFaceCount2D.get(k2d)||0) !== 1) return; // shared within island = fold
-        const ek3d = poly.edgeKeys3D ? poly.edgeKeys3D[ei] : null;
-        if(!ek3d || trueMeshBoundary.has(ek3d)) return;
-        const isl = _ek3dIslands.get(ek3d);
-        const isInteriorFace = edgeMetaByKey.has(ek3d) && edgeMetaByKey.get(ek3d).faces.length===2;
-        if(isInteriorFace && isl && isl.size===1 && !manualCutSet.has(ek3d) && !cutSet.has(ek3d)) return; // attached fold → not a cut
-        cutEdgeKeys3D.add(ek3d);
-      });
+    for(let i=0;i<topo.E.n;i++){
+      if(topo.E.cnt[i] !== 1) continue; // shared within island = fold
+      const ek3d = topo.E.key[i];
+      if(!ek3d || trueMeshBoundary.has(ek3d)) continue;
+      const isl = topo.ek3dIslands.get(ek3d), e = edgeMetaByKey.get(ek3d);
+      if(e && e.faces.length===2 && isl && isl.size===1 && !manualCutSet.has(ek3d) && !cutSet.has(ek3d)) continue; // attached fold → not a cut
+      cutEdgeKeys3D.add(ek3d);
+    }
+    // A cut whose two sides still lie against each other on the pattern: nothing has moved
+    // yet, but it is a cut (drawn by the same rule on the pattern, see _cutSegs2).
+    manualCutSet.forEach(ek3d=>{
+      const l = topo.by3.get(ek3d);
+      if(cutSet.has(ek3d) && l && topo.E.cnt[l[0]] >= 2 && !trueMeshBoundary.has(ek3d)) cutEdgeKeys3D.add(ek3d);
     });
 
     // Collect edgeMeta entries for each cut edge. Always collected — the open
@@ -8144,40 +8138,27 @@ function rebuildEdgeLines(){
       const wsV=new THREE.Vector3(); mesh.getWorldScale(wsV);
       const ws=(Math.abs(wsV.x)+Math.abs(wsV.y)+Math.abs(wsV.z))/3 || 1;
       const half=(gapMM/2)/ws; // gap is in world mm — convert to local units
-      // Same quantization as buildEdgeMeta/unfoldMesh, so keys match e.key
-      const vkq=(x,y,z)=>`${Math.round(x*5000)},${Math.round(y*5000)},${Math.round(z*5000)}`;
 
       // Pass 0 — cache per-corner local positions and quantized keys.
       const nF=total/3;
-      const PX=new Float64Array(total), PY=new Float64Array(total), PZ=new Float64Array(total);
-      const KS=new Array(total);
+      const {PX,PY,PZ,KS,EK}=pcCornerKeys(geom);
       const inPat=new Uint8Array(nF);
-      for(let i=0;i<total;i+=3){
-        const f=i/3;
-        if(faceIslandMap.get(oi*1000000+f)===undefined) continue;
-        inPat[f]=1;
-        for(let c=0;c<3;c++){
-          const li=vi(i+c);
-          const x=posA.getX(li), y=posA.getY(li), z=posA.getZ(li);
-          PX[i+c]=x; PY[i+c]=y; PZ[i+c]=z;
-          KS[i+c]=vkq(x,y,z);
-        }
-      }
+      for(let f=0;f<nF;f++) if(faceIslandMap.get(oi*1000000+f)!==undefined) inPat[f]=1;
       // Pass 1 — union-find over face-corner instances: two faces' corners at
       // the same vertex are the same PAPER point only when connected through
       // UNCUT edges. Cut edges (slits and darts included) split the fan, so
       // each side of a slit opens on its own and dart tips taper closed —
       // island identity falls out automatically (island borders are cuts).
-      const parent=new Map();
+      const parent=new Int32Array(total).fill(-1);             // -1: not in use
       const find=x=>{
-        let r=x; while(parent.get(r)!==undefined && parent.get(r)!==r) r=parent.get(r);
-        let c2=x; while(parent.get(c2)!==undefined && parent.get(c2)!==c2){ const n=parent.get(c2); parent.set(c2,r); c2=n; }
+        let r=x; while(parent[r]!==r) r=parent[r];
+        while(parent[x]!==r){ const n=parent[x]; parent[x]=r; x=n; }
         return r;
       };
       const uni=(a,b)=>{
-        if(!parent.has(a)) parent.set(a,a);
-        if(!parent.has(b)) parent.set(b,b);
-        const ra=find(a), rb=find(b); if(ra!==rb) parent.set(ra,rb);
+        if(parent[a]<0) parent[a]=a;
+        if(parent[b]<0) parent[b]=b;
+        const ra=find(a), rb=find(b); if(ra!==rb) parent[ra]=rb;
       };
       const eMap=new Map(); // sorted edge key → [{f, sa, sb}] (sa = corner slot of the key's first vertex)
       for(let f=0;f<nF;f++){
@@ -8185,7 +8166,7 @@ function rebuildEdgeLines(){
         for(let c=0;c<3;c++){
           const a=f*3+c, b=f*3+(c+1)%3;
           const ka=KS[a], kb=KS[b];
-          const k=ka<kb?ka+'|'+kb:kb+'|'+ka;
+          const k=EK[a];
           let arr=eMap.get(k); if(!arr){ arr=[]; eMap.set(k,arr); }
           arr.push(ka<kb?{sa:a,sb:b}:{sa:b,sb:a});
         }
@@ -8198,7 +8179,7 @@ function rebuildEdgeLines(){
       // edge into the fan roots of its two endpoints (local space).
       const acc=new Map(); // root → {x,y,z,min}
       const addAcc=(slot,wx,wy,wz,wl)=>{
-        if(!parent.has(slot)) parent.set(slot,slot);
+        if(parent[slot]<0) parent[slot]=slot;
         const r=find(slot);
         let a=acc.get(r); if(!a){ a={x:0,y:0,z:0,min:Infinity}; acc.set(r,a); }
         a.x+=wx; a.y+=wy; a.z+=wz; a.min=Math.min(a.min,wl);
@@ -8209,8 +8190,7 @@ function rebuildEdgeLines(){
         const ccx=(PX[i]+PX[i+1]+PX[i+2])/3, ccy=(PY[i]+PY[i+1]+PY[i+2])/3, ccz=(PZ[i]+PZ[i+1]+PZ[i+2])/3;
         for(let c=0;c<3;c++){
           const a=i+c, b=i+(c+1)%3;
-          const ka=KS[a], kb=KS[b];
-          if(!cutKeys.has(ka<kb?ka+'|'+kb:kb+'|'+ka)) continue;
+          if(!cutKeys.has(EK[a])) continue;
           let ex=PX[b]-PX[a], ey=PY[b]-PY[a], ez=PZ[b]-PZ[a];
           const el=Math.hypot(ex,ey,ez)||1; ex/=el; ey/=el; ez/=el;
           const mx2=(PX[a]+PX[b])/2, my2=(PY[a]+PY[b])/2, mz2=(PZ[a]+PZ[b])/2;
@@ -8221,29 +8201,28 @@ function rebuildEdgeLines(){
           addAcc(a,wx,wy,wz,wl); addAcc(b,wx,wy,wz,wl);
         }
       }
-      if(!acc.size) return;
       const dispByRoot=new Map();
       acc.forEach((a,r)=>{
         const l=Math.hypot(a.x,a.y,a.z); if(l<1e-9) return; // dart tip: opposing sides balance → stays closed
         const m=Math.min(half, a.min*0.45); // don't invert tiny faces
         dispByRoot.set(r,{x:a.x/l*m, y:a.y/l*m, z:a.z/l*m});
       });
-      if(!dispByRoot.size) return;
       const dm=new Map(); // "faceIdx:corner" → disp — also drives pcSyncTexMeshesToCracks
       for(let f=0;f<nF;f++){
         if(!inPat[f]) continue;
         for(let c=0;c<3;c++){
           const slot=f*3+c;
-          if(!parent.has(slot)) continue;
+          if(parent[slot]<0) continue;
           const d=dispByRoot.get(find(slot));
           if(d) dm.set(f+':'+c, d);
         }
       }
-      if(!dm.size) return;
-      crackDispByObj.set(oi, dm);
 
       // Pass 3 — displaced display-only clone (non-indexed so pieces don't
-      // share vertices), original mesh hidden from rendering.
+      // share vertices), original mesh hidden from rendering. Not when nothing opens:
+      // a cut in the middle of a piece stays closed, it only gets its line.
+      if(dm.size){
+      crackDispByObj.set(oi, dm);
       const geo2 = idxA ? geom.toNonIndexed() : geom.clone();
       const pos2 = geo2.attributes.position;
       dm.forEach((d,key)=>{
@@ -8261,6 +8240,7 @@ function rebuildEdgeLines(){
       obj._crackHidden=true;
       obj._crackMesh=crack; // wireframe overlay re-hosts onto this clone
       mesh.visible=false;
+      }
 
       // Pass 4 — cut lines along the DISPLACED open edges, so they border the
       // real gap on both sides and stay connected at corners (shared fans).
@@ -8269,8 +8249,7 @@ function rebuildEdgeLines(){
         if(!inPat[f]) continue;
         for(let c=0;c<3;c++){
           const a=f*3+c, b=f*3+(c+1)%3;
-          const ka=KS[a], kb=KS[b];
-          if(!cutKeys.has(ka<kb?ka+'|'+kb:kb+'|'+ka)) continue;
+          if(!cutKeys.has(EK[a])) continue;
           const da=dm.get(f+':'+c)||{x:0,y:0,z:0};
           const db=dm.get(f+':'+((c+1)%3))||{x:0,y:0,z:0};
           V.set(PX[a]+da.x, PY[a]+da.y, PZ[a]+da.z).applyMatrix4(mw); borderPts.push(V.x,V.y,V.z);
@@ -8555,7 +8534,6 @@ function onMM(e){
       sph.quat = new THREE.Quaternion().multiplyQuaternions(qH, new THREE.Quaternion().multiplyQuaternions(qV, mDownSph.quat));
     }
     updateCamPos();
-    if(cutSet.size) drawCutLinesOnly();
     return;
   }
 
@@ -8664,7 +8642,6 @@ function onWheel(e){
   e.preventDefault();
   sph.r = Math.max(.3, sph.r*(1+e.deltaY*0.001));
   updateCamPos();
-  if(cutSet.size) drawCutLinesOnly();
 }
 
 
@@ -8700,19 +8677,21 @@ function updateHoveredEdge(mx,my,rect){
     return hits.length ? hits[0].distance : Infinity;
   }
 
-  let best=-1, bestDist=18;
-
+  let best=-1;
+  const m=new THREE.Matrix4().multiplyMatrices(activeCam.projectionMatrix, activeCam.matrixWorldInverse).elements;
+  const close=[];
   edgeMeta.forEach((e,idx)=>{
     if(!objects[e.objIdx]?.visible) return;
-
-    // ── Screen-space distance (cheapest test first) ───────────────────────────
-    const pa=e.va.clone().project(activeCam);
-    const pb=e.vb.clone().project(activeCam);
-    const sax=(pa.x+1)/2*sw, say=(1-(pa.y+1)/2)*sh;
-    const sbx=(pb.x+1)/2*sw, sby=(1-(pb.y+1)/2)*sh;
+    const a=e.va, b=e.vb, wa=m[3]*a.x+m[7]*a.y+m[11]*a.z+m[15], wb=m[3]*b.x+m[7]*b.y+m[11]*b.z+m[15];
+    const sax=((m[0]*a.x+m[4]*a.y+m[8]*a.z+m[12])/wa+1)/2*sw, say=(1-((m[1]*a.x+m[5]*a.y+m[9]*a.z+m[13])/wa+1)/2)*sh;
+    const sbx=((m[0]*b.x+m[4]*b.y+m[8]*b.z+m[12])/wb+1)/2*sw, sby=(1-((m[1]*b.x+m[5]*b.y+m[9]*b.z+m[13])/wb+1)/2)*sh;
     const screenDist=ptSegDist2D(smx,smy,sax,say,sbx,sby);
-    if(screenDist >= bestDist || pcCutHidden(e.key)) return;
+    if(screenDist<18) close.push({e,idx,sax,say,sbx,sby,screenDist});
+  });
+  close.sort((a,b)=>a.screenDist-b.screenDist || a.idx-b.idx);
 
+  close.some(({e,idx,sax,say,sbx,sby})=>{
+    if(pcCutHidden(e.key)) return false;
     // ── Depth test (3D occlusion) ─────────────────────────────────────────────
     // Find the closest point on the edge to the cursor in screen space, then
     // test whether the corresponding 3D world point on the edge is occluded.
@@ -8726,7 +8705,7 @@ function updateHoveredEdge(mx,my,rect){
     const edgeDist = camPos.distanceTo(edgeWorldPt);
     const hitDist  = nearestHitDistance(edgeWorldPt);
     // Allow a small epsilon so edges on the surface itself aren't self-occluded
-    if(hitDist < edgeDist - 0.001) return;
+    if(hitDist < edgeDist - 0.001) return false;
 
     // ── Face-normal visibility test ───────────────────────────────────────────
     // Accept edge only if at least one adjacent face is front-facing.
@@ -8743,11 +8722,12 @@ function updateHoveredEdge(mx,my,rect){
           const dot = new THREE.Vector3().subVectors(camPos, e.faceCenters[i]).dot(e.faceNormals[i]);
           if(inverted ? dot < 0 : dot > 0){ hasFront = true; break; }
         }
-        if(!hasFront) return;
+        if(!hasFront) return false;
       }
     }
 
-    best=idx; bestDist=screenDist;
+    best=idx;
+    return true;
   });
 
   // Restore original material sides
@@ -9544,11 +9524,6 @@ function applyV3dSettings(){
   if(checkedFace && activeTool === 'facecheck'){
     applyFaceCheckHighlight3D(checkedFace.objIdx, checkedFace.faceIdx);
   }
-}
-
-function drawCutLinesOnly(){
-  // Now handled by Three.js LineSegments — just rebuild
-  rebuildEdgeLines();
 }
 
 // ── TEXTURE BACKGROUND KEY (opaque black/white atlas gaps -> transparent) ─────
@@ -10386,7 +10361,7 @@ function unfold(preserveLayout, changedEdgeKey, clickedIslandId, cutKeys){
       cutSet = new Set([...manualCutSet, ...autoCutSet]);
       rebuildEdgeLines();
       updateStats();
-      requestAnimationFrame(()=>{ onResize(); drawPaper(); });
+      requestAnimationFrame(()=>{ onResize(); pcPaperFlush(); });
       return;
     }
     // ── OBJ rigid JOIN fast path ────────────────────────────────────────────
@@ -10461,7 +10436,7 @@ function unfold(preserveLayout, changedEdgeKey, clickedIslandId, cutKeys){
           syncCutSetFromEdgeMeta();
           rebuildEdgeLines();
           updateStats();
-          requestAnimationFrame(()=>{ onResize(); drawPaper(); });
+          requestAnimationFrame(()=>{ onResize(); pcPaperFlush(); });
           return;
         }
       }
@@ -10726,7 +10701,7 @@ function unfold(preserveLayout, changedEdgeKey, clickedIslandId, cutKeys){
     if(isPDOFile) cutSet = new Set([...manualCutSet, ...autoCutSet]);
     rebuildEdgeLines();
     updateStats();
-    requestAnimationFrame(()=>{ onResize(); drawPaper(); });
+    requestAnimationFrame(()=>{ onResize(); pcPaperFlush(); });
     return;
   }
 
@@ -10757,9 +10732,15 @@ function unfold(preserveLayout, changedEdgeKey, clickedIslandId, cutKeys){
 
   buildEdgeMeta();
   buildFaceIslandMap();
-  if(!isPDOFile) syncCutSetFromPolys();
-  if(!isPDOFile) syncCutSetFromEdgeMeta();
-  if(isPDOFile) cutSet = new Set([...manualCutSet, ...autoCutSet]);
+  // A .pdo that is unfolded again has other pieces than in the file: take its cuts from them,
+  // and remember which faces hang together. Without it the next cut or join let it fall apart.
+  const pdoAgain = isPDOFile && !preserveLayout;
+  if(!isPDOFile || pdoAgain){ syncCutSetFromPolys(); syncCutSetFromEdgeMeta(); }
+  else cutSet = new Set([...manualCutSet, ...autoCutSet]);
+  if(pdoAgain){
+    unfoldedPolys.forEach(p=>{ p.pdoPart = p.islandId; p.pdoEdgeConn = (p.edgeKeys3D||[]).map(k=>k && cutSet.has(k) ? 0 : 1); });
+    computePdoFoldKeys();
+  }
   rebuildEdgeLines();
   updateStats();
 
@@ -10831,7 +10812,7 @@ function unfold(preserveLayout, changedEdgeKey, clickedIslandId, cutKeys){
         const rX2=mx2X-mn2X||1, rY2=mx2Y-mn2Y||1;
         pOrigin = { mnX:0, mnY:0, base: Math.min((W2-2*pad2)/rX2,(H2-2*pad2)/rY2) };
       }
-      requestAnimationFrame(()=>{ onResize(); drawPaper(); });
+      requestAnimationFrame(()=>{ onResize(); pcPaperFlush(); });
     }
   } else {
     requestAnimationFrame(()=>onResize());
@@ -12072,7 +12053,7 @@ function syncCutSetFromPolys(){
 // After buildFaceIslandMap(), walk every interior edge in edgeMeta and add it to
 // cutSet when its two adjacent faces landed in different islands. This guarantees
 // that the edgeMeta key format is used (no key-format mismatch) so drawEdgeOverlay
-// and drawCutLinesOnly both show all auto-cut seams as dashed lines in the 3D view.
+// and rebuildEdgeLines both show all auto-cut seams as dashed lines in the 3D view.
 function syncCutSetFromEdgeMeta(){
   if(!faceIslandMap) return;
   edgeMeta.forEach(e=>{
@@ -12135,26 +12116,34 @@ function pcTexPts(t, img, poly){
 // A face whose corners lie on one line of the picture (or two of them on the same spot): it
 // shows only that line, stretched over the face. src: the pixels of the picture (iw by ih),
 // m: from the canvas to the picture, c: the corners on the canvas. The clip keeps it on the face.
-function pcDrawStrip(ctx, src, iw, ih, repeat, m, c){
+function pcDrawStrip(ctx, src, iw, ih, repeat, m, c, keep){
   const [m00, m01, m02, m10, m11, m12] = m, lx = Math.hypot(m00, m10), ly = Math.hypot(m01, m11), l = Math.max(lx, ly);
   if(!(l > 0)) return;
   const dx = (lx >= ly ? m00 : m01)/l, dy = (lx >= ly ? m10 : m11)/l;   // the line in the picture
   const gx = m00*dx + m10*dy, gy = m01*dx + m11*dy, g = Math.hypot(gx, gy), nx = gx/g, ny = gy/g;   // and on the canvas
   const s = [0, 2, 4].map(i => c[i]*nx + c[i+1]*ny), q = [0, 2, 4].map(i => c[i+1]*nx - c[i]*ny);
   const s0 = Math.min(...s), s1 = Math.max(...s), q0 = Math.min(...q) - 1, q1 = Math.max(...q) + 1;
-  const n = Math.max(2, Math.min(8192, Math.ceil((s1 - s0 + 2)*g))), cv = document.createElement('canvas');
-  cv.width = n; cv.height = 1;
-  const cx = cv.getContext('2d'), id = cx.createImageData(n, 1);
-  for(let i = 0; i < n; i++){
-    const at = g*Math.min(s1, Math.max(s0, s0 - 1 + (i + 0.5)/n*(s1 - s0 + 2)));   // a pixel more on both sides, in the color of the edge
-    const o = (pcTexel(m12 + dy*at, ih, repeat)*iw + pcTexel(m02 + dx*at, iw, repeat))*4;
-    for(let k = 0; k < 4; k++) id.data[i*4+k] = src[o+k];
+  const n = Math.max(2, Math.min(8192, Math.ceil((s1 - s0 + 2)*g)));
+  // keep: the triangle it is for. The same picture and the same shape on the canvas = the same strip
+  const now = keep && [n, m00, m01, m10, m11, m02 + m00*c[0] + m01*c[1], m12 + m10*c[0] + m11*c[1], c[2] - c[0], c[3] - c[1], c[4] - c[0], c[5] - c[1]], had = keep && _pcStrips.get(keep);
+  let cv = had && had.src === src && had.repeat === repeat && had.now.every((v, i) => Math.abs(v - now[i]) <= 1e-6*Math.max(1, Math.abs(v))) ? had.cv : null;
+  if(!cv){
+    cv = document.createElement('canvas');
+    cv.width = n; cv.height = 1;
+    const cx = cv.getContext('2d'), id = cx.createImageData(n, 1);
+    for(let i = 0; i < n; i++){
+      const at = g*Math.min(s1, Math.max(s0, s0 - 1 + (i + 0.5)/n*(s1 - s0 + 2)));   // a pixel more on both sides, in the color of the edge
+      const o = (pcTexel(m12 + dy*at, ih, repeat)*iw + pcTexel(m02 + dx*at, iw, repeat))*4;
+      for(let k = 0; k < 4; k++) id.data[i*4+k] = src[o+k];
+    }
+    cx.putImageData(id, 0, 0);
+    if(keep) _pcStrips.set(keep, { src, repeat, now, cv });
   }
-  cx.putImageData(id, 0, 0);
   ctx.save(); ctx.transform(nx, ny, -ny, nx, 0, 0);
   ctx.drawImage(cv, 0, 0, n, 1, s0 - 1, q0, s1 - s0 + 2, q1 - q0);
   ctx.restore();
 }
+const _pcStrips = new WeakMap();
 function pcTexel(v, n, repeat){ v = Math.round(v); return repeat ? ((v % n) + n) % n : Math.max(0, Math.min(n - 1, v)); }
 
 // The 3D view: the same scale and offset for the graphics card, and let a picture
@@ -12352,7 +12341,7 @@ function pcGradDraw(t, rough){                               // rough: quicker, 
   }
   cx.putImageData(id, 0, 0);
   if(rough) cv.getContext('2d').drawImage(to, 0, 0, cv.width, cv.width);
-  _pcTexPatterns.delete(cv); cv._bleedCanvas = t._px = null;           // copies of what was in it
+  _pcTexPatterns.delete(cv); _pcTexEdged.delete(cv); cv._bleedCanvas = t._px = null;           // copies of what was in it
   const s = document.createElement('canvas'); s.width = s.height = 48; s.getContext('2d').drawImage(cv, 0, 0, 48, 48); t._thumb = s.toDataURL();
   t.threeTexture.needsUpdate = true;
 }
@@ -12698,38 +12687,29 @@ function pcGetPatternTopology(){
      _pcTopoCache.em === edgeMeta && _pcTopoCache.sig === sig){
     return _pcTopoCache;
   }
-  // Edge → face-count and representative endpoints, keyed per island (raw mm coords)
+  // Edge → face-count and representative endpoints, keyed per island (raw mm coords).
+  // a and b: the numbers of its corners, three per triangle, as in pcPaperGeo.
   const edgeFaceCount = new Map();
   const edgePts = new Map();
-  unfoldedPolys.forEach(poly=>{
-    const [a,b,c] = poly.pts;
-    const iid = poly.islandId;
-    const edges2D = [[a,b],[b,c],[c,a]];
-    edges2D.forEach(([va,vb],ei)=>{
-      const ka = `${Math.round(va.x*1000)},${Math.round(va.y*1000)}`;
-      const kb = `${Math.round(vb.x*1000)},${Math.round(vb.y*1000)}`;
-      const raw = ka<kb ? `${ka}|${kb}` : `${kb}|${ka}`;
-      const k = `${iid}:${raw}`;
-      edgeFaceCount.set(k, (edgeFaceCount.get(k)||0)+1);
+  const edgeFaceCentroidRaw = new Map();   // First-face centroid per edge
+  unfoldedPolys.forEach((poly,pi)=>{
+    const pts = poly.pts, iid = poly.islandId;
+    const key = [0,1,2].map(c=>`${Math.round(pts[c].x*1000)},${Math.round(pts[c].y*1000)}`);
+    const mid = {x:(pts[0].x+pts[1].x+pts[2].x)/3, y:(pts[0].y+pts[1].y+pts[2].y)/3};
+    for(let ei=0;ei<3;ei++){
+      const ej = (ei+1)%3, ka = key[ei], kb = key[ej];
+      const k = ka<kb ? `${iid}:${ka}|${kb}` : `${iid}:${kb}|${ka}`;
       const ek3d = poly.edgeKeys3D ? poly.edgeKeys3D[ei] : null;
       const oppVkey3D = poly.vkeys3D ? poly.vkeys3D[(ei+2)%3] : null;
-      if(!edgePts.has(k)) edgePts.set(k, {va, vb, iid, edgeKey3D: ek3d, oppVkey3D});
-      else { const e = edgePts.get(k); if(ek3d && !e.edgeKey3D) e.edgeKey3D = ek3d; if(oppVkey3D && !e.oppVkey3D) e.oppVkey3D = oppVkey3D; }
-    });
-  });
-
-  // First-face centroid per edge, in RAW paper coords (screen conversion at draw time)
-  const edgeFaceCentroidRaw = new Map();
-  unfoldedPolys.forEach(poly=>{
-    const [a,b,c] = poly.pts;
-    const iid = poly.islandId;
-    const rawCx = (a.x+b.x+c.x)/3, rawCy = (a.y+b.y+c.y)/3;
-    [[a,b],[b,c],[c,a]].forEach(([va,vb])=>{
-      const ka = `${Math.round(va.x*1000)},${Math.round(va.y*1000)}`;
-      const kb = `${Math.round(vb.x*1000)},${Math.round(vb.y*1000)}`;
-      const k = `${iid}:${ka<kb?`${ka}|${kb}`:`${kb}|${ka}`}`;
-      if(!edgeFaceCentroidRaw.has(k)) edgeFaceCentroidRaw.set(k, {x: rawCx, y: rawCy});
-    });
+      const e = edgePts.get(k);
+      if(!e){
+        edgeFaceCount.set(k, 1); edgeFaceCentroidRaw.set(k, mid);
+        edgePts.set(k, {va:pts[ei], vb:pts[ej], iid, edgeKey3D: ek3d, oppVkey3D, a:pi*3+ei, b:pi*3+ej});
+      } else {
+        edgeFaceCount.set(k, edgeFaceCount.get(k)+1);
+        if(ek3d && !e.edgeKey3D) e.edgeKey3D = ek3d; if(oppVkey3D && !e.oppVkey3D) e.oppVkey3D = oppVkey3D;
+      }
+    }
   });
 
   // True open-mesh boundaries (never get tabs).
@@ -12741,10 +12721,10 @@ function pcGetPatternTopology(){
   const cutEdgeSides = new Map();
   edgeFaceCount.forEach((cnt,k)=>{
     if(cnt!==1) return;
-    const {va,vb,iid,edgeKey3D,oppVkey3D} = edgePts.get(k);
+    const {va,vb,iid,edgeKey3D,oppVkey3D,a,b} = edgePts.get(k);
     if(edgeKey3D && !trueMeshBoundary.has(edgeKey3D)){
       if(!cutEdgeSides.has(edgeKey3D)) cutEdgeSides.set(edgeKey3D, []);
-      cutEdgeSides.get(edgeKey3D).push({k, iid, va, vb, fcRaw: edgeFaceCentroidRaw.get(k), oppVkey3D});
+      cutEdgeSides.get(edgeKey3D).push({k, iid, va, vb, a, b, fcRaw: edgeFaceCentroidRaw.get(k), oppVkey3D});
     }
   });
   const resolvedTabSideRaw = new Map();
@@ -12767,9 +12747,23 @@ function pcGetPatternTopology(){
   const edgeKey3DTo2D = new Map();
   edgePts.forEach((info)=>{ if(info.edgeKey3D && !edgeKey3DTo2D.has(info.edgeKey3D)) edgeKey3DTo2D.set(info.edgeKey3D, info); });
 
+  const nE = edgePts.size, E = { n:nE, a:new Int32Array(nE), b:new Int32Array(nE), cnt:new Int32Array(nE), tab:new Uint8Array(nE), key:new Array(nE), iid:new Array(nE) };
+  const by3 = new Map();                                       // edgeKey3D → its edges on the pattern
+  let ne = 0;
+  edgePts.forEach((e,k)=>{
+    E.a[ne] = e.a; E.b[ne] = e.b; E.cnt[ne] = edgeFaceCount.get(k); E.tab[ne] = tabSideKey.has(k) ? 1 : 0; E.key[ne] = e.edgeKey3D; E.iid[ne] = e.iid;
+    if(e.edgeKey3D){ const l = by3.get(e.edgeKey3D); if(l) l.push(ne); else by3.set(e.edgeKey3D, [ne]); }
+    ne++;
+  });
+  const faceKeys = unfoldedPolys.map(p=>p.objIdx+':'+p.faceIdx);   // as in faceTexMap
+  // Which sides of a triangle are on the outside of its piece (1, 2, 4)
+  const rim = new Uint8Array(unfoldedPolys.length);
+  for(let i=0;i<nE;i++) if(E.cnt[i]===1) rim[Math.floor(E.a[i]/3)] |= 1 << (E.a[i]%3);
+
   _pcTopoCache = { polys: unfoldedPolys, em: edgeMeta, sig,
                    edgeFaceCount, edgePts, edgeFaceCentroidRaw, trueMeshBoundary,
-                   tabSideKey, resolvedTabSideRaw, ek3dIslands, trueBorder, edgeKey3DTo2D };
+                   tabSideKey, resolvedTabSideRaw, ek3dIslands, trueBorder, edgeKey3DTo2D,
+                   E, by3, faceKeys, rim };
   return _pcTopoCache;
 }
 
@@ -12777,18 +12771,661 @@ function pcGetPatternTopology(){
 // view-sized canvas every draw caused needless GC churn during drags.
 let _pcBleedCanvas = null;
 
-// ── Coalesced pattern redraw for continuous input ────────────────────────────
-// Mouse-move and wheel events fire faster than drawPaper can complete, so the
-// synchronous calls in those handlers queued full redraws of intermediate
-// states nobody could see. schedulePaperDraw collapses any number of calls
-// into exactly one drawPaper per display frame, always drawing the latest
-// state — visually identical, but drags/zooms stay at display rate instead of
-// one-redraw-per-event. One-shot actions still call drawPaper() directly.
-let _dpQueued = false;
-function schedulePaperDraw(){
+// ── DRAWING THE PATTERN: ALL OF IT, OR ONLY WHAT CHANGED ─────────────────────
+// drawPaper()          anything can have changed: draws all of it, once, in the next frame,
+//                      however often it is called before that.
+// schedulePaperPart()  only the view moved, or pieces, texts and pictures, the selection or
+//                      what the mouse is on. Finds out by itself what is different from what
+//                      is on the canvas, slides the rest along and draws only those spots.
+// drawPaperNow()       draws all of it right away.
+// _pv is what the canvas shows now. A new thing that follows the mouse has to be in
+// pcPaperState and pcPaperChanged as well, or else call drawPaper().
+let _pv = null, _dpQueued = false, _dpFull = false, _dpPart = false, _dpRest = 0, _dpBox = null;
+function pcDrawQueue(){
   if(_dpQueued) return;
   _dpQueued = true;
-  requestAnimationFrame(() => { _dpQueued = false; drawPaper(); });
+  requestAnimationFrame(() => {
+    _dpQueued = false;
+    if(_dpFull) drawPaperNow(); else if(_dpPart) pcPaperPart();
+  });
+}
+function drawPaper(){
+  if(pOrigin) pBase = pOrigin.base * pZoomLevel;
+  _dpFull = true;
+  pcZoomForget();
+  pcDrawQueue();
+}
+function schedulePaperDraw(){ drawPaper(); }
+function schedulePaperPart(){ _dpPart = true; pcDrawQueue(); }
+function pcPaperFlush(){ if(_dpFull) drawPaperNow(); }
+
+// Offset, turn and middle of every piece, and the box around it on the canvas (by pcPaperGeo).
+function pcIslandXf(){
+  const all = new Map(); let mid = null;
+  return iid => {
+    let t = all.get(iid);
+    if(!t){
+      const io = islandOffsets[iid] || {x:0, y:0}, ang = islandAngles[iid] || 0;
+      let c = null;
+      if(ang){ mid = mid || pcIslandMids(); c = mid(iid); }
+      t = {iid, iox:io.x, ioy:io.y, ang, cs:ang ? Math.cos(ang) : 1, sn:ang ? Math.sin(ang) : 0, c, x0:Infinity, y0:Infinity, x1:-Infinity, y1:-Infinity};
+      all.set(iid, t);
+    }
+    return t;
+  };
+}
+// Where everything is on the canvas: X and Y of the corners (three per triangle), B the box
+// around each triangle (left, top, right, bottom), and the sheets.
+let _pcGeoSpare = null;                                        // arrays to use again
+function pcPaperGeo(){
+  const polys = unfoldedPolys, n = polys.length, old = _pcGeoSpare && _pcGeoSpare.n === n ? _pcGeoSpare : null;
+  _pcGeoSpare = null;
+  const X = old ? old.X : new Float64Array(n*3), Y = old ? old.Y : new Float64Array(n*3), B = old ? old.B : new Float64Array(n*4), M = old ? old.M : new Float64Array(n*4);   // M: B in mm
+  pBase = pOrigin.base * pZoomLevel;
+  const base = pBase, ox = 30 - pOrigin.mnX*base + pOff.x, oy = 30 - pOrigin.mnY*base + pOff.y, xf = pcIslandXf();
+  let mnX = Infinity, mxX = -Infinity, mnY = Infinity, mxY = -Infinity, t = null, iid;
+  for(let i = 0, j = 0, k = 0; i < n; i++, k += 4){
+    const p = polys[i];
+    if(!t || p.islandId !== iid){ iid = p.islandId; t = xf(iid); }
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;                       // in mm
+    for(let c = 0; c < 3; c++, j++){
+      let x = p.pts[c].x, y = p.pts[c].y;
+      if(t.ang){ const rx = x - t.c.x, ry = y - t.c.y; x = t.c.x + rx*t.cs - ry*t.sn; y = t.c.y + rx*t.sn + ry*t.cs; }
+      x += t.iox; y += t.ioy;
+      X[j] = ox + x*base; Y[j] = oy + y*base;
+      if(x < x0) x0 = x; if(x > x1) x1 = x; if(y < y0) y0 = y; if(y > y1) y1 = y;
+    }
+    M[k] = x0; M[k+1] = y0; M[k+2] = x1; M[k+3] = y1;
+    if(x0 < mnX) mnX = x0; if(x1 > mxX) mxX = x1; if(y0 < mnY) mnY = y0; if(y1 > mxY) mxY = y1;
+    x0 = B[k] = ox + x0*base; y0 = B[k+1] = oy + y0*base; x1 = B[k+2] = ox + x1*base; y1 = B[k+3] = oy + y1*base;
+    if(x0 < t.x0) t.x0 = x0; if(y0 < t.y0) t.y0 = y0; if(x1 > t.x1) t.x1 = x1; if(y1 > t.y1) t.y1 = y1;
+  }
+  // The sheets. With the margins of a .pdo the pieces lie on the printable parts, one
+  // against the other, and every sheet is drawn around its part.
+  const [psW, psH] = pcSheetSize(), inner = pdoPagePrintable && psW - 2*pdoPageMarginX > 0 && psH - 2*pdoPageMarginY > 0;
+  const tileW = inner ? psW - 2*pdoPageMarginX : psW, tileH = inner ? psH - 2*pdoPageMarginY : psH;
+  overlays.forEach(ov => { const b = pcOverlayBounds(ov); mnX = Math.min(mnX, b.x0); mxX = Math.max(mxX, b.x1); mnY = Math.min(mnY, b.y0); mxY = Math.max(mxY, b.y1); });
+  // 2 mm around it and EPS as in exportPages, or the pages get other numbers there
+  const EPS = 0.01, col0 = Math.max(0, Math.floor((mnX - 2)/tileW)), col1 = Math.floor((mxX + 2 - EPS)/tileW),
+        row0 = Math.max(0, Math.floor((mnY - 2)/tileH)), row1 = Math.floor((mxY + 2 - EPS)/tileH);
+  return { n, X, Y, B, M, topo: pcGetPatternTopology(), base, ox, oy, xf, psW, psH, tileW, tileH, offX: inner ? -pdoPageMarginX*base : 0, offY: inner ? -pdoPageMarginY*base : 0,
+           col0, col1, row0, row1, occ: pcOccupiedPages(tileW, tileH, M) };
+}
+// A point of a piece on the canvas.
+function pcGeoAt(g, v, iid){
+  const t = g.xf(iid); let x = v.x, y = v.y;
+  if(t.ang){ const rx = x - t.c.x, ry = y - t.c.y; x = t.c.x + rx*t.cs - ry*t.sn; y = t.c.y + rx*t.sn + ry*t.cs; }
+  return { x: g.ox + (x + t.iox)*g.base, y: g.oy + (y + t.ioy)*g.base };
+}
+// The piece being turned lies on top of the others.
+function pcActiveIsland(){ return islandDrag ? (islandDrag.multi ? -1 : islandDrag.islandId) : (islandRotate ? islandRotate.islandId : -1); }
+
+// Everything on the pattern that can change while the mouse moves.
+function pcPaperState(g){
+  const pc = document.getElementById('paper-canvas'), topo = g.topo, num = (id, d) => parseFloat(document.getElementById(id)?.value || d);
+  const s = { g, W:pc.width, H:pc.height, polys:unfoldedPolys, em:edgeMeta, sig:topo.sig, tool:activeTool, face:checkedFace,
+              active:pcActiveIsland(), box:selectionBox ? [selectionBox.startX, selectionBox.startY, selectionBox.curX, selectionBox.curY] : null,
+              sel:new Map(), ovs:[], hov:[], hovSig:'', msg:false };
+  // How far lines, tabs and numbers stick out around a piece
+  s.pad = 8 + Math.max(document.getElementById('show-tabs').checked ? (+document.getElementById('tab-w').value||5)*g.base : 0,
+    document.getElementById('show-face-nums').checked ? (num('gs-edge-id-offset', '3') + 2.5*num('gs-edge-id-size', '3'))*g.base : 0,
+    document.getElementById('tex-bleed-enabled')?.checked ? 2*Math.min(10, num('gs-tex-bleed', '1'))*g.base : 0);
+  if(activeTool === 'transform' || activeTool === 'rotate' || activeTool === 'nest') selectedIslands.forEach(iid => { const t = g.xf(iid); if(t.x0 !== Infinity) s.sel.set(iid, [t.x0, t.y0, t.x1, t.y1]); });
+  overlays.forEach(ov => {
+    const b = pcOverlayBounds(ov), x = (b.x1 - b.x0)*g.base, more = 12 + (ov.type === 'text' ? (ov.fontSize || 14)*g.base*0.5 : 0);
+    s.ovs.push({ ov, on:!!ov.projected, r:[g.ox + b.x0*g.base - more, g.oy + b.y0*g.base - more, g.ox + b.x0*g.base + x + more, g.oy + b.y1*g.base + more],
+      sig:[ov.angle, ov.imgW, ov.imgH, ov.text, ov.fontFamily, ov.fontSize, ov.bold, ov.italic, ov.underline, ov.color, ov.align, ov.lineK, ov.projected, ov.behind,
+           ov._editing && Math.floor(Date.now()/530) % 2, selectedOverlays.has(ov), ov._img && ov._img.complete].join('|') });
+  });
+  const around = (a, b, m) => s.hov.push([Math.min(a.x, b.x) - m, Math.min(a.y, b.y) - m, Math.max(a.x, b.x) + m, Math.max(a.y, b.y) + m]);
+  if((activeTool === 'cut2d' || activeTool === 'tabflip') && hoveredEdge2D){
+    const h = hoveredEdge2D, a = pcGeoAt(g, h.va, h.islandId), b = pcGeoAt(g, h.vb, h.islandId), m = {x:(a.x + b.x)/2, y:(a.y + b.y)/2};
+    s.hovSig = [activeTool, h.type, h.edgeKey3D, h.islandId, h.va.x, h.va.y].join('|');
+    around(a, b, 6); around(m, m, 26);
+    (topo.by3.get(h.edgeKey3D) || []).forEach(i => {
+      const c = {x:g.X[topo.E.a[i]], y:g.Y[topo.E.a[i]]}, d = {x:g.X[topo.E.b[i]], y:g.Y[topo.E.b[i]]}, o = {x:(c.x + d.x)/2, y:(c.y + d.y)/2};
+      const l = Math.hypot(o.x - m.x, o.y - m.y), parts = Math.min(40, Math.ceil(l/60));
+      if(l < 4) return;
+      around(c, d, 8); around(o, o, 7);
+      for(let k = 0; k < parts; k++){                          // the line between them, in short pieces
+        const p = k/parts, q = (k + 1)/parts;
+        around({x:m.x + (o.x - m.x)*p, y:m.y + (o.y - m.y)*p}, {x:m.x + (o.x - m.x)*q, y:m.y + (o.y - m.y)*q}, 4);
+      }
+    });
+  } else if(activeTool === 'facetex' && hoveredFacePoly){
+    s.msg = selectedTexIdx < 0;
+    s.hovSig = [hoveredFacePoly.objIdx, hoveredFacePoly.faceIdx, s.msg].join('|');
+    faceGroupPolys(hoveredFacePoly).forEach(p => { const [a, b, c] = p.pts.map(v => pcGeoAt(g, v, p.islandId)); around({x:Math.min(a.x, b.x, c.x), y:Math.min(a.y, b.y, c.y)}, {x:Math.max(a.x, b.x, c.x), y:Math.max(a.y, b.y, c.y)}, 4); });
+  }
+  return s;
+}
+// What has to be drawn again to go from v (on the canvas) to s, after moving the picture by
+// dx, dy: a list of boxes, or null for all of it.
+function pcPaperChanged(v, s, dx, dy){
+  const g = s.g, o = v.g, {W, H} = s, moved = dx || dy, out = [];
+  if(g.base !== o.base || v.W !== W || v.H !== H || v.polys !== s.polys || v.em !== s.em || v.sig !== s.sig || v.tool !== s.tool || v.face !== s.face || v.pad !== s.pad) return null;
+  if(Math.abs(g.ox - o.ox - dx) > 1e-6 || Math.abs(g.oy - o.oy - dy) > 1e-6 || Math.abs(dx) > W*0.6 || Math.abs(dy) > H*0.6) return null;
+  if(['psW','psH','tileW','tileH','col0','col1','row0','row1'].some(k => g[k] !== o[k]) || g.occ.size !== o.occ.size) return null;
+  for(const k of g.occ) if(!o.occ.has(k)) return null;
+  const add = (r, m = 0, old = false) => out.push(old ? [r[0] - m + dx, r[1] - m + dy, r[2] + m + dx, r[3] + m + dy] : [r[0] - m, r[1] - m, r[2] + m, r[3] + m]);
+  const both = (a, b, m) => {                                  // where it was and where it is
+    if(a) a = [a[0] + dx, a[1] + dy, a[2] + dx, a[3] + dy];
+    if(a && b && a[0] < b[2] + 2*m && b[0] < a[2] + 2*m && a[1] < b[3] + 2*m && b[1] < a[3] + 2*m) add([Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])], m);
+    else { if(a) add(a, m); if(b) add(b, m); }
+  };
+  const box = (f, iid) => { const t = f.xf(iid); return t.x0 === Infinity ? null : [t.x0, t.y0, t.x1, t.y1]; };
+  if(dx) add(dx > 0 ? [0, 0, dx, H] : [W + dx, 0, W, H]);
+  if(dy) add(dy > 0 ? [0, 0, W, dy] : [0, H + dy, W, H]);
+
+  const pieces = new Set(), differs = (a, b, d) => Math.abs(a - b - d) > 0.002;
+  for(let i = 0, j = 0; i < g.n; i++, j += 3){
+    if(differs(g.X[j], o.X[j], dx) || differs(g.Y[j], o.Y[j], dy) || differs(g.X[j+1], o.X[j+1], dx) || differs(g.Y[j+1], o.Y[j+1], dy) ||
+       differs(g.X[j+2], o.X[j+2], dx) || differs(g.Y[j+2], o.Y[j+2], dy)) pieces.add(s.polys[i].islandId);
+  }
+  const shapes = pieces.size;
+  if(v.active !== s.active) [v.active, s.active].forEach(iid => { if(iid >= 0) pieces.add(iid); });
+  pieces.forEach(iid => both(box(o, iid), box(g, iid), s.pad));
+  if(shapes && v.hovSig && v.hovSig === s.hovSig){ v.hov.forEach(r => add(r, 0, true)); s.hov.forEach(r => add(r)); }
+
+  if(v.ovs.length !== s.ovs.length) return null;
+  for(let i = 0; i < s.ovs.length; i++){
+    const a = v.ovs[i], b = s.ovs[i];
+    if(a.ov !== b.ov) return null;
+    const same = a.sig === b.sig && !a.r.some((x, k) => differs(b.r[k], x, k % 2 ? dy : dx));
+    if(!same) both(a.r, b.r, 0);
+    if(b.on && (!same || shapes)) return null;                 // part of the texture: it can lie on any piece
+  }
+  new Set([...v.sel.keys(), ...s.sel.keys()]).forEach(iid => { if(v.sel.has(iid) !== s.sel.has(iid)) both(v.sel.get(iid), s.sel.get(iid), 8); });
+  if(v.hovSig !== s.hovSig){ v.hov.forEach(r => add(r, 0, true)); s.hov.forEach(r => add(r)); }
+  if((v.msg || s.msg) && (moved || v.msg !== s.msg)){ add([0, 0, W, 36]); if(moved) add([0, 0, W, 36], 0, true); }
+  if((v.box || s.box) && (moved || !v.box || !s.box || v.box.some((x, k) => x !== s.box[k]))){
+    if(moved) return null;
+    const a = v.box || s.box, b = s.box || v.box;
+    [a, b].forEach(q => {                                      // the four sides of the box
+      const x0 = Math.min(q[0], q[2]), x1 = Math.max(q[0], q[2]), y0 = Math.min(q[1], q[3]), y1 = Math.max(q[1], q[3]);
+      add([x0, y0, x1, y0], 3); add([x0, y1, x1, y1], 3); add([x0, y0, x0, y1], 3); add([x1, y0, x1, y1], 3);
+    });
+    if(!v.box || !s.box) add([Math.min(a[0], a[2]), Math.min(a[1], a[3]), Math.max(a[0], a[2]), Math.max(a[1], a[3])], 3);
+    else {                                                     // and what came in or went out of it
+      const y0 = Math.min(a[1], a[3], b[3]), y1 = Math.max(a[1], a[3], b[3]), x0 = Math.min(a[0], a[2], b[2]), x1 = Math.max(a[0], a[2], b[2]);
+      add([Math.min(a[2], b[2]), y0, Math.max(a[2], b[2]), y1], 1); add([x0, Math.min(a[3], b[3]), x1, Math.max(a[3], b[3])], 1);
+    }
+  }
+
+  let list = out.map(r => [Math.max(0, Math.floor(r[0])), Math.max(0, Math.floor(r[1])), Math.min(W, Math.ceil(r[2])), Math.min(H, Math.ceil(r[3]))]).filter(r => r[2] > r[0] && r[3] > r[1]);
+  const area = r => (r[2] - r[0])*(r[3] - r[1]), join = (a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])];
+  for(let again = true; again && list.length > 1;){            // put together what costs less as one
+    again = false;
+    for(let i = 0; i < list.length && !again; i++) for(let k = i + 1; k < list.length; k++){
+      const r = join(list[i], list[k]);
+      if(area(r) <= area(list[i]) + area(list[k]) + (list.length > 30 ? W*H/20 : 4000)){ list[i] = r; list.splice(k, 1); again = true; break; }
+    }
+  }
+  return list.reduce((a, r) => a + area(r), 0) > 0.7*W*H || list.length > 90 ? null : list;
+}
+function pcPaperPart(last){                                     // last: nothing has to be drawn again afterwards
+  _dpPart = false;
+  if(_zm && pDrag && !islandDrag && !islandRotate && !selectionBox && !overlayDrag && !overlayRotate && !overlayScale && !_paintStroke){ pcZoomShow(true); return; }   // panning right after it: what is shown goes along
+  if(_zm && !pcMouseBusy()) return;                            // zooming: pcZoomFrame draws it all in a moment
+  const v = _pv, pc = document.getElementById('paper-canvas');
+  if(!v || !unfoldedPolys.length || v.polys !== unfoldedPolys){ drawPaperNow(); return; }
+  const g = pcPaperGeo(), s = pcPaperState(g), dx = Math.round(g.ox - v.g.ox), dy = Math.round(g.oy - v.g.oy), list = pcPaperChanged(v, s, dx, dy);
+  if(!list){ _pcGeoSpare = g; drawPaperNow(); return; }
+  if(!list.length && !dx && !dy){ pcGeoDone(v, s); return; }
+  pcSharpStop(); pcGlHide();
+  const ctx = pc.getContext('2d');
+  _pv = null;
+  if(_paintLay) _paintLay.ok = false;
+  if(dx || dy){
+    ctx.save(); ctx.setTransform(1,0,0,1,0,0); ctx.globalCompositeOperation = 'copy';
+    ctx.drawImage(pc, dx, dy);
+    ctx.restore();
+  }
+  try { list.forEach(r => pcPaintPaper(ctx, g, r)); }
+  catch(e){ console.warn('pattern part', e); pc.width = pc.width; drawPaperNow(); return; }   // setting the width also forgets the box it was drawing in
+  pcGeoDone(v, s);
+  // All of it once more when the mouse has been still for a moment, for anything that changed on the side
+  clearTimeout(_dpRest);
+  if(!last) _dpRest = setTimeout(pcPaperRest, 500);
+  pcZoomSoon();
+}
+function pcMouseBusy(){ return !!(pDrag || islandDrag || islandRotate || selectionBox || overlayDrag || overlayRotate || overlayScale || _paintStroke); }
+function pcPaperRest(){
+  if(pcMouseBusy()) _dpRest = setTimeout(pcPaperRest, 500);
+  else if(unfolded){
+    const pc = document.getElementById('paper-canvas'), v = _pv;
+    if(!v || v.polys !== unfoldedPolys || pcEditedText() || pcCountIn(v.g, v.g, pc.width, pc.height) <= PC_FEW){ _dpFull = true; pcDrawQueue(); return; }
+    pcSharpJob(j => { if(_pv === v && !_dpFull && !_dpPart && !_zm && !pcMouseBusy()) pcSharpShow(j); else pcZoomSpare(j.cv); });   // a lot: in parts
+  }
+}
+function pcGeoDone(v, s){ _pv = s; if(v && v.g !== s.g) _pcGeoSpare = v.g; }
+function drawPaperNow(soft){
+  const pc = document.getElementById('paper-canvas'), ctx = pc.getContext('2d'), v = _pv;
+  pcZoomEnd(soft);
+  _dpFull = _dpPart = false; _pv = null;
+  clearTimeout(_dpRest);
+  if(_paintLay) _paintLay.ok = false;                          // anything can have changed (see pcPaintPattern)
+  if(!unfoldedPolys.length){ ctx.fillStyle = '#c8cad0'; ctx.fillRect(0, 0, pc.width, pc.height); return; }
+  const g = pcPaperGeo();
+  pcPaintPaper(ctx, g, null);
+  pcGeoDone(v, pcPaperState(g));
+  pcZoomSoon();
+}
+
+// ── DRAWING A TEXTURE ON A TRIANGLE OF THE PATTERN ───────────────────────────
+// Filling the triangle with the picture as a pattern is many times faster than drawing the
+// picture through a clip. m: from the canvas to the picture, inv: the other way, c: the
+// corners on the canvas, q: in the picture. Returns false when it has to go the slow way.
+const PC_TEX_EDGE = 64, _pcTexEdged = new WeakMap();
+function pcFillTex(ctx, t, img, w, h, q, m, inv, c){
+  if(t.isPaint) return false;                                  // its picture changes all the time
+  const far = Math.max(Math.abs(inv[0]), Math.abs(inv[1]), Math.abs(inv[2]), Math.abs(inv[3]))*Math.max(Math.abs(q[0]), Math.abs(q[1]), Math.abs(q[2]), Math.abs(q[3]), Math.abs(q[4]), Math.abs(q[5]), 1);
+  if(far > 1e5) return false;                                  // a sliver: the graphics card isn't exact enough
+  const left = Math.min(q[0], q[2], q[4]), right = Math.max(q[0], q[2], q[4]), top = Math.min(q[1], q[3], q[5]), bottom = Math.max(q[1], q[3], q[5]);
+  const more = 2.5*Math.max(Math.hypot(m[0], m[1]), Math.hypot(m[3], m[4])) + 1;   // this far around the corners counts as well
+  let fill, off = 0;
+  const past = !(left > -0.5 && top > -0.5 && right < w + 0.5 && bottom < h + 0.5);
+  if(past || (left > more && top > more && right < w - more && bottom < h - more)){
+    if(!_pcTexPatterns.has(img)) _pcTexPatterns.set(img, ctx.createPattern(img, 'repeat'));
+    fill = _pcTexPatterns.get(img);
+  } else {                                                     // at the edge of the picture: one with its edge drawn out
+    if(more > PC_TEX_EDGE || w*h > 4200000) return false;
+    fill = _pcTexEdged.get(img); off = PC_TEX_EDGE;
+    if(!fill){
+      const e = PC_TEX_EDGE, cv = document.createElement('canvas'), x = cv.getContext('2d');
+      cv.width = w + 2*e; cv.height = h + 2*e;
+      x.imageSmoothingEnabled = false;
+      for(const [sx, sw, dx, dw] of [[0, 1, 0, e], [0, w, e, w], [w - 1, 1, w + e, e]])
+        for(const [sy, sh, dy, dh] of [[0, 1, 0, e], [0, h, e, h], [h - 1, 1, h + e, e]]) x.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
+      _pcTexEdged.set(img, fill = ctx.createPattern(cv, 'no-repeat'));
+    }
+  }
+  ctx.beginPath(); ctx.moveTo(c[0], c[1]); ctx.lineTo(c[2], c[3]); ctx.lineTo(c[4], c[5]); ctx.closePath();
+  ctx.setTransform(inv[0], inv[2], inv[1], inv[3], inv[4] - off*(inv[0] + inv[1]), inv[5] - off*(inv[2] + inv[3]));
+  // The browser smooths a picture file by itself when drawImage makes it small, but not in a pattern
+  if(img instanceof HTMLImageElement) ctx.imageSmoothingQuality = 'medium';
+  ctx.fillStyle = fill; ctx.fill();
+  ctx.imageSmoothingQuality = 'low';
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  return true;
+}
+
+// ── ZOOMING ──────────────────────────────────────────────────────────────────
+// Every step of the wheel changes the size of everything, so nothing of the drawing can stay,
+// and drawing it all again on the canvas is too slow. So while zooming the graphics card draws
+// the pattern, on a canvas that lies over the normal one (_gz). pcPaintPaper tells it what there
+// is to draw: pcGlRecord stands in for the canvas and writes down the lines, tabs and triangles.
+// pZoomLevel and pOff are the new view from the first moment on, what is shown glides to it.
+// When the wheel is still, the normal canvas is drawn underneath, in parts if it's a lot, and
+// the other one fades away.
+// Without WebGL 2 what was on the canvas is scaled.
+let _zm = null, _zmSpare = [], _zmIdle = 0, _gz = null, _gzNo = false;
+let _jobSharp = null, _jobOn = false, _jobAt = 0, _jobPer = 1, _pcQuiet = false, _pcTouched = 0;
+const PC_JOB_SHARE = 300, PC_FEW = 350;                        // triangles in one part; so few are drawn at once
+['pointerdown', 'pointerup', 'wheel', 'keydown'].forEach(n => window.addEventListener(n, () => { _pcTouched = performance.now(); }, {capture:true, passive:true}));
+window.addEventListener('pointermove', e => { if(e.buttons) _pcTouched = performance.now(); }, {capture:true, passive:true});
+
+function pcViewNow(){ const base = pOrigin.base*pZoomLevel; return { base, ox:30 - pOrigin.mnX*base + pOff.x, oy:30 - pOrigin.mnY*base + pOff.y }; }
+function pcInView(v, fn){                                      // do something as if this was the view
+  const a = pZoomLevel, b = pOff, c = pBase;
+  pZoomLevel = v.base/pOrigin.base; pOff = {x:v.ox - 30 + pOrigin.mnX*v.base, y:v.oy - 30 + pOrigin.mnY*v.base}; pBase = v.base;
+  try { return fn(); } finally { pZoomLevel = a; pOff = b; pBase = c; }
+}
+// … and as if the mouse is nowhere and nothing is selected. That can change while drawing in
+// parts, so pcPaperPart draws it afterwards.
+function pcQuietly(fn){
+  const a = hoveredEdge2D, b = hoveredFacePoly, c = selectedIslands, d = selectedOverlays, e = selectionBox;
+  hoveredEdge2D = hoveredFacePoly = selectionBox = null; selectedIslands = new Set(); selectedOverlays = new Set(); _pcQuiet = true;
+  try { return fn(); } finally { hoveredEdge2D = a; hoveredFacePoly = b; selectedIslands = c; selectedOverlays = d; selectionBox = e; _pcQuiet = false; }
+}
+// Where all triangles lie: another number when a piece moved.
+function pcPlacesKey(g){ const M = g.M; let s = M.length; for(let k = 0; k < M.length; k++) s = (s*31 + Math.round(M[k]*500)) % 4398046511093; return s; }
+// The box on the canvas with everything in it, for a drawing g.
+function pcAllBox(g){
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  const B = g.B;
+  for(let k = 0; k < B.length; k += 4){ if(B[k] < x0) x0 = B[k]; if(B[k+1] < y0) y0 = B[k+1]; if(B[k+2] > x1) x1 = B[k+2]; if(B[k+3] > y1) y1 = B[k+3]; }
+  for(const s of g.occ){ const [c, r] = s.split(','), x = g.ox + c*g.tileW*g.base + g.offX, y = g.oy + r*g.tileH*g.base + g.offY; x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x + g.psW*g.base); y1 = Math.max(y1, y + g.psH*g.base); }
+  overlays.forEach(ov => { const b = pcOverlayBounds(ov); x0 = Math.min(x0, g.ox + b.x0*g.base); y0 = Math.min(y0, g.oy + b.y0*g.base); x1 = Math.max(x1, g.ox + b.x1*g.base); y1 = Math.max(y1, g.oy + b.y1*g.base); });
+  return [x0, y0, x1, y1];
+}
+// How many triangles are on the canvas in view v.
+function pcCountIn(g, v, W, H){
+  const M = g.M, x0 = -v.ox/v.base, y0 = -v.oy/v.base, x1 = x0 + W/v.base, y1 = y0 + H/v.base; let n = 0;
+  for(let k = 0; k < M.length; k += 4) if(M[k] < x1 && M[k+2] > x0 && M[k+1] < y1 && M[k+3] > y0) n++;
+  return n;
+}
+// g for another view, much faster than pcPaperGeo. It shares M with g: never make it _pcGeoSpare.
+function pcGeoZoom(g, v, old){
+  const f = v.base/g.base, go = (a, b, p, q) => { for(let i = 0; i < a.length; i++) b[i] = q + (a[i] - p)*f; return b; };
+  const X = go(g.X, old ? old.X : new Float64Array(g.X.length), g.ox, v.ox), Y = go(g.Y, old ? old.Y : new Float64Array(g.Y.length), g.oy, v.oy), a = g.B, B = old ? old.B : new Float64Array(a.length);
+  for(let k = 0; k < a.length; k += 2){ B[k] = v.ox + (a[k] - g.ox)*f; B[k+1] = v.oy + (a[k+1] - g.oy)*f; }
+  const all = new Map();
+  const xf = iid => { let t = all.get(iid); if(!t){ t = {...g.xf(iid)}; if(t.x0 !== Infinity){ t.x0 = v.ox + (t.x0 - g.ox)*f; t.x1 = v.ox + (t.x1 - g.ox)*f; t.y0 = v.oy + (t.y0 - g.oy)*f; t.y1 = v.oy + (t.y1 - g.oy)*f; } all.set(iid, t); } return t; };
+  return { ...g, X, Y, B, base:v.base, ox:v.ox, oy:v.oy, xf, offX:g.offX*f, offY:g.offY*f };
+}
+function pcZoomCanvas(W, H){
+  const cv = _zmSpare.pop() || document.createElement('canvas');
+  if(cv.width !== W || cv.height !== H){ cv.width = W; cv.height = H; }
+  return cv;
+}
+function pcZoomSpare(cv){ if(cv && _zmSpare.length < 3) _zmSpare.push(cv); }
+function pcCopyCanvas(from, to){ const x = to.getContext('2d'); x.globalCompositeOperation = 'copy'; x.drawImage(from, 0, 0); x.globalCompositeOperation = 'source-over'; }
+
+// ── Drawing in parts, a few in every frame, so nothing has to wait for it ────
+// The box in boxes with about as much in each of them.
+function pcShare(g, box){
+  const B = g.B, out = [];
+  const split = (r, l) => {
+    const w = r[2] - r[0], h = r[3] - r[1], k = w > h ? 0 : 1;
+    if(l.length <= PC_JOB_SHARE || Math.max(w, h) < 64){ out.push(r); return; }
+    const mid = Float64Array.from(l, i => B[i*4+k] + B[i*4+k+2]).sort()[l.length >> 1]/2, at = Math.round(Math.min(r[k+2] - 24, Math.max(r[k] + 24, mid)));
+    const a = r.slice(), b = r.slice(); a[k+2] = b[k] = at;
+    split(a, l.filter(i => B[i*4+k] < at)); split(b, l.filter(i => B[i*4+k+2] > at));
+  }, all = [];
+  for(let i = 0, k = 0; i < g.n; i++, k += 4) if(B[k] < box[2] && B[k+1] < box[3] && B[k+2] > box[0] && B[k+3] > box[1]) all.push(i);
+  split(box, all);
+  return out;
+}
+function pcJobTick(now){
+  _jobOn = false;
+  if(_jobSharp && _jobSharp.polys !== unfoldedPolys) pcSharpStop();
+  const j = _jobSharp;
+  if(!j) return;
+  // The time between two frames tells if it was too much: the graphics card takes longer than this does
+  if(_jobAt){ const dt = now - _jobAt; _jobPer = dt > 24 ? Math.max(1, _jobPer/2) : Math.min(8, _jobPer + 0.25); }
+  _jobAt = now;
+  const t = performance.now();
+  try { for(let k = 0; k < Math.floor(_jobPer) && !j.ready && performance.now() - t < 7; k++) j.step(); }
+  catch(e){ console.warn('pattern in parts', e); _dpBox = null; _jobSharp = null; drawPaper(); return; }
+  if(j.ready){ _jobSharp = null; j.done(j); }
+  if(!_jobOn && _jobSharp){ _jobOn = true; requestAnimationFrame(pcJobTick); }
+}
+function pcSharpStop(){ if(_jobSharp){ pcZoomSpare(_jobSharp.cv); _jobSharp = null; } }
+// What the canvas has to show now, on another canvas. Then done().
+function pcSharpJob(done){
+  pcSharpStop();
+  const pc = document.getElementById('paper-canvas'), cv = pcZoomCanvas(pc.width, pc.height), v = pcViewNow(), g = pcPaperGeo(), s = pcQuietly(() => pcPaperState(g)), parts = pcShare(g, [0, 0, pc.width, pc.height]), x = cv.getContext('2d');
+  _jobSharp = { cv, s, polys:unfoldedPolys, done, ready:false, step(){ const r = parts.pop(); pcQuietly(() => pcInView(v, () => pcPaintPaper(x, g, r))); this.ready = !parts.length; } };
+  if(!_jobOn){ _jobOn = true; _jobAt = 0; requestAnimationFrame(pcJobTick); }
+}
+// It goes on the canvas, and then what the mouse is on and what is selected.
+function pcSharpShow(j){
+  pcCopyCanvas(j.cv, document.getElementById('paper-canvas'));
+  pcZoomSpare(j.cv);
+  const v = _pv; _pv = null; pcGeoDone(v, j.s);
+  pcPaperPart(true);
+}
+
+// ── The pattern on the graphics card ─────────────────────────────────────────
+// Takes the place of a canvas in pcPaintPaper(…, 'rec') and writes down what is drawn, in mm.
+// Shapes, in the order they are drawn: a line (both ends, four times 0, its width) or a fill (four
+// corners, -1), from which size on it is drawn (pixels per mm), kind of dash, color.
+// Pictures: x, y, and the place in the picture.
+const _glColors = new Map();
+function pcGlColor(c){
+  let r = _glColors.get(c);
+  if(!r){ const x = document.createElement('canvas').getContext('2d'); x.canvas.width = x.canvas.height = 1; x.fillStyle = c; x.fillRect(0, 0, 1, 1); const d = x.getImageData(0, 0, 1, 1).data; _glColors.set(c, r = [d[0]/255, d[1]/255, d[2]/255, d[3]/255]); }
+  return r;
+}
+function pcGlRecord(g){
+  const layers = {}; let L = null, path = [], at = null, start = null;
+  const x = v => (v - g.ox)/g.base, y = v => (v - g.oy)/g.base;
+  const r = {
+    rec:true, base:g.base, min:0, strokeStyle:'#000', fillStyle:'#000', lineWidth:1, font:'', dash:[], dashes:[[]], layers,
+    to(n){ L = layers[n] = { shapes:[], pics:new Map() }; r.min = 0; },
+    beginPath(){ path = []; at = start = null; },
+    moveTo(a, b){ at = start = [a, b]; },
+    lineTo(a, b){ path.push(at[0], at[1], a, b); at = [a, b]; },
+    closePath(){ if(at && (at[0] !== start[0] || at[1] !== start[1])) r.lineTo(start[0], start[1]); },
+    setLineDash(d){ r.dash = d; },
+    stroke(){
+      const c = pcGlColor(r.strokeStyle), k = r.dash.join(); let d = r.dashes.findIndex(q => q.join() === k);
+      if(d < 0){ d = r.dashes.length; r.dashes.push(Array.from(r.dash)); }
+      for(let i = 0; i < path.length; i += 4) L.shapes.push(x(path[i]), y(path[i+1]), x(path[i+2]), y(path[i+3]), 0, 0, 0, 0, r.lineWidth, r.min, d, c[0], c[1], c[2], c[3]);
+    },
+    shape(p, c){ L.shapes.push(x(p[0]), y(p[1]), x(p[2]), y(p[3]), x(p[4]), y(p[5]), x(p[6]), y(p[7]), -1, r.min, 0, c[0], c[1], c[2], c[3]); },
+    fill(){                                                    // a shape without dents
+      const c = pcGlColor(r.fillStyle), p = [path[0], path[1]];
+      for(let i = 2; i < path.length; i += 4) p.push(path[i], path[i+1]);
+      if(p[p.length-2] === p[0] && p[p.length-1] === p[1]) p.length -= 2;
+      for(let i = 2; i + 3 < p.length; i += 4){ const e = i + 5 < p.length ? i + 4 : i + 2; r.shape([p[0], p[1], p[i], p[i+1], p[i+2], p[i+3], p[e], p[e+1]], c); }
+    },
+    fillRect(a, b, w, h){ r.shape([a, b, a+w, b, a+w, b+h, a, b+h], pcGlColor(r.fillStyle)); },
+    strokeRect(a, b, w, h){ path = [a, b, a+w, b, a+w, b, a+w, b+h, a+w, b+h, a, b+h, a, b+h, a, b]; r.stroke(); },
+    // A triangle with a picture: p on the canvas, uv in the picture (0 to 1)
+    // way: 'pic' as it is, 'cut' nothing outside the picture, otherwise repeated where that's needed
+    picture(img, p, uv, way){
+      const at = way || (uv.every(v => v > -0.002 && v < 1.002) ? 'in' : 'repeat');
+      let m = L.pics.get(img); if(!m) L.pics.set(img, m = {});
+      const l = m[at] || (m[at] = []);
+      for(let k = 0; k < 3; k++) l.push(x(p[2*k]), y(p[2*k+1]), uv[2*k], uv[2*k+1]);
+    },
+    fillText(s, a, b){                                         // only the numbers at the edges
+      const D = pcGlDigits(), h = parseFloat(/([\d.]+)px/.exec(r.font)[1]), w = h*D.w, n = s.length;
+      for(let i = 0; i < n; i++){
+        const k = s.charCodeAt(i) - 48, l = a + (i - n/2)*w, t = b - h*D.h/2, u0 = k/10, u1 = (k + 1)/10, R = l + w, B = t + h*D.h;
+        r.picture(D.cv, [l, t, R, t, l, B], [u0, 0, u1, 0, u0, 1], 'pic'); r.picture(D.cv, [R, t, l, B, R, B], [u1, 0, u0, 1, u1, 1], 'pic');
+      }
+    },
+    save(){}, restore(){}, rect(){}, clip(){}
+  };
+  return r;
+}
+let _glDigits = null;
+function pcGlDigits(){                                         // the digits in one picture
+  if(!_glDigits){
+    const cv = document.createElement('canvas'), x = cv.getContext('2d'), f = "bold 72px 'Share Tech Mono',monospace";
+    x.font = f; const w = Math.ceil(x.measureText('0').width), h = 96;
+    cv.width = w*10; cv.height = h; x.font = f; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#000';
+    for(let i = 0; i < 10; i++) x.fillText(String(i), (i + 0.5)*w, h/2);
+    _glDigits = { cv, w:w/72, h:h/72 };
+  }
+  return _glDigits;
+}
+// A placed picture or text as a picture, and where it is around its own middle, in mm.
+function pcGlOverlay(ov){
+  if(ov.type === 'image'){
+    if(!ov._img || !ov._img.complete || !ov._img.naturalWidth) return null;
+    const w = (ov.imgW || 100)/2, h = (ov.imgH || 100)/2; return { img:ov._img, x0:-w, y0:-h, x1:w, y1:h };
+  }
+  const cv = document.createElement('canvas'), x = cv.getContext('2d'), q = Math.min(12, 120/(ov.fontSize || 14)), m = measureTextBlock(x, ov, q), k = Math.min(1, 3000/Math.max(m.w, m.h, 1)), b = q*k, p = 6;
+  cv.width = Math.ceil(m.w*k) + 2*p; cv.height = Math.ceil(m.h*k) + 2*p;
+  const l = m.x*k - p, o = -m.h*k/2 - p;
+  x.translate(-l, -o); pcPaintOverlay(x, ov, b);
+  return { img:cv, x0:l/b, y0:o/b, x1:(l + cv.width)/b, y1:(o + cv.height)/b };
+}
+function pcGlOpen(){
+  if(_gz || _gzNo) return _gz;
+  const pc = document.getElementById('paper-canvas'), box = document.createElement('div'), cv = document.createElement('canvas'), top = document.createElement('canvas');
+  let gl = null; try { gl = cv.getContext('webgl2', {alpha:false, antialias:true, depth:false, powerPreference:'high-performance'}); } catch(e){}
+  if(!gl){ _gzNo = true; return null; }
+  box.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none;opacity:0;visibility:hidden';
+  top.style.cssText = 'position:absolute;left:0;top:0;display:block'; cv.style.display = 'block';
+  box.append(cv, top); pc.after(box);
+  const program = (vs, fs) => {
+    const p = gl.createProgram();
+    [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]].forEach(([t, s]) => { const o = gl.createShader(t); gl.shaderSource(o, '#version 300 es\nprecision highp float;' + s); gl.compileShader(o); gl.attachShader(p, o); });
+    gl.linkProgram(p);
+    if(!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('zoom: ' + gl.getProgramInfoLog(p));
+    const u = {}; for(let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++){ const n = gl.getActiveUniform(p, i).name; u[n] = gl.getUniformLocation(p, n); }
+    return { p, u };
+  };
+  const view = 'uniform vec3 view; uniform vec2 size; vec4 place(vec2 q){ return vec4(q/size*vec2(2.,-2.) + vec2(-1.,1.), 0., 1.); }';
+  try {
+    _gz = { gl, cv, top, box, pics:new Map(), list:[], dirty:true, key:0, polys:null,
+      // A line is a rectangle a bit larger than the line, and every pixel gets as much color as the line covers of it
+      shape:program(view + 'layout(location=0) in vec4 s; layout(location=1) in vec4 s2; layout(location=2) in vec3 k; layout(location=3) in vec4 c; uniform vec4 dash[8]; out vec2 p; flat out float l; flat out float w; flat out vec4 col; flat out vec4 d;' +
+        'void main(){ int i = gl_VertexID; w = k.x; col = c; d = dash[int(k.z)]; l = 0.; p = vec2(0.); vec2 q;' +
+        'if(w < 0.) q = (i == 0 ? s.xy : i == 1 ? s.zw : i == 2 ? s2.zw : s2.xy)*view.x + view.yz;' +
+        'else { vec2 a = s.xy*view.x + view.yz, b = s.zw*view.x + view.yz, e = b - a; l = length(e); e = l > 1e-4 ? e/l : vec2(1.,0.);' +
+        'float h = w*.5 + 1.; bool r = (i & 1) == 1; float side = i > 1 ? h : -h; q = (r ? b + e*h : a - e*h) + vec2(-e.y, e.x)*side; p = vec2(r ? l + h : -h, side); }' +
+        'gl_Position = k.y > view.x ? vec4(2.,2.,2.,1.) : place(q); }',
+        'in vec2 p; flat in float l; flat in float w; flat in vec4 col; flat in vec4 d; out vec4 o;' +
+        'void main(){ o = vec4(col.rgb, 1.)*col.a; if(w < 0.) return; float e = max(max(-p.x, p.x - l), 0.), n = d.x + d.y + d.z + d.w;' +
+        'if(n > 0.){ float x = clamp(p.x, 0., l), t = floor(x/n)*n; e = 1e6;' +
+        'for(int i = -1; i < 2; i++) for(int j = 0; j < 2; j++){ float a = t + float(i)*n + (j == 1 ? d.x + d.y : 0.), b = min(l, a + (j == 1 ? d.z : d.x)); if(a >= 0. && a < l) e = min(e, max(max(a - p.x, p.x - b), 0.)); } }' +
+        'o *= clamp(w*.5 + .5 - length(vec2(e, p.y)), 0., min(w, 1.)); }'),
+      pic:program(view + 'layout(location=0) in vec4 s; out vec2 uv; void main(){ uv = s.zw; gl_Position = place(s.xy*view.x + view.yz); }',
+        'in vec2 uv; uniform sampler2D img; out vec4 o; uniform float cut; void main(){ o = texture(img, uv, -.7); if(cut > 0. && (uv.x < 0. || uv.y < 0. || uv.x > 1. || uv.y > 1.)) discard; }'),
+      // A triangle of the pattern, a pixel larger, and every pixel gets as much as the triangle covers of
+      // it: that gives the same thin lines between triangles as on the canvas, or they'd come and go
+      tri:program(view + 'layout(location=0) in vec4 a; layout(location=1) in vec4 b; layout(location=2) in vec4 c; out vec2 uv; out vec3 inside; float side(vec2 q, vec2 f, vec2 t){ vec2 e = t - f; return (e.x*(q.y - f.y) - e.y*(q.x - f.x))/max(length(e), 1e-5); }' +
+        'void main(){ vec2 p[3]; p[0] = a.xy*view.x + view.yz; p[1] = b.xy*view.x + view.yz; p[2] = c.xy*view.x + view.yz; vec2 A = p[1] - p[0], B = p[2] - p[0]; float det = A.x*B.y - A.y*B.x, sg = det < 0. ? -1. : 1.;' +
+        'int i = gl_VertexID; vec2 q = p[i], f = normalize(q - p[(i + 1)%3] + 1e-6), g = normalize(q - p[(i + 2)%3] + 1e-6); q += (f + g)*min(1./max(abs(f.x*g.y - f.y*g.x), 1e-3), 12.);' +
+        'inside = vec3(side(q, p[0], p[1]), side(q, p[1], p[2]), side(q, p[2], p[0]))*sg; vec2 r = q - p[0]; float d = abs(det) < 1e-6 ? 1e-6 : det, u = (r.x*B.y - r.y*B.x)/d, v = (A.x*r.y - A.y*r.x)/d; uv = a.zw + u*(b.zw - a.zw) + v*(c.zw - a.zw); gl_Position = place(q); }',
+        'in vec2 uv; in vec3 inside; uniform sampler2D img; out vec4 o; void main(){ vec3 k = clamp(inside + .5, 0., 1.); o = texture(img, uv)*max(0., k.x + k.y + k.z - 2.); }') };
+  } catch(e){ console.warn(e); box.remove(); _gzNo = true; return _gz = null; }
+  cv.addEventListener('webglcontextlost', () => { box.remove(); _gz = null; if(_zm) drawPaper(); });
+  return _gz;
+}
+function pcGlCan(){ return !!pcGlOpen(); }
+function pcGlBuild(g, key){
+  const z = _gz, gl = z.gl, big = Math.max(g.base, 8), c = { base:big, ox:0, oy:0 }, r = pcGlRecord(c);
+  const seen = pcGeoZoom(g, c), all = [-1e9, -1e9, 1e9, 1e9];
+  pcQuietly(() => pcInView(c, () => pcPaintPaper(r, seen, all, 'rec')));
+  z.list.forEach(b => { gl.deleteBuffer(b.buf); gl.deleteVertexArray(b.vao); });
+  z.list = []; z.dashes = new Float32Array(32);
+  r.dashes.slice(0, 8).forEach((d, i) => { if(d.length) for(let k = 0; k < 4; k++) z.dashes[i*4+k] = d[k % d.length]; });
+  const add = (kind, data, sizes, more) => {
+    if(!data.length) return;
+    const buf = gl.createBuffer(), vao = gl.createVertexArray(), n = sizes.reduce((a, b) => a + b);
+    gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW);
+    let at = 0; sizes.forEach((s, i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, s, gl.FLOAT, false, n*4, at*4); if(kind !== 'pic') gl.vertexAttribDivisor(i, 1); at += s; });
+    z.list.push({ kind, buf, vao, count:data.length/n, ...more });
+  };
+  Object.values(r.layers).forEach(L => {
+    add('shape', L.shapes, [4, 4, 3, 4]);
+    L.pics.forEach((m, img) => { for(const k in m) add(k === 'pic' || k === 'cut' ? 'pic' : 'tri', m[k], k === 'pic' || k === 'cut' ? [4] : [4, 4, 4], { img, cut:k === 'cut' ? 1 : 0, wrap:k === 'repeat' ? gl.REPEAT : gl.CLAMP_TO_EDGE }); });
+  });
+  gl.bindVertexArray(null);
+  // The pictures. One that was drawn on a canvas can have changed.
+  const used = new Set(z.list.filter(b => b.img).map(b => b.img));
+  z.pics.forEach((t, img) => { if(!used.has(img)){ gl.deleteTexture(t.t); z.pics.delete(img); } });
+  used.forEach(img => {
+    let t = z.pics.get(img);
+    if(t && img instanceof HTMLImageElement && t.src === img.src) return;
+    if(!t) z.pics.set(img, t = { t:gl.createTexture() });
+    t.src = img.src;
+    gl.bindTexture(gl.TEXTURE_2D, t.t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+    gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  });
+  z.dirty = false; z.key = key; z.polys = unfoldedPolys;
+}
+// Everything of g is on the graphics card. false: it can't be.
+function pcGlReady(g){
+  if(!pcGlCan()) return false;
+  const key = pcPlacesKey(g), z = _gz;
+  try { if(z.dirty || z.key !== key || z.polys !== unfoldedPolys) pcGlBuild(g, key); return true; }
+  catch(e){ console.warn('zoom', e); _dpBox = null; _gzNo = true; z.box.remove(); _gz = null; return false; }
+}
+function pcGlDraw(v, W, H){
+  const z = _gz, gl = z.gl;
+  if(z.cv.width !== W || z.cv.height !== H){ z.cv.width = W; z.cv.height = H; }
+  gl.viewport(0, 0, W, H); gl.clearColor(200/255, 202/255, 208/255, 1); gl.clear(gl.COLOR_BUFFER_BIT);   // #c8cad0
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  let last = null;
+  z.list.forEach(b => {
+    const p = z[b.kind];
+    if(last !== p){ gl.useProgram(p.p); gl.uniform3f(p.u.view, v.base, v.ox, v.oy); gl.uniform2f(p.u.size, W, H); if(b.kind === 'shape') gl.uniform4fv(p.u['dash[0]'], z.dashes); last = p; }
+    gl.bindVertexArray(b.vao);
+    if(b.kind === 'shape'){ gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, b.count); return; }
+    if(b.img){ gl.bindTexture(gl.TEXTURE_2D, z.pics.get(b.img).t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, b.wrap); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, b.wrap); }
+    if(b.kind === 'tri') gl.drawArraysInstanced(gl.TRIANGLES, 0, 3, b.count); else { gl.uniform1f(p.u.cut, b.cut); gl.drawArrays(gl.TRIANGLES, 0, b.count); }
+  });
+  gl.bindVertexArray(null);
+}
+// The canvas for zooming away: at once, or softly.
+function pcGlHide(soft){
+  const z = _gz; if(!z || !z.on) return;
+  z.on = false;
+  z.box.style.transition = soft ? 'opacity .12s linear, visibility 0s .13s' : 'none';
+  z.box.style.opacity = '0'; z.box.style.visibility = 'hidden';
+}
+function pcZoomForget(){ if(_gz) _gz.dirty = true; }
+// Make it ready when nobody is doing anything, or else it happens at the first turn of the wheel.
+function pcZoomSoon(){ clearTimeout(_zmIdle); _zmIdle = setTimeout(pcZoomIdle, 500); }
+function pcZoomIdle(){
+  const v = _pv;
+  if(!unfolded || !v || v.polys !== unfoldedPolys) return;
+  if(_zm || _dpFull || _dpPart || _jobSharp || pcMouseBusy() || performance.now() - _pcTouched < 350){ pcZoomSoon(); return; }
+  if(pcEditedText() || !pcGlReady(v.g)) return;
+  if(!_gz.on) pcGlDraw(v.g, v.W, v.H);                           // then the graphics card has everything already when it's needed
+}
+
+// ── While the wheel turns ────────────────────────────────────────────────────
+function pcZoomStart(){
+  const pc = document.getElementById('paper-canvas'), v = _pv, W = pc.width, H = pc.height;
+  if(!v || _dpFull || _dpPart || v.W !== W || v.H !== H || v.polys !== unfoldedPolys || v.msg || pcMouseBusy() || pcEditedText()) return false;
+  pcSharpStop(); clearTimeout(_dpRest);
+  const zm = { g:v.g, polys:unfoldedPolys, W, H, base:v.g.base, ox:v.g.ox, oy:v.g.oy, gl:pcGlReady(v.g), shot:null, all:null, at:0, last:0 };
+  if(!zm.gl){ const cv = pcZoomCanvas(W, H); pcCopyCanvas(pc, cv); zm.shot = { cv, base:zm.base, ox:zm.ox, oy:zm.oy }; }
+  _zm = zm; _pv = null;
+  return true;
+}
+function pcZoomEnd(soft){                                      // soft: the canvas for zooming stays until pcGlHide
+  pcSharpStop();
+  const z = _zm; _zm = null;
+  if(z && z.shot) pcZoomSpare(z.shot.cv);
+  if(z && z.all) pcZoomSpare(z.all.cv);
+  if(!soft) pcGlHide();
+}
+function pcZoomShow(now){
+  if(!unfolded || !unfoldedPolys.length || (!_zm && !pcZoomStart())){ drawPaper(); return; }
+  const zm = _zm;
+  pcSharpStop();
+  zm.last = performance.now(); zm.now = now; zm.shown = false;
+  if(!zm.queued){ zm.queued = true; requestAnimationFrame(pcZoomFrame); }
+}
+function pcZoomFrame(now){
+  const zm = _zm; if(!zm) return;                              // drawn in the meantime
+  if(zm.polys !== unfoldedPolys || (zm.gl && !_gz)){ pcZoomEnd(); drawPaper(); return; }   // another pattern, or the graphics card stopped
+  zm.queued = false;
+  const {W, H} = zm, v = pcViewNow(), dt = Math.min(100, Math.max(1, zm.at ? now - zm.at : 16)); zm.at = now;
+  let there = Math.abs(Math.log(v.base/zm.base)) < 0.002 && Math.abs(v.ox - zm.ox) < 0.5 && Math.abs(v.oy - zm.oy) < 0.5;
+  if(there || zm.now){ zm.base = v.base; zm.ox = v.ox; zm.oy = v.oy; there = true; }
+  else {
+    // As much nearer as it takes this long. The point under the mouse stays where it is when
+    // the offset goes along with the size.
+    const k = 1 - Math.exp(-dt/40), base = zm.base*Math.pow(v.base/zm.base, k), d = v.base - zm.base, s = Math.abs(d) > 1e-6*v.base ? (base - zm.base)/d : k;
+    zm.ox += (v.ox - zm.ox)*s; zm.oy += (v.oy - zm.oy)*s; zm.base = base;
+  }
+  if(!there || !zm.shown){
+    if(zm.gl) pcZoomGl(zm); else pcZoomShot(zm);
+    zm.shown = true;
+  }
+  if(selectedIslands.size || selectedOverlay) pcInView(zm, updateOverlayHandles);
+  if(there && !_jobSharp && performance.now() - zm.last > 150){
+    if(pcCountIn(zm.g, zm, W, H) <= PC_FEW){ pcZoomEnd(true); drawPaperNow(true); pcGlHide(true); return; }
+    pcSharpJob(j => { if(_zm !== zm){ pcZoomSpare(j.cv); return; } pcZoomEnd(true); pcSharpShow(j); pcGlHide(true); pcZoomSoon(); });
+  }
+  zm.queued = true; requestAnimationFrame(pcZoomFrame);
+}
+function pcZoomGl(zm){
+  const z = _gz, {W, H} = zm, on = id => document.getElementById(id)?.checked;
+  pcGlDraw(zm, W, H);
+  // What is on top of it, if there is anything: a few things, so that's quick enough on a canvas
+  const some = hoveredEdge2D || hoveredFacePoly || selectedIslands.size || overlays.length || checkedFace || on('show-page-nums') || on('view-pat-rulers'), x = z.top.getContext('2d');
+  if(z.top.width !== W || z.top.height !== H){ z.top.width = W; z.top.height = H; } else if(z.topUsed) x.clearRect(0, 0, W, H);
+  z.topUsed = !!some;
+  if(some){ zm.geo = pcGeoZoom(zm.g, zm, zm.geo); pcInView(zm, () => pcPaintPaper(x, zm.geo, null, 'top')); }
+  if(!z.on){ z.on = true; z.box.style.transition = 'none'; z.box.style.visibility = 'visible'; z.box.style.opacity = '1'; }
+}
+// Without the graphics card: what was on the canvas, and around it a picture of the whole pattern.
+function pcZoomShot(zm){
+  const ctx = document.getElementById('paper-canvas').getContext('2d'), {W, H, shot} = zm;
+  const put = p => { const f = zm.base/p.base; ctx.drawImage(p.cv, zm.ox - p.ox*f, zm.oy - p.oy*f, W*f, H*f); };
+  const f = zm.base/shot.base, l = zm.ox - shot.ox*f, o = zm.oy - shot.oy*f;
+  if(!(l <= 0.5 && o <= 0.5 && l + W*f >= W - 0.5 && o + H*f >= H - 0.5)){
+    if(!zm.all){
+      const g = zm.g, [x0, y0, x1, y1] = pcAllBox(g), m = 20, q = Math.min((W - 2*m)/Math.max(1, x1 - x0), (H - 2*m)/Math.max(1, y1 - y0)), v = { base:g.base*q, ox:m - (x0 - g.ox)*q, oy:m - (y0 - g.oy)*q }, cv = pcZoomCanvas(W, H);
+      pcQuietly(() => pcInView(v, () => pcPaintPaper(cv.getContext('2d'), pcGeoZoom(g, v), null)));
+      zm.all = { cv, ...v };
+    }
+    ctx.fillStyle = '#c8cad0'; ctx.fillRect(0, 0, W, H); put(zm.all);
+  }
+  put(shot);
 }
 
 // ── OCCUPIED PAGES ───────────────────────────────────────────────────────────
@@ -12800,41 +13437,35 @@ function schedulePaperDraw(){
 // by the same 2 mm tab outset the page-grid bounds use, so a piece whose tab
 // reaches into the next sheet keeps that sheet. Must stay identical between the
 // on-screen preview and the PDF/vector/image exporters or page numbers diverge.
-function pcOccupiedPages(tileW, tileH){
+function pcOccupiedPages(tileW, tileH, boxes){
   const occ = new Set();
   if(!(tileW > 0) || !(tileH > 0)) return occ;
   const EPS = 0.01, TAB = 2; // mm — matches tabOutsetMM in drawPaper/exportPages
+  let was0 = -1, was1 = -1, was2 = -1, was3 = -1;
   const mark = (mnX, mxX, mnY, mxY) => {
     const c0 = Math.max(0, Math.floor((mnX - TAB) / tileW));
     const c1 = Math.max(0, Math.floor((mxX + TAB - EPS) / tileW));
     const r0 = Math.max(0, Math.floor((mnY - TAB) / tileH));
     const r1 = Math.max(0, Math.floor((mxY + TAB - EPS) / tileH));
+    if(c0 === was0 && c1 === was1 && r0 === was2 && r1 === was3) return;   // as the triangle before it
+    was0 = c0; was1 = c1; was2 = r0; was3 = r1;
     for(let r = r0; r <= r1; r++) for(let c = c0; c <= c1; c++) occ.add(c + ',' + r);
   };
-  const xfm = new Map();
-  const xfOf = iid => {
-    let t = xfm.get(iid);
-    if(!t){
-      const io = islandOffsets[iid] || {x:0, y:0};
-      const ang = islandAngles[iid] || 0;
-      t = ang ? {iox:io.x, ioy:io.y, ang, cs:Math.cos(ang), sn:Math.sin(ang), c:islandCenter(iid)}
-              : {iox:io.x, ioy:io.y, ang:0, cs:1, sn:0, c:null};
-      xfm.set(iid, t);
-    }
-    return t;
-  };
-  unfoldedPolys.forEach(poly => {
-    const t = xfOf(poly.islandId);
+  if(boxes) for(let k = 0; k < boxes.length; k += 4) mark(boxes[k], boxes[k+2], boxes[k+1], boxes[k+3]);
+  const xf = pcIslandXf();
+  let t = null, iid;
+  if(!boxes) for(const poly of unfoldedPolys){
+    if(!t || poly.islandId !== iid){ iid = poly.islandId; t = xf(iid); }
     let mnX = Infinity, mxX = -Infinity, mnY = Infinity, mxY = -Infinity;
-    poly.pts.forEach(v => {
+    for(const v of poly.pts){
       let px = v.x, py = v.y;
       if(t.ang){ const rx = px - t.c.x, ry = py - t.c.y; px = t.c.x + rx*t.cs - ry*t.sn; py = t.c.y + rx*t.sn + ry*t.cs; }
       px += t.iox; py += t.ioy;
       if(px < mnX) mnX = px; if(px > mxX) mxX = px;
       if(py < mnY) mnY = py; if(py > mxY) mxY = py;
-    });
+    }
     if(mnX !== Infinity) mark(mnX, mxX, mnY, mxY);
-  });
+  }
   overlays.forEach(ov => {
     const b = pcOverlayBounds(ov);
     if(b.x1 <= 0 || b.y1 <= 0) return;                         // beside the sheets
@@ -12857,17 +13488,20 @@ function pcPageNumbering(occ, col0, col1, row0, row1){
 }
 
 // ── DRAW PAPER ───────────────────────────────────────────────────────────────
-function drawPaper(){
+// g: where everything is (pcPaperGeo). R: only this box of the canvas (whole pixels), or
+// null for all of it. Use drawPaper() or schedulePaperPart() to have it drawn.
+// mode: only for zooming. 'rec': ctx writes down what the graphics card has to draw (pcGlRecord).
+// 'top': only what that leaves out.
+function pcPaintPaper(ctx, g, R, mode){
+  const rec = mode === 'rec', top = mode === 'top';
   const pc=document.getElementById('paper-canvas');
-  let ctx=pc.getContext('2d');
   const W=pc.width, H=pc.height;
-  if(_paintLay) _paintLay.ok=false;          // anything can have changed (see pcPaintPattern)
-  ctx.clearRect(0,0,W,H);
+  const X0=R?R[0]:0, Y0=R?R[1]:0, X1=R?R[2]:W, Y1=R?R[3]:H;
+  if(R){ ctx.save(); ctx.beginPath(); ctx.rect(X0,Y0,X1-X0,Y1-Y0); ctx.clip(); }
+  _dpBox=R;
 
-  // White background
-  ctx.fillStyle='#c8cad0'; ctx.fillRect(0,0,W,H);
-
-  if(!unfoldedPolys.length) return;
+  // Background
+  if(!mode){ ctx.fillStyle='#c8cad0'; ctx.fillRect(X0,Y0,X1-X0,Y1-Y0); }
 
   const tabW = +document.getElementById('tab-w').value||5;
   const elTabWN = document.getElementById('tab-w-n'); if(elTabWN) elTabWN.value=tabW;
@@ -12895,114 +13529,24 @@ function drawPaper(){
   // (see pcGetFoldMaps above) instead of being rebuilt on every draw.
   const { foldTypeMap, dihedralAngleMap } = pcGetFoldMaps();
 
-  // Use stable origin so incremental cut/rejoin doesn't shift the viewport.
-  // pOrigin is set once at full-unfold and frozen during incremental updates.
-  const mnX = pOrigin.mnX, mnY = pOrigin.mnY;
-  // Compute pBase from the SAME stable bounds used for the initial fit
-  const pad=30;
-  pBase = pOrigin.base * pZoomLevel;
-  const base=pBase;
-  const ox=pad-mnX*base+pOff.x;
-  const oy=pad-mnY*base+pOff.y;
-
-  // ── Draw Pepakura-style paper sheet grid ─────────────────────────────────
-  // Paper dimensions in mm (= world units since 1 unit == 1 mm)
-  const paperSizes = { a4:[210,297], a3:[297,420], letter:[215.9,279.4], tabloid:[279.4,431.8] };
-  const psKey = document.getElementById('paper-sz').value;
-  const orient = document.getElementById('paper-orient').value;
-  let [psW, psH] = paperSizes[psKey]||[210,297];
-  if(orient==='land'){ const t=psW; psW=psH; psH=t; }
-
-  // When a PDO file sets margins, the coordinate system tiles on the PRINTABLE area
-  // (paper minus 2×margin). The page borders are drawn offset by the margin.
-  const hasPdoPage = pdoPageMarginX > 0 || pdoPageMarginY > 0;
-  // In PDO continuous mode the pieces stay in one continuous printable-area canvas
-  // (so their positions relative to each other are exactly as stored). Pages then
-  // tile at the printable size and each full sheet is drawn offset by its margin.
-  // Otherwise pages tile at the full paper size (legacy / OBJ behaviour).
-  let tileW, tileH, sheetOffXmm = 0, sheetOffYmm = 0;
-  if(pdoPagePrintable && psW - 2*pdoPageMarginX > 0 && psH - 2*pdoPageMarginY > 0){
-    tileW = psW - 2*pdoPageMarginX;
-    tileH = psH - 2*pdoPageMarginY;
-    sheetOffXmm = -pdoPageMarginX;
-    sheetOffYmm = -pdoPageMarginY;
-  } else {
-    tileW = psW;
-    tileH = psH;
-  }
-
-  // Sheet dimensions in screen pixels (full paper including margins)
+  const {base, ox, oy, X, Y, B, psW, psH, tileW, tileH, col0, col1, row0, row1, occ} = g;
+  // ── The paper sheets ─────────────────────────────────────────────────────
+  // Paper dimensions in mm (= world units since 1 unit == 1 mm), see pcPaperGeo
   const sheetPxW = psW * base;
   const sheetPxH = psH * base;
   // Tile dimensions in screen pixels (the per-page pitch used for coord tiling)
   const tilePxW = tileW * base;
   const tilePxH = tileH * base;
-  const sheetOffXpx = sheetOffXmm * base;
-  const sheetOffYpx = sheetOffYmm * base;
+  const sheetOffXpx = g.offX;
+  const sheetOffYpx = g.offY;
 
-  // Sheets are anchored at paper-unit (0,0), which maps to screen (ox, oy).
-  // Determine which sheet columns/rows are needed to cover all pattern bounds.
-  // We work in paper-unit space (with offsets+rotations applied) to get true extents.
-  let allMinPX=Infinity, allMaxPX=-Infinity, allMinPY=Infinity, allMaxPY=-Infinity;
-  // Use a small margin (2mm) only — no extra tab outset that causes premature new sheets
-  const tabOutsetMM = 2;
-  // Per-draw island transform cache: offset, rotation trig and center resolved
-  // once per island per frame. Resolving them per vertex (cos/sin + an
-  // islandCenter scan each call) made pans crawl once a nest rotated most islands.
-  const _xfm = new Map();
-  function _xfOf(iid){
-    let t = _xfm.get(iid);
-    if(!t){
-      const io = islandOffsets[iid]||{x:0,y:0};
-      const ang = islandAngles[iid]||0;
-      t = ang ? {iox:io.x, ioy:io.y, ang, cs:Math.cos(ang), sn:Math.sin(ang), c:islandCenter(iid)}
-              : {iox:io.x, ioy:io.y, ang:0, cs:1, sn:0, c:null};
-      _xfm.set(iid, t);
-    }
-    return t;
-  }
-  unfoldedPolys.forEach(poly=>{
-    const t=_xfOf(poly.islandId);
-    poly.pts.forEach(v=>{
-      let px=v.x, py=v.y;
-      if(t.ang){
-        const rx=px-t.c.x, ry=py-t.c.y;
-        px=t.c.x+rx*t.cs-ry*t.sn;
-        py=t.c.y+rx*t.sn+ry*t.cs;
-      }
-      px+=t.iox; py+=t.ioy;
-      if(px<allMinPX)allMinPX=px; if(px>allMaxPX)allMaxPX=px;
-      if(py<allMinPY)allMinPY=py; if(py>allMaxPY)allMaxPY=py;
-    });
-  });
-  // Also include overlay (text + image) bounds so overlays near page edges generate the correct sheet
-  overlays.forEach(ov => {
-    const b = pcOverlayBounds(ov);
-    allMinPX=Math.min(allMinPX,b.x0); allMaxPX=Math.max(allMaxPX,b.x1);
-    allMinPY=Math.min(allMinPY,b.y0); allMaxPY=Math.max(allMaxPY,b.y1);
-  });
-  // Small margin only — don't inflate to the full tab width
-  allMinPX-=tabOutsetMM; allMaxPX+=tabOutsetMM;
-  allMinPY-=tabOutsetMM; allMaxPY+=tabOutsetMM;
-
-  // Which sheet columns/rows contain any pattern content (no extra margin pages)
-  // col0/row0 are clamped to 0 — page (0,0) is the fixed top-left anchor.
-  // NOTE: the max-bound epsilon MUST match the PDF export (exportPages), otherwise
-  // content ending exactly on a page boundary makes the screen show one more
-  // column/row than the export, shifting the per-row page-number stride and
-  // placing pieces on a different page in the rendered PDF than in this preview.
-  const EPS = 0.01;
-  const col0 = Math.max(0, Math.floor(allMinPX / tileW));
-  const col1 = Math.floor((allMaxPX - EPS) / tileW);
-  const row0 = Math.max(0, Math.floor(allMinPY / tileH));
-  const row1 = Math.floor((allMaxPY - EPS) / tileH);
-
+  const _xfOf = g.xf;
   // Only draw sheets that hold content, so a piece dragged onto a far page
   // doesn't surround itself with blank sheets. Page numbers count occupied only.
-  const occ = pcOccupiedPages(tileW, tileH);
   const pageNoMap = pcPageNumbering(occ, col0, col1, row0, row1);
 
   // Draw sheets
+  if(rec) ctx.to('sheets');
   for(let row=row0; row<=row1; row++){
     for(let col=col0; col<=col1; col++){
       if(!occ.has(col+','+row)) continue;
@@ -13010,11 +13554,14 @@ function drawPaper(){
       // printable area aligns with the continuous content (PDO mode) or 0 (legacy).
       const sx = ox + col * tilePxW + sheetOffXpx;
       const sy = oy + row * tilePxH + sheetOffYpx;
+      if(sx > X1+2 || sy > Y1+2 || sx+sheetPxW < X0-2 || sy+sheetPxH < Y0-2) continue;
+      if(!top){
       // White sheet fill
       ctx.fillStyle='#ffffff';
       ctx.fillRect(sx, sy, sheetPxW, sheetPxH);
       // Subtle 10mm grid (only when cells are ≥4px)
-      if(base>=4){
+      if(base>=4 || rec){
+        if(rec) ctx.min=4;
         ctx.strokeStyle='#e8eaef'; ctx.lineWidth=0.4;
         for(let gx=0;gx<=psW;gx+=10){
           ctx.beginPath(); ctx.moveTo(sx+gx*base,sy); ctx.lineTo(sx+gx*base,sy+sheetPxH); ctx.stroke();
@@ -13022,12 +13569,14 @@ function drawPaper(){
         for(let gy=0;gy<=psH;gy+=10){
           ctx.beginPath(); ctx.moveTo(sx,sy+gy*base); ctx.lineTo(sx+sheetPxW,sy+gy*base); ctx.stroke();
         }
+        if(rec) ctx.min=0;
       }
       // Sheet border
       ctx.strokeStyle='#9aa0ae'; ctx.lineWidth=1.2;
       ctx.strokeRect(sx, sy, sheetPxW, sheetPxH);
+      }
       // User page number — configurable corner
-      if(document.getElementById('show-page-nums')?.checked){
+      if(document.getElementById('show-page-nums')?.checked && !rec){
         const pageNum = pageNoMap.get(col+','+row);
         const pnSizeMM = parseFloat(document.getElementById('gs-page-num-size')?.value || '5');
         const pnMarginMM = parseFloat(document.getElementById('gs-page-num-margin')?.value || '2');
@@ -13055,7 +13604,7 @@ function drawPaper(){
   // it. Drawn as a separate pass on top of all sheets so an earlier sheet can't
   // paint over it.
   const marginGuideMM = Math.min(50, Math.max(0, parseFloat(document.getElementById('gs-margin-guide')?.value || '0') || 0));
-  if(marginGuideMM > 0){
+  if(marginGuideMM > 0 && !top){
     const insetPx = marginGuideMM * base;
     const printW = sheetPxW - 2 * insetPx;
     const printH = sheetPxH - 2 * insetPx;
@@ -13099,51 +13648,9 @@ function drawPaper(){
   ctx.lineCap='round';
   ctx.lineJoin='round';
 
-  // Helper: expand a triangle outward by `px` pixels perpendicular to each edge.
-  // Centroid-based expansion barely moves shared edges for obtuse/thin triangles.
-  // Edge-normal expansion guarantees each edge moves outward by exactly `px` pixels,
-  // which is what actually covers the seam gap between adjacent faces.
-  // expandTri: returns an array of points (3–6) forming the offset polygon.
-  // Edges stay perfectly parallel to originals. Corners exceeding miterLimit
-  // are bevelled (two points instead of one) to eliminate spikes on acute angles.
-  function expandTri(ax,ay,bx,by,cx,cy,px){
-    if(px===0) return [{x:ax,y:ay},{x:bx,y:by},{x:cx,y:cy}];
-    function edgeNormal(x1,y1,x2,y2){
-      const dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy)||1;
-      return{nx:-dy/len,ny:dx/len};
-    }
-    const cross=(bx-ax)*(cy-ay)-(by-ay)*(cx-ax);
-    const sign=cross>=0?1:-1;
-    const d=-px*sign;
-    const n0=edgeNormal(ax,ay,bx,by);
-    const n1=edgeNormal(bx,by,cx,cy);
-    const n2=edgeNormal(cx,cy,ax,ay);
-    // Offset edge endpoints (each edge shifted outward by d)
-    const e0={ax:ax+n0.nx*d,ay:ay+n0.ny*d,bx:bx+n0.nx*d,by:by+n0.ny*d};
-    const e1={ax:bx+n1.nx*d,ay:by+n1.ny*d,bx:cx+n1.nx*d,by:cy+n1.ny*d};
-    const e2={ax:cx+n2.nx*d,ay:cy+n2.ny*d,bx:ax+n2.nx*d,by:ay+n2.ny*d};
-    function lineIntersect(p1x,p1y,d1x,d1y,p2x,p2y,d2x,d2y){
-      const dn=d1x*d2y-d1y*d2x;
-      if(Math.abs(dn)<1e-10)return null;
-      const t=((p2x-p1x)*d2y-(p2y-p1y)*d2x)/dn;
-      return{x:p1x+t*d1x,y:p1y+t*d1y};
-    }
-    const MITER=2; // miter limit multiplier
-    const pts=[];
-    // Corner A: junction of e2 end and e0 start
-    const mA=lineIntersect(e2.ax,e2.ay,e2.bx-e2.ax,e2.by-e2.ay,e0.ax,e0.ay,e0.bx-e0.ax,e0.by-e0.ay);
-    if(mA&&Math.hypot(mA.x-ax,mA.y-ay)<=Math.abs(px)*MITER){pts.push(mA);}
-    else{pts.push({x:e2.bx,y:e2.by});pts.push({x:e0.ax,y:e0.ay});}
-    // Corner B: junction of e0 end and e1 start
-    const mB=lineIntersect(e0.ax,e0.ay,e0.bx-e0.ax,e0.by-e0.ay,e1.ax,e1.ay,e1.bx-e1.ax,e1.by-e1.ay);
-    if(mB&&Math.hypot(mB.x-bx,mB.y-by)<=Math.abs(px)*MITER){pts.push(mB);}
-    else{pts.push({x:e0.bx,y:e0.by});pts.push({x:e1.ax,y:e1.ay});}
-    // Corner C: junction of e1 end and e2 start
-    const mC=lineIntersect(e1.ax,e1.ay,e1.bx-e1.ax,e1.by-e1.ay,e2.ax,e2.ay,e2.bx-e2.ax,e2.by-e2.ay);
-    if(mC&&Math.hypot(mC.x-cx,mC.y-cy)<=Math.abs(px)*MITER){pts.push(mC);}
-    else{pts.push({x:e1.bx,y:e1.by});pts.push({x:e2.ax,y:e2.ay});}
-    return pts;
-  }
+  // Which triangles are in the box: pad = pixels around it. near: with their bleed.
+  const seen=(i,pad)=>{ const k=i*4; return !(B[k+2]<X0-pad||B[k]>X1+pad||B[k+3]<Y0-pad||B[k+1]>Y1+pad); };
+  const activeIslandId = pcActiveIsland();
   // expandTriSelective: like expandTri but only expands edges that are island-boundary
   // edges (b0=AB, b1=BC, b2=CA). Interior edges (shared with a neighbour in the same
   // island) stay at their original position so bleed never spikes into a sibling face.
@@ -13191,32 +13698,9 @@ function drawPaper(){
     pts.forEach((p,i)=>i===0?ctx.moveTo(p.x,p.y):ctx.lineTo(p.x,p.y));
   }
 
-  // ── Convex hull of two triangles (for quad bleed clipping to prevent corner spikes) ──
-  // When two triangles share an internal diagonal edge (coplanar quad), expanding each
-  // triangle independently causes the corner opposite the diagonal to spike past the
-  // actual quad boundary. Clipping the bleed region to the quad's convex hull prevents this.
-  function quadConvexHull(p1,p2,p3,q1,q2,q3){
-    const pts=[p1,p2,p3,q1,q2,q3];
-    // Find leftmost point as start
-    let start=pts[0];
-    for(let i=1;i<pts.length;i++) if(pts[i].x<start.x||(pts[i].x===start.x&&pts[i].y<start.y)) start=pts[i];
-    const hull=[start]; let cur=start;
-    for(let iter=0;iter<6;iter++){
-      let next=null;
-      for(let i=0;i<pts.length;i++){
-        if(pts[i]===cur) continue;
-        if(!next){next=pts[i];continue;}
-        const cross=(next.x-cur.x)*(pts[i].y-cur.y)-(next.y-cur.y)*(pts[i].x-cur.x);
-        if(cross<0||(cross===0&&Math.hypot(pts[i].x-cur.x,pts[i].y-cur.y)>Math.hypot(next.x-cur.x,next.y-cur.y))) next=pts[i];
-      }
-      if(!next||next===hull[0]) break;
-      hull.push(next); cur=next;
-    }
-    return hull;
-  }
 
   // Pictures that lie under the pieces
-  if(pOrigin.base) drawOverlays(ctx, true);
+  if(pOrigin.base && !mode){ ctx.imageSmoothingQuality='medium'; drawOverlays(ctx, true); ctx.imageSmoothingQuality='low'; }
 
   // ── Pre-compute tab geometry so tabs can be drawn BEFORE face fills ─────────
   // Tabs stick out beyond the cut edge boundary, so they should sit under the
@@ -13224,44 +13708,49 @@ function drawPaper(){
   // only the outward flap visible.
 
   // Edge/tab topology comes from the signature-guarded cache (raw paper coords);
-  // only the raw → screen conversion happens per draw.
-  const topo = pcGetPatternTopology();
-  const edgeFaceCount    = topo.edgeFaceCount;
+  // where every corner is on the canvas comes from pcPaperGeo.
+  const topo = g.topo, E = topo.E;
   const edgePts          = topo.edgePts;
   const trueMeshBoundary = topo.trueMeshBoundary;
-  const tabSideKey       = topo.tabSideKey;
-
-  // Fold colors/types depend on UI settings — resolve fresh each draw (cheap).
-  const tabSideFoldColor = new Map();
-  const tabSideFoldType  = new Map();
-  topo.resolvedTabSideRaw.forEach(({k}, edgeKey3D)=>{
-    const ft = foldTypeMap.get(edgeKey3D);
-    tabSideFoldColor.set(k, ft==='mountain' ? foldMtn : foldC);
-    tabSideFoldType.set(k, ft || 'valley');
-  });
 
   // ── Draw tabs FIRST so face fills paint over their inward overlap ─────────
-  if(showTabs){
-    const _tabCullPad=tabPx+4;
-    topo.resolvedTabSideRaw.forEach(({va,vb,iid,fcRaw})=>{
-      const ax=scx(va.x,va.y,iid),ay=scy(va.x,va.y,iid);
-      const bx=scx(vb.x,vb.y,iid),by=scy(vb.x,vb.y,iid);
+  const _glOverlay=(ov,fn)=>{ const o=pcGlOverlay(ov); if(o) fn(o, ox+ov.px*base, oy+ov.py*base, Math.cos(ov.angle||0), Math.sin(ov.angle||0)); };   // only for rec
+  if(rec) overlays.filter(pcOverlayUnder).forEach((ov,i)=>{ ctx.to('under'+i); _glOverlay(ov,(o,cx,cy,c,s)=>{
+    const at=(u,v)=>[cx+(u*c-v*s)*base, cy+(u*s+v*c)*base], a=at(o.x0,o.y0), b=at(o.x1,o.y0), d=at(o.x0,o.y1), e=at(o.x1,o.y1);
+    ctx.picture(o.img,[...a,...b,...d],[0,0,1,0,0,1],'pic'); ctx.picture(o.img,[...b,...d,...e],[1,0,0,1,1,1],'pic');
+  }); });
+  if(showTabs && !top){
+    if(rec) ctx.to('tabs');
+    const _tabCullPad=tabPx+4, tabRad=tabAng*Math.PI/180;
+    topo.resolvedTabSideRaw.forEach(({a,b})=>{
+      const ax=X[a],ay=Y[a],bx=X[b],by=Y[b];
       // Viewport cull, padded by the tab depth — an off-screen tab draws nothing
-      if(Math.max(ax,bx)<-_tabCullPad||Math.min(ax,bx)>W+_tabCullPad||
-         Math.max(ay,by)<-_tabCullPad||Math.min(ay,by)>H+_tabCullPad) return;
-      const inX=fcRaw ? scx(fcRaw.x,fcRaw.y,iid)-((ax+bx)/2) : 0;
-      const inY=fcRaw ? scy(fcRaw.x,fcRaw.y,iid)-((ay+by)/2) : 1;
-      drawTab(ctx,ax,ay,bx,by,tabPx,tabAng*Math.PI/180,tabC,tabFillC,inX,inY);
+      if(Math.max(ax,bx)<X0-_tabCullPad||Math.min(ax,bx)>X1+_tabCullPad||
+         Math.max(ay,by)<Y0-_tabCullPad||Math.min(ay,by)>Y1+_tabCullPad) return;
+      const p=a-a%3;                                           // the triangle it sits on
+      drawTab(ctx,ax,ay,bx,by,tabPx,tabRad,tabC,tabFillC,(X[p]+X[p+1]+X[p+2])/3-(ax+bx)/2,(Y[p]+Y[p+1]+Y[p+2])/3-(ay+by)/2);
     });
   }
 
   // ── Draw filled faces (flat color or texture) ─────────────────────────────
-  // Determine the active island (being dragged or rotated) so it renders on top.
-  const activeIslandId = islandDrag ? (islandDrag.multi ? -1 : islandDrag.islandId) : (islandRotate ? islandRotate.islandId : -1);
-  // Sort: active island polys go last so they paint over everything else.
-  const sortedPolys = activeIslandId >= 0
-    ? [...unfoldedPolys.filter(p=>p.islandId!==activeIslandId), ...unfoldedPolys.filter(p=>p.islandId===activeIslandId)]
-    : unfoldedPolys;
+  // The texture of a triangle: its own, that of the .pdo, or that of its object.
+  // White when it was taken off by hand (own, below 0).
+  const _faceTex=i=>{
+    const own=faceTexMap.get(topo.faceKeys[i]);
+    if(own!==undefined) return own;
+    const p=unfoldedPolys[i];
+    return p.pdoTexIdx != null ? p.pdoTexIdx : objects[p.objIdx]?.texIdx ?? -1;
+  };
+  const _imgs=new Map();                                       // the picture of a texture, when it is there
+  const _imgOf=ti=>{
+    let r=_imgs.get(ti);
+    if(r===undefined){
+      const t=ti>=0?textures[ti]:null, img=t&&t.img, w=img?img.naturalWidth||img.width:0, h=img?img.naturalHeight||img.height:0;
+      r={t, img:img&&img.complete!==false&&w>0?img:null, w, h};
+      _imgs.set(ti,r);
+    }
+    return r;
+  };
 
   // ── Bleed pre-pass: draw each face EXPANDED onto an off-screen canvas,
   // then composite that whole canvas once with 'multiply' onto the main canvas.
@@ -13270,72 +13759,68 @@ function drawPaper(){
   // area was multiplied twice). By collecting all bleed geometry onto a separate
   // canvas first (with normal source-over), the triangles only multiply against
   // what was already on the main canvas — not against each other.
+  if(rec){                                                     // the graphics card needs no bleed
+    ctx.to('faces');
+    for(let i=0;i<g.n;i++){
+      const ti=_faceTex(i), {t, img, w, h}=_imgOf(ti), j=i*3, p=[X[j],Y[j],X[j+1],Y[j+1],X[j+2],Y[j+2]];
+      const flat = ti<0 && faceTexMap.has(topo.faceKeys[i]) ? '#ffffff' : t&&t.isColor ? t.url||faceFillC : !img ? faceFillC : null;
+      if(flat) ctx.shape([...p,p[4],p[5]], pcGlColor(flat));
+      else ctx.picture(img, p, pcTexPts(t,img,unfoldedPolys[i]).map((v,k)=>v/(k%2?h:w)));
+    }
+    ctx.to('paint');
+    pcPaintMaps().filter(t=>t._hasPaint).forEach(t=>{
+      const w=t.img.width, h=t.img.height;
+      pcPaintFaces(t, W, H, scx, scy, true, (s,d)=>ctx.picture(t.img, d.flatMap(q=>[q.x,q.y]), s.flatMap(q=>[q.x/w,q.y/h])));
+    });
+    overlays.filter(pcInTexture).forEach((ov,i)=>{ ctx.to('on'+i); _glOverlay(ov,(o,cx,cy,c,s)=>pcProjectedFaces(ov).forEach(({poly})=>{
+      const p=poly.pts.slice(0,3).flatMap(v=>[scx(v.x,v.y,poly.islandId),scy(v.x,v.y,poly.islandId)]), uv=[];
+      for(let k=0;k<6;k+=2){ const dx=(p[k]-cx)/base, dy=(p[k+1]-cy)/base; uv.push((dx*c+dy*s-o.x0)/(o.x1-o.x0), (dy*c-dx*s-o.y0)/(o.y1-o.y0)); }
+      ctx.picture(o.img, p, uv, 'cut');
+    })); });
+    ctx.to('lines');
+  } else if(!top){
   const BLEED=0.5;
   // Reuse one off-screen canvas across draws (resizing clears it; otherwise clear manually)
   if(!_pcBleedCanvas) _pcBleedCanvas=document.createElement('canvas');
   const bleedCv=_pcBleedCanvas;
   if(bleedCv.width!==W||bleedCv.height!==H){ bleedCv.width=W; bleedCv.height=H; }
   const bctx=bleedCv.getContext('2d');
-  bctx.clearRect(0,0,W,H);
+  let bledAny=false;                                           // is there anything on it
   // Expand by internal seam BLEED + optional user texture bleed (in px = mm * base)
   const texBleedPx = texBleedMM * base;
   const totalBleed = BLEED + texBleedPx;
   const _bleedCullPad = totalBleed + 2;
-  sortedPolys.forEach((poly)=>{
-    // Resolve the face's texture FIRST (cheap map lookups): an image-textured
-    // face with texture bleed disabled draws nothing in this pass, so skip it
-    // before any coordinate math — the common case for fully textured models.
-    const obj=objects[poly.objIdx];
-    const _faceKey=`${poly.objIdx}:${poly.faceIdx}`;
-    const _faceTexIdx = faceTexMap.has(_faceKey)
-      ? faceTexMap.get(_faceKey)
-      : (poly.pdoTexIdx != null ? poly.pdoTexIdx : obj?.texIdx ?? -1);
-    const _texObjB=_faceTexIdx>=0?textures[_faceTexIdx]:null;
-    const texImg=_texObjB?.img||null;
+  // The piece being turned goes last, so it lies on top of everything else.
+  const near=[];
+  for(let i=0;i<g.n;i++) if(seen(i,_bleedCullPad) && unfoldedPolys[i].islandId!==activeIslandId) near.push(i);
+  if(activeIslandId>=0) for(let i=0;i<g.n;i++) if(seen(i,_bleedCullPad) && unfoldedPolys[i].islandId===activeIslandId) near.push(i);
+  near.forEach(i=>{
+    // An image-textured face with texture bleed disabled draws nothing in this pass
+    const {t:_texObjB, img:texImg, w:iw, h:ih}=_imgOf(_faceTex(i));
     const _isColorB=!!(_texObjB&&_texObjB.isColor);
-    if(!_isColorB && texImg&&(texImg.complete!==false)&&(texImg.naturalWidth||texImg.width)>0 && texBleedPx<=0) return;
-    const [a,b,c]=poly.pts;
-    const iid=poly.islandId;
-    const ax=scx(a.x,a.y,iid),ay=scy(a.x,a.y,iid);
-    const bx=scx(b.x,b.y,iid),by=scy(b.x,b.y,iid);
-    const cx=scx(c.x,c.y,iid),cy=scy(c.x,c.y,iid);
-    // Viewport cull (padded by the bleed expansion): off-screen faces drew nothing
-    if(Math.max(ax,bx,cx)<-_bleedCullPad||Math.min(ax,bx,cx)>W+_bleedCullPad||
-       Math.max(ay,by,cy)<-_bleedCullPad||Math.min(ay,by,cy)>H+_bleedCullPad) return;
-    // Determine which edges are island-boundary edges (count===1) so bleed only
-    // expands outward at the island outline, never inward toward sibling faces.
-    // Boundary flags are topology-only — cache them on the poly against the
-    // topology signature instead of building three string keys every draw.
-    if(poly._bndSig !== topo.sig){
-      function _edgeKey2D(va,vb,islandId){
-        const ka=`${Math.round(va.x*1000)},${Math.round(va.y*1000)}`;
-        const kb=`${Math.round(vb.x*1000)},${Math.round(vb.y*1000)}`;
-        return `${islandId}:${ka<kb?`${ka}|${kb}`:`${kb}|${ka}`}`;
-      }
-      poly._bnd0=(edgeFaceCount.get(_edgeKey2D(a,b,iid))||0)===1; // edge AB
-      poly._bnd1=(edgeFaceCount.get(_edgeKey2D(b,c,iid))||0)===1; // edge BC
-      poly._bnd2=(edgeFaceCount.get(_edgeKey2D(c,a,iid))||0)===1; // edge CA
-      poly._bndSig=topo.sig;
-    }
-    const bnd0=poly._bnd0, bnd1=poly._bnd1, bnd2=poly._bnd2;
+    if(!_isColorB && texImg && texBleedPx<=0) return;
+    const poly=unfoldedPolys[i], j=i*3;
+    const ax=X[j],ay=Y[j],bx=X[j+1],by=Y[j+1],cx=X[j+2],cy=Y[j+2];
+    if(!bledAny){ bledAny=true; bctx.clearRect(X0,Y0,X1-X0,Y1-Y0); if(R){ bctx.save(); bctx.beginPath(); bctx.rect(X0,Y0,X1-X0,Y1-Y0); bctx.clip(); } }
+    // Bleed only goes outward at the outline of a piece, never inward toward sibling faces.
+    const bnd0=topo.rim[i]&1, bnd1=topo.rim[i]&2, bnd2=topo.rim[i]&4;
     // expandTriSelective only expands boundary edges — no spikes into sibling faces.
     const bleedPoly = expandTriSelective(ax,ay,bx,by,cx,cy,totalBleed,bnd0,bnd1,bnd2);
-    bctx.save();
-    if(_texObjB&&_texObjB.isColor){
+    if(_isColorB){
       // 1×1 colour-map: a plain fill IS the texture — skip tiled canvases and UV math
       bctx.beginPath();
       expandTriPath(bctx,bleedPoly);
       bctx.closePath();
       bctx.fillStyle=_texObjB.url||faceFillC;bctx.fill();
-    } else if(texImg&&(texImg.complete!==false)&&(texImg.naturalWidth||texImg.width)>0){
+    } else if(texImg){
       // Texture with bleed enabled: clip to expanded region and draw with tiled canvas.
       // When texBleedPx === 0 (bleed disabled) skip entirely — the exact-clip main pass
       // below handles textures cleanly with no expansion, eliminating fringe and spikes.
       if(texBleedPx>0){
+        bctx.save();
         bctx.beginPath();
         expandTriPath(bctx,bleedPoly);
         bctx.closePath();bctx.clip();
-        const iw=texImg.naturalWidth||texImg.width,ih=texImg.naturalHeight||texImg.height;
         const [s0x,s0y,s1x,s1y,s2x,s2y]=pcTexPts(_texObjB,texImg,poly);
         const denom2=(bx-ax)*(cy-ay)-(cx-ax)*(by-ay);
         if(Math.abs(denom2)>0.01){
@@ -13362,6 +13847,7 @@ function drawPaper(){
             }
           } else { bctx.fillStyle=faceFillC;bctx.fill(); } // degenerate UV fallback
         } else { bctx.fillStyle=faceFillC;bctx.fill(); }
+        bctx.restore();
       }
     } else {
       // Flat color: expanded fill bleeds into seam gaps
@@ -13370,71 +13856,35 @@ function drawPaper(){
       bctx.closePath();
       bctx.fillStyle=faceFillC;bctx.fill();
     }
-    bctx.restore();
   });
   // Stamp the entire bleed layer onto the main canvas once with multiply.
   // Because the off-screen canvas background is transparent (not white),
   // the empty regions are alpha=0 and have no effect on the multiply composite.
-  ctx.save();
-  ctx.globalCompositeOperation='multiply';
-  ctx.drawImage(bleedCv,0,0);
-  ctx.restore();
-
-  sortedPolys.forEach((poly)=>{
-    const [a,b,c]=poly.pts;
-    const iid=poly.islandId;
-    const ax=scx(a.x,a.y,iid),ay=scy(a.x,a.y,iid);
-    const bx=scx(b.x,b.y,iid),by=scy(b.x,b.y,iid);
-    const cx=scx(c.x,c.y,iid),cy=scy(c.x,c.y,iid);
-    // Viewport cull: a triangle fully outside the canvas draws nothing anyway
-    if(Math.max(ax,bx,cx)<-2||Math.min(ax,bx,cx)>W+2||
-       Math.max(ay,by,cy)<-2||Math.min(ay,by,cy)>H+2) return;
-
-    const obj=objects[poly.objIdx];
-    const _faceKey2=`${poly.objIdx}:${poly.faceIdx}`;
-    const _faceTexIdx2 = faceTexMap.has(_faceKey2)
-      ? faceTexMap.get(_faceKey2)
-      : (poly.pdoTexIdx != null ? poly.pdoTexIdx : obj?.texIdx ?? -1);
-    const texImg = _faceTexIdx2>=0 ? textures[_faceTexIdx2]?.img : null;
-    // Per-face override with -1 means force white; draw flat color and skip texture
-    if(faceTexMap.has(_faceKey2) && faceTexMap.get(_faceKey2)<0){
-      ctx.save();
-      ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(bx,by);ctx.lineTo(cx,cy);ctx.closePath();
-      ctx.fillStyle='#ffffff';ctx.fill();
-      ctx.restore();
-      return;
-    }
-    // 1×1 colour-map: fill the triangle with the colour directly. Identical result
-    // to pushing it through the UV/strip machinery below, but orders of magnitude
-    // cheaper (that path built a throw-away canvas per triangle per draw).
-    const _texObjM=_faceTexIdx2>=0?textures[_faceTexIdx2]:null;
-    if(_texObjM&&_texObjM.isColor){
-      ctx.save();
-      ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(bx,by);ctx.lineTo(cx,cy);ctx.closePath();
-      ctx.fillStyle=_texObjM.url||faceFillC;ctx.fill();
-      ctx.restore();
-      return;
-    }
-    // Flat color: if no texture, fill white (default) and skip texture drawing
-    if(!texImg || (texImg.complete===false) || !(texImg.naturalWidth||texImg.width)){
-      ctx.save();
-      ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(bx,by);ctx.lineTo(cx,cy);ctx.closePath();
-      ctx.fillStyle=faceFillC;ctx.fill();
-      ctx.restore();
-      return;
-    }
-
-    // Texture face: clip to exact boundary so island outer edges are crisp.
-    // NO white prefill before texture — it anti-aliases to white at clip edge = seam.
-    const [ea,eb,ec]=expandTri(ax,ay,bx,by,cx,cy,0);
+  if(bledAny){
+    if(R) bctx.restore();
     ctx.save();
-    ctx.beginPath();
-    ctx.moveTo(ea.x,ea.y); ctx.lineTo(eb.x,eb.y); ctx.lineTo(ec.x,ec.y);
-    ctx.closePath();
-    ctx.clip();
-      // Affine texture mapping: solve screen->UV transform (dst->src), not src->dst.
-      const iw=texImg.naturalWidth||texImg.width, ih=texImg.naturalHeight||texImg.height;
-      const [s0x,s0y,s1x,s1y,s2x,s2y]=pcTexPts(_texObjM,texImg,poly);
+    ctx.globalCompositeOperation='multiply';
+    ctx.drawImage(bleedCv,X0,Y0,X1-X0,Y1-Y0,X0,Y0,X1-X0,Y1-Y0);
+    ctx.restore();
+  }
+
+  near.forEach(i=>{
+    if(!seen(i,2)) return;
+    const j=i*3, ax=X[j],ay=Y[j],bx=X[j+1],by=Y[j+1],cx=X[j+2],cy=Y[j+2];
+    const _faceTexIdx2=_faceTex(i), {t:_texObjM, img:texImg, w:iw, h:ih}=_imgOf(_faceTexIdx2);
+    // One color: taken off by hand = white, a 1×1 colour-map = its color, no texture = the
+    // color from the settings
+    const flat = _faceTexIdx2<0 && faceTexMap.has(topo.faceKeys[i]) ? '#ffffff' : _texObjM&&_texObjM.isColor ? _texObjM.url||faceFillC : !texImg ? faceFillC : null;
+    if(flat){
+      ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(bx,by);ctx.lineTo(cx,cy);ctx.closePath();
+      ctx.fillStyle=flat;ctx.fill();
+      return;
+    }
+
+    // Affine texture mapping: solve screen->UV transform (dst->src), not src->dst.
+    const poly=unfoldedPolys[i], _uv=pcTexPts(_texObjM,texImg,poly), [s0x,s0y,s1x,s1y,s2x,s2y]=_uv;
+    // NO white prefill before texture — it anti-aliases to white at clip edge = seam.
+    const _clip=()=>{ ctx.save(); ctx.beginPath(); ctx.moveTo(ax,ay); ctx.lineTo(bx,by); ctx.lineTo(cx,cy); ctx.closePath(); ctx.clip(); };
       const denom2=(bx-ax)*(cy-ay)-(cx-ax)*(by-ay);
       if(Math.abs(denom2)>0.01){
         const m00=((s1x-s0x)*(cy-ay)-(s2x-s0x)*(by-ay))/denom2;
@@ -13450,8 +13900,11 @@ function drawPaper(){
           const inv10=-m10/det, inv11=m00/det;
           const inv02=-(inv00*m02+inv01*m12);
           const inv12=-(inv10*m02+inv11*m12);
+          if(pcFillTex(ctx,_texObjM,texImg,iw,ih,_uv,[m00,m01,m02,m10,m11,m12],[inv00,inv01,inv10,inv11,inv02,inv12],[ax,ay,bx,by,cx,cy])) return;
+          _clip();
           ctx.transform(inv00,inv10,inv01,inv11,inv02,inv12);
           pcDrawTex(ctx,texImg,s0x,s0y,s1x,s1y,s2x,s2y);
+          ctx.restore();
         } else {
           // Degenerate UV (collinear/stacked): M maps all screen pixels onto
           // a 1D line in texture space. The two row vectors of M are parallel.
@@ -13469,6 +13922,7 @@ function drawPaper(){
             catch(e){ texObj._px=null; }
           }
           if(texObj._px){
+            _clip();
             const srcData=texObj._px;
             // Point-UV triangle (all three UVs identical): the whole face is a single
             // texel — fill the clipped triangle with that colour directly instead of
@@ -13482,11 +13936,11 @@ function drawPaper(){
               ctx.restore();
               return;
             }
-            pcDrawStrip(ctx, srcData, iw, ih, texObj.fit, [m00,m01,m02,m10,m11,m12], [ax,ay,bx,by,cx,cy]);
+            pcDrawStrip(ctx, srcData, iw, ih, texObj.fit, [m00,m01,m02,m10,m11,m12], [ax,ay,bx,by,cx,cy], poly);
+            ctx.restore();
           }
         }
       }
-    ctx.restore();
   });
 
   // Paint-map overlays: painted brush strokes drawn over the face textures.
@@ -13497,12 +13951,15 @@ function drawPaper(){
   // Projected-texture overlays: bake each over the faces it covers, in the
   // texture layer (so fold/cut lines draw on top of it).
   try{ pcDrawProjectedOverlays(ctx, scx, scy, base, ox, oy); }catch(e){}
+  }
 
   // (dihedralAngleMap comes from the shared pcGetFoldMaps cache above.)
 
   // Reverse lookup edgeKey3D -> 2D info and the attached-seam helpers all come
   // from the cached topology bundle (they only change with cuts/joins/regroups).
-  const edgeKey3DTo2D = topo.edgeKey3DTo2D;
+  // Is edge i in the box?
+  const _eSeen=i=>_segVisible(X[E.a[i]],Y[E.a[i]],X[E.b[i]],Y[E.b[i]]);
+  const _ePush=(l,i)=>l.push(X[E.a[i]],Y[E.a[i]],X[E.b[i]],Y[E.b[i]]);
   const _ek3dIslands  = topo.ek3dIslands;
   const _trueBorder   = topo.trueBorder;
   function _isAttachedInteriorSeam(ek){
@@ -13527,32 +13984,31 @@ function drawPaper(){
     ctx.stroke(); ctx.setLineDash([]);
   }
   function _segVisible(ax,ay,bx,by){
-    return !(Math.max(ax,bx)<0 || Math.min(ax,bx)>W || Math.max(ay,by)<0 || Math.min(ay,by)>H);
+    return !(Math.max(ax,bx)<X0-2 || Math.min(ax,bx)>X1+2 || Math.max(ay,by)<Y0-2 || Math.min(ay,by)>Y1+2);
   }
 
+  if(!top){
   // Draw fold lines (interior, count=2 within same island) with valley/mountain colors.
   // Skip any edge still in cutSet — those are drawn as solid cut lines below.
   const _foldSegsV=[], _foldSegsM=[];
-  edgeFaceCount.forEach((cnt,k)=>{
-    if(cnt<2) return;
-    const {va,vb,iid,edgeKey3D}=edgePts.get(k);
+  for(let i=0;i<E.n;i++){
+    if(E.cnt[i]<2 || !_eSeen(i)) continue;
+    const edgeKey3D=E.key[i];
     // Edge is still a cut even though both faces landed in the same island — skip here.
-    if(edgeKey3D && cutSet.has(edgeKey3D)) return;
+    if(edgeKey3D && cutSet.has(edgeKey3D)) continue;
     const ft=edgeKey3D ? foldTypeMap.get(edgeKey3D) : undefined;
     // Visibility checks — an unclassified edge (no 3D key / no fold-type entry)
     // renders in the valley style, so it must obey the valley toggle too.
     // Previously it slipped past both checks and stayed visible with all lines off.
-    if(ft==='mountain'){ if(!showMtn) return; }
-    else if(!showValley) return;
+    if(ft==='mountain'){ if(!showMtn) continue; }
+    else if(!showValley) continue;
     // Angle threshold: skip lines where the fold is below the threshold (too flat/diagonal)
     if(edgeKey3D && dihedralAngleMap.has(edgeKey3D)){
       const foldDeg = dihedralAngleMap.get(edgeKey3D);
-      if(foldDeg < foldThresh) return;
+      if(foldDeg < foldThresh) continue;
     }
-    const ax=scx(va.x,va.y,iid),ay=scy(va.x,va.y,iid),bx=scx(vb.x,vb.y,iid),by=scy(vb.x,vb.y,iid);
-    if(!_segVisible(ax,ay,bx,by)) return;
-    (ft==='mountain'?_foldSegsM:_foldSegsV).push(ax,ay,bx,by);
-  });
+    _ePush(ft==='mountain'?_foldSegsM:_foldSegsV,i);
+  }
   _strokeSegs(_foldSegsV, foldC,   0.8, valleyDash);
   _strokeSegs(_foldSegsM, foldMtn, 0.8, mountainDash);
 
@@ -13562,56 +14018,47 @@ function drawPaper(){
   // cut line over an attached seam.
   if(showCuts){
     const _cutSegs2=[];
-    cutSet.forEach(ek3d=>{
-      if(!manualCutSet.has(ek3d)) return;
-      const info = edgeKey3DTo2D.get(ek3d);
-      if(!info) return;
-      const {va,vb,iid} = info;
-      const ka=`${Math.round(va.x*1000)},${Math.round(va.y*1000)}`;
-      const kb=`${Math.round(vb.x*1000)},${Math.round(vb.y*1000)}`;
-      const raw=ka<kb?`${ka}|${kb}`:`${kb}|${ka}`;
-      const cnt = edgeFaceCount.get(`${iid}:${raw}`)||0;
-      if(cnt !== 2) return; // cnt=1 edges are handled in Pass 2; only handle cnt=2 orphans here
-      const ax=scx(va.x,va.y,iid),ay=scy(va.x,va.y,iid),bx=scx(vb.x,vb.y,iid),by=scy(vb.x,vb.y,iid);
-      if(!_segVisible(ax,ay,bx,by)) return;
-      _cutSegs2.push(ax,ay,bx,by);
+    manualCutSet.forEach(ek3d=>{
+      if(!cutSet.has(ek3d)) return;
+      const l=topo.by3.get(ek3d);
+      // cnt=1 edges are handled in Pass 2; only handle cnt=2 orphans here
+      if(l && E.cnt[l[0]]===2 && _eSeen(l[0])) _ePush(_cutSegs2,l[0]);
     });
     _strokeSegs(_cutSegs2, cutC, 1.4, []);
   }
 
   // Pass 2: draw all boundary edges — fold crease on tab side, solid cut line on non-tab side
-  // (tabSideKey, tabSideFoldColor, resolvedTabSide already computed before face fills above)
   const _bndSegsV=[], _bndSegsM=[], _bndSegsCut=[];
-  edgeFaceCount.forEach((cnt,k)=>{
-    if(cnt!==1) return;
-    const {va,vb,iid,edgeKey3D}=edgePts.get(k);
-    const ax=scx(va.x,va.y,iid),ay=scy(va.x,va.y,iid),bx=scx(vb.x,vb.y,iid),by=scy(vb.x,vb.y,iid);
-    if(!_segVisible(ax,ay,bx,by)) return;
-    if(tabSideKey.has(k)){
+  for(let i=0;i<E.n;i++){
+    if(E.cnt[i]!==1 || !_eSeen(i)) continue;
+    const edgeKey3D=E.key[i];
+    if(E.tab[i]){
       // The tab-base crease is a fold line — honour the fold toggles like any
       // other fold (it used to draw unconditionally, so "all lines off" leaked it).
-      const tabFt=tabSideFoldType.get(k)||'valley';
-      if(tabFt==='mountain' ? !showMtn : !showValley) return;
-      (tabFt==='mountain'?_bndSegsM:_bndSegsV).push(ax,ay,bx,by);
+      const tabFt=foldTypeMap.get(edgeKey3D)||'valley';
+      if(tabFt==='mountain' ? !showMtn : !showValley) continue;
+      _ePush(tabFt==='mountain'?_bndSegsM:_bndSegsV,i);
     } else {
-      if(!showCuts) return;
+      if(!showCuts) continue;
       // Attached interior seam (both faces in one island) → render as a fold, not a
       // cut, so it doesn't look severed when the pieces are actually joined.
       if(_isAttachedInteriorSeam(edgeKey3D)){
-        if(dihedralAngleMap.has(edgeKey3D) && dihedralAngleMap.get(edgeKey3D) < foldThresh) return; // ~flat → hide
+        if(dihedralAngleMap.has(edgeKey3D) && dihedralAngleMap.get(edgeKey3D) < foldThresh) continue; // ~flat → hide
         const ft2=foldTypeMap.get(edgeKey3D);
         // Unclassified seams render in valley style — gate on the valley toggle.
-        if(ft2==='mountain'){ if(!showMtn) return; }
-        else if(!showValley) return;
-        (ft2==='mountain'?_bndSegsM:_bndSegsV).push(ax,ay,bx,by);
-        return;
+        if(ft2==='mountain'){ if(!showMtn) continue; }
+        else if(!showValley) continue;
+        _ePush(ft2==='mountain'?_bndSegsM:_bndSegsV,i);
+        continue;
       }
-      _bndSegsCut.push(ax,ay,bx,by);
+      _ePush(_bndSegsCut,i);
     }
-  });
+  }
   _strokeSegs(_bndSegsV,   foldC,   0.8, valleyDash);
   _strokeSegs(_bndSegsM,   foldMtn, 0.8, mountainDash);
   _strokeSegs(_bndSegsCut, cutC,    1.4, []);
+  }
+  if(rec){ if(showFaceNums){ ctx.to('numbers'); _edgeNumbers(); } _dpBox=null; return; }
 
   // (Pass 3 — tab shapes — is drawn before face fills above, so tabs render behind the pattern.)
 
@@ -13619,43 +14066,39 @@ function drawPaper(){
   // Without this, lines from other islands paint over the dragged island's outlines.
   if(activeIslandId >= 0){
     // Interior fold lines for active island
-    edgeFaceCount.forEach((cnt,k)=>{
-      if(cnt<2) return;
-      const {va,vb,iid,edgeKey3D}=edgePts.get(k);
-      if(iid!==activeIslandId) return;
-      if(cutSet.has(edgeKey3D)) return;
-      const ax=scx(va.x,va.y,iid),ay=scy(va.x,va.y,iid),bx=scx(vb.x,vb.y,iid),by=scy(vb.x,vb.y,iid);
-      const foldThreshV=+document.getElementById('fold-thresh').value||0;
+    for(let i=0;i<E.n;i++){
+      if(E.cnt[i]<2 || E.iid[i]!==activeIslandId) continue;
+      const edgeKey3D=E.key[i];
+      if(cutSet.has(edgeKey3D)) continue;
+      const ax=X[E.a[i]],ay=Y[E.a[i]],bx=X[E.b[i]],by=Y[E.b[i]];
       const deg=dihedralAngleMap.get(edgeKey3D);
-      if(deg!==undefined && deg<foldThreshV) return;
+      if(deg!==undefined && deg<foldThresh) continue;
       const ft=foldTypeMap.get(edgeKey3D);
       if(ft==='mountain'){
-        if(!showMtn) return;
+        if(!showMtn) continue;
         ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(bx,by);
         ctx.strokeStyle=foldMtn;ctx.lineWidth=0.9;ctx.setLineDash(mountainDash);ctx.stroke();ctx.setLineDash([]);
       } else {
-        if(!showValley) return;
+        if(!showValley) continue;
         ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(bx,by);
         ctx.strokeStyle=foldC;ctx.lineWidth=0.9;ctx.setLineDash(valleyDash);ctx.stroke();ctx.setLineDash([]);
       }
-    });
+    }
     // Boundary edges for active island
-    edgeFaceCount.forEach((cnt,k)=>{
-      if(cnt!==1) return;
-      const {va,vb,iid,edgeKey3D}=edgePts.get(k);
-      if(iid!==activeIslandId) return;
-      const ax=scx(va.x,va.y,iid),ay=scy(va.x,va.y,iid),bx=scx(vb.x,vb.y,iid),by=scy(vb.x,vb.y,iid);
-      if(tabSideKey.has(k)){
-        const tabFt=tabSideFoldType.get(k)||'valley';
-        if(tabFt==='mountain' ? !showMtn : !showValley) return; // fold toggles apply to tab creases
+    for(let i=0;i<E.n;i++){
+      if(E.cnt[i]!==1 || E.iid[i]!==activeIslandId) continue;
+      const ax=X[E.a[i]],ay=Y[E.a[i]],bx=X[E.b[i]],by=Y[E.b[i]];
+      if(E.tab[i]){
+        const tabFt=foldTypeMap.get(E.key[i])||'valley';
+        if(tabFt==='mountain' ? !showMtn : !showValley) continue; // fold toggles apply to tab creases
         ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(bx,by);
-        ctx.strokeStyle=tabSideFoldColor.get(k)||foldC;ctx.lineWidth=0.8;ctx.setLineDash(tabFt==='mountain'?mountainDash:valleyDash);ctx.stroke();ctx.setLineDash([]);
+        ctx.strokeStyle=tabFt==='mountain'?foldMtn:foldC;ctx.lineWidth=0.8;ctx.setLineDash(tabFt==='mountain'?mountainDash:valleyDash);ctx.stroke();ctx.setLineDash([]);
       } else {
-        if(!showCuts) return;
+        if(!showCuts) continue;
         ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(bx,by);
         ctx.strokeStyle=cutC;ctx.lineWidth=1.4;ctx.stroke();
       }
-    });
+    }
   }
 
   // Draw cut tool hover highlight
@@ -13681,11 +14124,9 @@ function drawPaper(){
     // Find all OTHER edges that share this 3D edge key (on any island) and draw a connector line.
     if(edgeKey3D){
       const hovMx=(ax+bx)/2, hovMy=(ay+by)/2;
-      edgePts.forEach((info2,k2)=>{
-        if(!info2.edgeKey3D||info2.edgeKey3D!==edgeKey3D) return;
+      (topo.by3.get(edgeKey3D)||[]).forEach(i=>{
         // Skip the hovered edge itself (same island + same approximate screen position)
-        const p2ax=scx(info2.va.x,info2.va.y,info2.iid), p2ay=scy(info2.va.x,info2.va.y,info2.iid);
-        const p2bx=scx(info2.vb.x,info2.vb.y,info2.iid), p2by=scy(info2.vb.x,info2.vb.y,info2.iid);
+        const p2ax=X[E.a[i]], p2ay=Y[E.a[i]], p2bx=X[E.b[i]], p2by=Y[E.b[i]];
         const p2mx=(p2ax+p2bx)/2, p2my=(p2ay+p2by)/2;
         const dist=Math.hypot(p2mx-hovMx,p2my-hovMy);
         if(dist<4) return; // same edge, skip
@@ -13705,7 +14146,8 @@ function drawPaper(){
   }
 
   // Edge IDs — draw pair numbers outside the boundary edges
-  if(showFaceNums){
+  if(showFaceNums && !mode) _edgeNumbers();
+  function _edgeNumbers(){
     const edgeIdSize = parseFloat(document.getElementById('gs-edge-id-size')?.value || '3');
     const edgeIdOffset = parseFloat(document.getElementById('gs-edge-id-offset')?.value || '3');
     // Scale with zoom so labels have a fixed physical size on the paper (same as all other drawn elements)
@@ -13716,86 +14158,33 @@ function drawPaper(){
     ctx.save();
     ctx.font = `bold ${idPx}px 'Share Tech Mono',monospace`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    // Build local face centroid map for outward offset
-    const localFaceCentroid = new Map();
-    unfoldedPolys.forEach(poly => {
-      const [a,b,c] = poly.pts;
-      const iid = poly.islandId;
-      const rawCx = (a.x+b.x+c.x)/3, rawCy = (a.y+b.y+c.y)/3;
-      [[a,b],[b,c],[c,a]].forEach(([va,vb]) => {
-        const ka = `${Math.round(va.x*1000)},${Math.round(va.y*1000)}`;
-        const kb = `${Math.round(vb.x*1000)},${Math.round(vb.y*1000)}`;
-        const k2 = `${iid}:${ka<kb?`${ka}|${kb}`:`${kb}|${ka}`}`;
-        if(!localFaceCentroid.has(k2)) localFaceCentroid.set(k2, {rawX:rawCx, rawY:rawCy, iid});
-      });
-    });
     // Build a global map of 3D edge key -> pair number.
     // Source of truth: cutSet (3D keys of all cut seams), minus true open-mesh boundaries.
     // We assign a pair number to every cut seam that has a 2D representation.
     const pairNums = new Map();
     let pairCounter = 1;
-    // Build reverse lookup: edgeKey3D -> list of edgePts entries (one per island side)
-    const key3DToEdgePts = new Map();
-    edgePts.forEach((info, k) => {
-      if(!info.edgeKey3D) return;
-      if(!key3DToEdgePts.has(info.edgeKey3D)) key3DToEdgePts.set(info.edgeKey3D, []);
-      key3DToEdgePts.get(info.edgeKey3D).push({k, info});
-    });
     // Assign a pair number to every cut 3D edge that has at least one 2D representation
     // and is not a true open-mesh boundary
     cutSet.forEach(edgeKey3D => {
       if(trueMeshBoundary.has(edgeKey3D)) return;
-      if(!key3DToEdgePts.has(edgeKey3D)) return;
+      if(!topo.by3.has(edgeKey3D)) return;
       if(!pairNums.has(edgeKey3D)) pairNums.set(edgeKey3D, pairCounter++);
     });
-    // Build a per-2D-edge label set: one entry per unique 2D edge position that
-    // corresponds to a cut seam. We key by the 2D edge key k (which is unique per
-    // island+position), NOT by iid:edgeKey3D (which would collapse both sides of a
-    // same-island seam into one entry and miss the second label).
-    const islandEdgeLabel = new Map(); // 2D edge key k -> {va,vb,iid,k,edgeKey3D}
-    edgePts.forEach((info, k) => {
-      if(!info.edgeKey3D) return;
-      if(!pairNums.has(info.edgeKey3D)) return;
-      // Only include boundary edges of their island (cnt===1) — these are the actual
-      // cut seam edges that need a label. cnt===2 interior edges that happen to share
-      // a 3D cut key don't need an extra label here (they're fold lines within island).
-      const cnt = edgeFaceCount.get(k) || 0;
-      if(cnt !== 1) return;
-      islandEdgeLabel.set(k, {va:info.va, vb:info.vb, iid:info.iid, k, edgeKey3D:info.edgeKey3D});
-    });
-    // Also add cnt===2 edges whose 3D key is in cutSet (same-island coplanar seams
-    // where both tris share the exact same 2D coords — rare but must be labelled once)
-    edgePts.forEach((info, k) => {
-      if(!info.edgeKey3D) return;
-      if(!pairNums.has(info.edgeKey3D)) return;
-      const cnt = edgeFaceCount.get(k) || 0;
-      if(cnt !== 2) return;
-      if(!cutSet.has(info.edgeKey3D)) return;
-      if(!islandEdgeLabel.has(k)) islandEdgeLabel.set(k, {va:info.va, vb:info.vb, iid:info.iid, k, edgeKey3D:info.edgeKey3D});
-    });
-    // Draw the number outside (away from the face centroid) for each 2D cut edge
-    islandEdgeLabel.forEach(({va, vb, iid, k, edgeKey3D}) => {
-      const num = pairNums.get(edgeKey3D);
-      if(num === undefined) return;
-      const ax2 = scx(va.x, va.y, iid), ay2 = scy(va.x, va.y, iid);
-      const bx2 = scx(vb.x, vb.y, iid), by2 = scy(vb.x, vb.y, iid);
-      const mx2 = (ax2 + bx2) / 2, my2 = (ay2 + by2) / 2;
+    // Draw the number outside (away from the face centroid) for each 2D cut edge. Sides of a
+    // piece (cnt 1) first, then edges inside one piece that are still a cut (cnt 2).
+    const offset = idOffsetPx + idPx * 0.5, _idPad = offset + idPx*3;
+    ctx.fillStyle = '#000000';
+    for(const cnt of [1, 2]) for(let i=0;i<E.n;i++){
+      if(E.cnt[i]!==cnt || !E.key[i]) continue;
+      const a=E.a[i], b=E.b[i], mx2=(X[a]+X[b])/2, my2=(Y[a]+Y[b])/2;
+      if(mx2<X0-_idPad||mx2>X1+_idPad||my2<Y0-_idPad||my2>Y1+_idPad) continue;
+      const num = pairNums.get(E.key[i]);
+      if(num === undefined || (cnt===2 && !cutSet.has(E.key[i]))) continue;
       // Outward normal from face centroid
-      const fc2 = localFaceCentroid.get(k);
-      let outX = 0, outY = -1;
-      if(fc2){
-        const fcsx = scx(fc2.rawX, fc2.rawY, iid);
-        const fcsy = scy(fc2.rawX, fc2.rawY, iid);
-        const ddx = mx2 - fcsx, ddy = my2 - fcsy;
-        const ddLen = Math.hypot(ddx, ddy) || 1;
-        outX = ddx / ddLen; outY = ddy / ddLen;
-      }
+      const p=a-a%3, ddx=mx2-(X[p]+X[p+1]+X[p+2])/3, ddy=my2-(Y[p]+Y[p+1]+Y[p+2])/3, ddLen=Math.hypot(ddx, ddy)||1;
       // Offset scales with zoom (paper-space offset of edgeIdSize mm)
-      const offset = idOffsetPx + idPx * 0.5;
-      const tx2 = mx2 + outX * offset, ty2 = my2 + outY * offset;
-      ctx.fillStyle = '#000000';
-      ctx.fillText(String(num), tx2, ty2);
-    });
+      ctx.fillText(String(num), mx2 + ddx/ddLen*offset, my2 + ddy/ddLen*offset);
+    }
     ctx.restore();
   }
 
@@ -13913,16 +14302,8 @@ function drawPaper(){
     ctx.setLineDash([5,3]);
     // Draw bounding outline per selected island (convex hull of all its screen-space vertices)
     selectedIslands.forEach(iid=>{
-      const polys=unfoldedPolys.filter(p=>p.islandId===iid);
-      if(!polys.length) return;
-      let mnx=Infinity,mxx=-Infinity,mny=Infinity,mxy=-Infinity;
-      polys.forEach(poly=>{
-        poly.pts.forEach(v=>{
-          const sx=scx(v.x,v.y,iid), sy=scy(v.x,v.y,iid);
-          if(sx<mnx)mnx=sx; if(sx>mxx)mxx=sx;
-          if(sy<mny)mny=sy; if(sy>mxy)mxy=sy;
-        });
-      });
+      const {x0:mnx, y0:mny, x1:mxx, y1:mxy}=_xfOf(iid);
+      if(mnx===Infinity) return;
       const pad2=4;
       ctx.strokeRect(mnx-pad2,mny-pad2,(mxx-mnx)+pad2*2,(mxy-mny)+pad2*2);
     });
@@ -14075,16 +14456,19 @@ function drawPaper(){
   }
   // Draw overlays (text + images) on top of all pattern content
   if(typeof drawOverlays === 'function' && typeof pOrigin !== 'undefined' && pOrigin.base){
-    drawOverlays(ctx);
+    ctx.imageSmoothingQuality='medium'; drawOverlays(ctx); ctx.imageSmoothingQuality='low';
   }
-  if(activeTool === 'nest' && typeof updateNestBar === 'function') updateNestBar();
-} // end drawPaper
+  if(activeTool === 'nest' && !_pcQuiet && !mode && typeof updateNestBar === 'function') updateNestBar();
+  if(R) ctx.restore();
+  _dpBox=null;
+} // end pcPaintPaper
 
 
 function drawTab(ctx,ax,ay,bx,by,tabH,ang,color,fillColor,inDirX,inDirY){
   const dx=bx-ax, dy=by-ay;
   const len=Math.hypot(dx,dy);
-  if(len<2||tabH<1) return;
+  if(ctx.rec) ctx.min=Math.max(2/len, 1/tabH)*ctx.base;        // at a smaller size it isn't drawn
+  else if(len<2||tabH<1) return;
   const ex=dx/len, ey=dy/len;
   const lx=-ey, ly=ex;
   const dot=lx*(inDirX||0)+ly*(inDirY||0);
@@ -14339,6 +14723,22 @@ function pcPaintUnder(ctx, base, x0, y0){
   });
 }
 
+// The picture half, a quarter, … as large, whichever is still large enough for w by h pixels:
+// drawing a large picture small in one go leaves dots out.
+const _smallPics = new WeakMap();
+function pcSmallPic(img, w, h){
+  let k = 0, c = _smallPics.get(img);
+  while(img.naturalWidth/2**(k + 1) >= Math.max(w, 1) && img.naturalHeight/2**(k + 1) >= Math.max(h, 1)) k++;
+  if(!k) return img;
+  if(!c || c.src !== img.src) _smallPics.set(img, c = {src:img.src, list:[]});
+  for(let i = c.list.length; i < k; i++){
+    const from = i ? c.list[i-1] : img, cv = document.createElement('canvas'), x = cv.getContext('2d');
+    cv.width = Math.max(1, Math.round(img.naturalWidth/2**(i + 1))); cv.height = Math.max(1, Math.round(img.naturalHeight/2**(i + 1)));
+    x.imageSmoothingQuality = 'medium'; x.drawImage(from, 0, 0, cv.width, cv.height); c.list.push(cv);
+  }
+  return c.list[k-1];
+}
+
 // ── Draw all overlays onto a canvas context ───────────────────────────────────
 // Called by drawPaper(): before the pieces for what lies under them (under = true),
 // and at the end for the rest. Uses same ox/oy/base as the rest.
@@ -14384,7 +14784,7 @@ function drawOverlays(ctx, under){
           ctx.strokeStyle = ov.color || '#000000';
           ctx.lineWidth = Math.max(1, fs2*0.07);
           ctx.stroke();
-          setTimeout(() => { if(ov._editing) drawPaper(); }, 530);
+          setTimeout(() => { if(ov._editing) schedulePaperPart(); }, 530);
         }
       }
 
@@ -14395,7 +14795,7 @@ function drawOverlays(ctx, under){
       // their faces) by pcDrawProjectedOverlays — here only the selection box shows,
       // so the overlay stays selectable/movable without floating above the art.
       if(!ov.projected && pcOverlayUnder(ov) === !!under){
-        ctx.drawImage(ov._img, -w/2, -h/2, w, h);
+        ctx.drawImage(pcSmallPic(ov._img, w, h), -w/2, -h/2, w, h);
       }
       if(!under && selectedOverlays.has(ov)){
         ctx.strokeStyle = ov.projected ? 'rgba(255,133,0,0.9)' : 'rgba(79,209,197,0.9)';
@@ -14410,8 +14810,9 @@ function drawOverlays(ctx, under){
   });
 
   // Update HTML handles after each draw
-  if(!under) requestAnimationFrame(updateOverlayHandles);
+  if(!under && !_ohQueued){ _ohQueued = true; requestAnimationFrame(() => { _ohQueued = false; updateOverlayHandles(); }); }
 }
+let _ohQueued = false;
 
 // Measure text block bounds (centered at 0,0).
 // base: current px/mm scale — fontSize is stored in mm, multiplied by base for screen px.
@@ -14460,6 +14861,7 @@ function updateOverlayHandles(){
   }
 
   // ── Island rotate handles (transform tool only) ───────────────────────────
+  const mids = pcIslandMids();
   if(activeTool === 'transform' && selectedIslands.size > 0){
     selectedIslands.forEach(iid => {
       const polys = unfoldedPolys.filter(p => p.islandId === iid);
@@ -14472,7 +14874,7 @@ function updateOverlayHandles(){
           const ang = islandAngles[iid]||0;
           let px = v.x, py = v.y;
           if(ang){
-            const c = islandCenter(iid);
+            const c = mids(iid);
             const rx = px-c.x, ry = py-c.y;
             px = c.x + rx*Math.cos(ang) - ry*Math.sin(ang);
             py = c.y + rx*Math.sin(ang) + ry*Math.cos(ang);
@@ -14871,7 +15273,7 @@ function onOverlayImageSelected(e){
           islandOffsets[iid].y = origOff.y + dyPaper;
         });
       }
-      drawPaper();
+      schedulePaperPart();
     }
     if(overlayRotate){
       const ov = overlayRotate.overlay;
@@ -14885,7 +15287,7 @@ function onOverlayImageSelected(e){
       ov.angle = overlayRotate.origAngle + (curAngle - overlayRotate.startAngle);
       // Reposition text editor if editing
       if(ov._editing) positionTextEditor(ov);
-      drawPaper();
+      schedulePaperPart();
     }
     if(overlayScale){
       const ov = overlayScale.overlay;
@@ -14897,7 +15299,7 @@ function onOverlayImageSelected(e){
       const ratio = overlayScale.origH / overlayScale.origW;
       ov.imgW = Math.max(5, overlayScale.origW + deltaPaper);
       ov.imgH = ov.imgW * ratio;
-      drawPaper();
+      schedulePaperPart();
     }
     if(islandRotate && islandRotate._fromHandle){
       // Island rotate started from a handle — use window-level mouse coords
@@ -14930,7 +15332,7 @@ function onOverlayImageSelected(e){
           ov.py = pivY + rx*sinD + ry*cosD;
         });
       }
-      drawPaper();
+      schedulePaperPart();
     }
   }
   function onOvUp(e){
@@ -14986,7 +15388,7 @@ function pickOverlayAtScreen(sx, sy){
 // Overlay picking is handled inside the existing init() mousedown listener — see init().
 
 // ── PAPER ZOOM ───────────────────────────────────────────────────────────────
-function pZoom(f, mx, my){
+function pZoom(f, mx, my, now){
   const oldZoom = pZoomLevel;
   pZoomLevel = Math.max(.05, Math.min(200, pZoomLevel * f));
   // If a mouse position was provided, keep the point under the cursor fixed.
@@ -14999,7 +15401,8 @@ function pZoom(f, mx, my){
     pOff.x = mx - (mx - pOff.x) * (pZoomLevel / oldZoom);
     pOff.y = my - (my - pOff.y) * (pZoomLevel / oldZoom);
   }
-  schedulePaperDraw(); // coalesce bursts of wheel ticks into one draw per frame
+  if(pOrigin) pBase = pOrigin.base*pZoomLevel;
+  pcZoomShow(now === true);
 }
 function pFit(){
   if(!unfoldedPolys.length){ drawPaper(); return; }
@@ -15007,12 +15410,13 @@ function pFit(){
   const W2=pw.clientWidth||380, H2=pw.clientHeight||400, pad=30;
   // Compute bbox in raw poly space (v.x + io.x after rotation) — same as drawPaper
   // screen_x = pad + (rawX + io.x - mnX)*base*pZoomLevel + pOff.x
+  const mids=pcIslandMids();
   let minRX=Infinity,maxRX=-Infinity,minRY=Infinity,maxRY=-Infinity;
   unfoldedPolys.forEach(p=>{
     const iid=p.islandId;
     const io=islandOffsets[iid]||{x:0,y:0};
     const ang=islandAngles[iid]||0;
-    const c=ang ? islandCenter(iid) : null;
+    const c=ang ? mids(iid) : null;
     p.pts.forEach(v=>{
       let px=v.x, py=v.y;
       if(ang && c){
@@ -16397,6 +16801,7 @@ function pcDrawPaintPolys(ctx, sx, sy){
 // Every visible face of the pattern that has a place in paint map t: its triangle in
 // the atlas and on the canvas. onlyPainted skips pieces that have no paint yet.
 function pcPaintFaces(t, W2, H2, sx, sy, onlyPainted, fn){
+  const [X0,Y0,X1,Y1]=_dpBox||[0,0,W2,H2];                     // one box of the pattern, or all of it
   unfoldedPolys.forEach(p=>{
     const key=p.objIdx+':'+p.faceIdx;
     const sp=t.uvByFace.get(key); if(!sp) return;
@@ -16406,8 +16811,8 @@ function pcPaintFaces(t, W2, H2, sx, sy, onlyPainted, fn){
     const dp=[{x:sx(a.x,a.y,iid),y:sy(a.x,a.y,iid)},
               {x:sx(b.x,b.y,iid),y:sy(b.x,b.y,iid)},
               {x:sx(c.x,c.y,iid),y:sy(c.x,c.y,iid)}];
-    if(Math.max(dp[0].x,dp[1].x,dp[2].x)<0||Math.min(dp[0].x,dp[1].x,dp[2].x)>W2||
-       Math.max(dp[0].y,dp[1].y,dp[2].y)<0||Math.min(dp[0].y,dp[1].y,dp[2].y)>H2) return;
+    if(Math.max(dp[0].x,dp[1].x,dp[2].x)<X0||Math.min(dp[0].x,dp[1].x,dp[2].x)>X1||
+       Math.max(dp[0].y,dp[1].y,dp[2].y)<Y0||Math.min(dp[0].y,dp[1].y,dp[2].y)>Y1) return;
     fn([{x:sp[0][0],y:sp[0][1]},{x:sp[1][0],y:sp[1][1]},{x:sp[2][0],y:sp[2][1]}], dp, isl, iid);
   });
 }
@@ -16525,6 +16930,7 @@ function pcPaintLayOver(ctx, sx, sy){
 // Bring the pattern up to date after painting.
 function pcPaintPattern(){
   if(!_paintPat.size || !unfolded) return;
+  pcZoomForget(); if(_zm && _paintLay) _paintLay.ok = false;
   const pc=document.getElementById('paper-canvas'), ctx=pc.getContext('2d');
   let L=_paintLay;
   const fits=L && L.ok && L.under.width===pc.width && L.under.height===pc.height &&
@@ -16532,8 +16938,8 @@ function pcPaintPattern(){
   if(!fits){                                  // first dab in this view: draw everything once
     _paintPat.clear();
     _paintLayBuild=true;
-    try{ drawPaper(); L=_paintLay; if(L){ ctx.drawImage(L.over,0,0); L.ok=unfoldedPolys.length>0; } }
-    catch(e){ _paintLayBuild=false; drawPaper(); }
+    try{ drawPaperNow(); L=_paintLay; if(L){ ctx.drawImage(L.over,0,0); L.ok=unfoldedPolys.length>0; } }
+    catch(e){ _paintLayBuild=false; drawPaperNow(); }
     finally{ _paintLayBuild=false; }
     return;
   }
@@ -17964,7 +18370,7 @@ function orientCameraToFace(objIdx, faceIdx){
 // naive version scanned ALL polys per call, making pans O(N²) once a nest had
 // rotated most islands. One signature-guarded pass now computes every center.
 let _icCache = null;
-function islandCenter(iid){
+function pcIslandCenters(){
   const sig = _pcTopoSignature();
   if(!_icCache || _icCache.polys !== unfoldedPolys || _icCache.sig !== sig){
     const map = new Map();
@@ -17975,9 +18381,14 @@ function islandCenter(iid){
     });
     _icCache = { polys: unfoldedPolys, sig, map };
   }
-  const e = _icCache.map.get(iid);
-  return e && e.cnt ? {x:e.sx/e.cnt, y:e.sy/e.cnt} : {x:0,y:0};
+  return _icCache.map;
 }
+// For a loop over pieces: islandCenter() looks at all triangles on every call, this only once.
+function pcIslandMids(){
+  const map = pcIslandCenters();
+  return iid => { const e = map.get(iid); return e && e.cnt ? {x:e.sx/e.cnt, y:e.sy/e.cnt} : {x:0,y:0}; };
+}
+function islandCenter(iid){ return pcIslandMids()(iid); }
 
 // Cut a fold line OR rejoin a cut edge depending on its current state.
 function cut2DEdge(islandId, edgeKey3D, type){
@@ -18300,58 +18711,11 @@ function pcInitCutBar(){
 // 'cut'  = existing boundary cut edge that can be rejoined
 function pickEdge2D(mx,my){
   if(!unfoldedPolys.length) return null;
-  const mnX=pOrigin.mnX, mnY=pOrigin.mnY;
-  const pad=30;
-  const pc2=document.getElementById('paper-canvas');
-  const W=pc2.width,H=pc2.height;
-  const base=pOrigin.base*pZoomLevel;
-  const ox=pad-mnX*base+pOff.x;
-  const oy=pad-mnY*base+pOff.y;
-
-  function spt(x,y,iid){
-    const io=islandOffsets[iid]||{x:0,y:0};
-    const ang=islandAngles[iid]||0;
-    if(ang){
-      if(!mids.has(iid)) mids.set(iid,islandCenter(iid));
-      const c=mids.get(iid);
-      const rx=x-c.x, ry=y-c.y;
-      x=c.x+rx*Math.cos(ang)-ry*Math.sin(ang);
-      y=c.y+rx*Math.sin(ang)+ry*Math.cos(ang);
-    }
-    return {x:ox+x*base+io.x*base, y:oy+y*base+io.y*base};
-  }
-  const mids=new Map(); // middle of each turned piece, see pickIsland
-  function sx2(x,y,iid){return spt(x,y,iid).x;}
-  function sy2(x,y,iid){return spt(x,y,iid).y;}
-
-  // Build edge map (count per island-scoped key)
-  const edgeCnt=new Map(); const edgeInfo=new Map();
-  unfoldedPolys.forEach(poly=>{
-    const [a,b,c]=poly.pts;
-    const iid=poly.islandId;
-    [[a,b,0],[b,c,1],[c,a,2]].forEach(([va,vb,ei])=>{
-      const ka=`${Math.round(va.x*1000)},${Math.round(va.y*1000)}`;
-      const kb=`${Math.round(vb.x*1000)},${Math.round(vb.y*1000)}`;
-      const raw=ka<kb?`${ka}|${kb}`:`${kb}|${ka}`;
-      const k=`${iid}:${raw}`;
-      edgeCnt.set(k,(edgeCnt.get(k)||0)+1);
-      if(!edgeInfo.has(k)){
-        const ek3d=poly.edgeKeys3D?poly.edgeKeys3D[ei]:null;
-        edgeInfo.set(k,{va,vb,iid,edgeKey3D:ek3d});
-      }
-    });
-  });
-
-  // Build true mesh boundary set (open mesh borders — not cuttable/rejoinable).
-  // Uses the refined test: a 1-face edge shared by two 2D islands is a seam between
-  // pieces (pickable, cuttable, tab-flippable), NOT an open border to skip.
-  const trueBoundary=computeTrueMeshBoundary();
-
-  // edgeKey3D -> set of islands containing it. An interior edge whose two faces
-  // are in the same island is an attached fold that CAN be cut (type 'fold'),
-  // not an existing cut to be rejoined.
-  const _ek3dIslandsP=new Map();
-  unfoldedPolys.forEach(p=>{ if(!p.edgeKeys3D) return; p.edgeKeys3D.forEach(ek=>{ if(!ek) return; if(!_ek3dIslandsP.has(ek)) _ek3dIslandsP.set(ek,new Set()); _ek3dIslandsP.get(ek).add(p.islandId); }); });
+  const g=pcPaperGeo(), {X,Y}=g; _pcGeoSpare=g;
+  const topo=g.topo, E=topo.E;
+  // True mesh boundary: open mesh borders — not cuttable/rejoinable. A 1-face edge shared
+  // by two 2D islands is a seam between pieces (pickable, cuttable, tab-flippable).
+  const trueBoundary=topo.trueMeshBoundary;
 
   const hitDist=Math.max(10, 14/pZoomLevel); // scale pick radius with zoom
   // A cut edge exists as TWO 2D copies, one on each piece. The copy nearest the
@@ -18363,26 +18727,24 @@ function pickEdge2D(mx,my){
   const cursorIsland = (typeof pickIsland === 'function') ? pickIsland(mx, my) : -1;
   let best=null, bestDist=hitDist;
   let bestSame=null, bestSameDist=hitDist;
-  edgeCnt.forEach((cnt,k)=>{
-    const info=edgeInfo.get(k);
-    if(!info.edgeKey3D) return;
-    if(trueBoundary.has(info.edgeKey3D)) return; // real open mesh border, skip
-
-    const ax=sx2(info.va.x,info.va.y,info.iid),ay=sy2(info.va.x,info.va.y,info.iid);
-    const bx2=sx2(info.vb.x,info.vb.y,info.iid),by2=sy2(info.vb.x,info.vb.y,info.iid);
+  for(let i=0;i<E.n;i++){
+    const a=E.a[i], b=E.b[i], ax=X[a], ay=Y[a], bx2=X[b], by2=Y[b];
+    if(Math.max(ax,bx2)<mx-hitDist || Math.min(ax,bx2)>mx+hitDist || Math.max(ay,by2)<my-hitDist || Math.min(ay,by2)>my+hitDist) continue;
+    const ek=E.key[i], iid=E.iid[i], cnt=E.cnt[i];
+    if(!ek || trueBoundary.has(ek)) continue; // real open mesh border, skip
     const d=ptSegDist2D(mx,my,ax,ay,bx2,by2);
-    if(d>=bestDist && !(info.iid===cursorIsland && d<bestSameDist)) return;
+    if(d>=bestDist && !(iid===cursorIsland && d<bestSameDist)) continue;
     // In cutSet/manualCutSet → existing cut, click to rejoin ('cut').
     // Otherwise an interior edge whose faces are in one island is an attached
     // fold that can be cut ('fold'); a cnt===2 flush fold is likewise cuttable.
-    const _isls=_ek3dIslandsP.get(info.edgeKey3D);
+    const _isls=topo.ek3dIslands.get(ek);
     const _sameIsland=!_isls || _isls.size<=1;
-    const type = (cutSet.has(info.edgeKey3D) || manualCutSet.has(info.edgeKey3D)) ? 'cut'
+    const type = (cutSet.has(ek) || manualCutSet.has(ek)) ? 'cut'
                : (_sameIsland || cnt===2) ? 'fold' : 'cut';
-    const cand={islandId:info.iid,edgeKey3D:info.edgeKey3D,va:info.va,vb:info.vb,ax,ay,bx:bx2,by:by2,type};
+    const pa=unfoldedPolys[Math.floor(a/3)].pts, cand={islandId:iid,edgeKey3D:ek,va:pa[a%3],vb:pa[b%3],ax,ay,bx:bx2,by:by2,type};
     if(d<bestDist){ bestDist=d; best=cand; }
-    if(info.iid===cursorIsland && d<bestSameDist){ bestSameDist=d; bestSame=cand; }
-  });
+    if(iid===cursorIsland && d<bestSameDist){ bestSameDist=d; bestSame=cand; }
+  }
   // Prefer the copy on the piece under the cursor: always when it's the same 3D
   // edge as the nearest hit, and for near-ties (≤6px) between different edges.
   if(bestSame && best && (bestSame.edgeKey3D===best.edgeKey3D || bestSameDist<=bestDist+6)) return bestSame;
@@ -22807,7 +23169,7 @@ async function loadPap(pap, fromPost){
     const btnPat=document.getElementById('btn-pattern-settings');
     if(btnPat){ btnPat.disabled=false; btnPat.style.opacity=''; btnPat.style.cursor=''; }
 
-    requestAnimationFrame(()=>{ onResize(); drawPaper(); });
+    requestAnimationFrame(()=>{ onResize(); pcPaperFlush(); });
   } else if(Array.isArray(pap.faceTexMap) && pap.faceTexMap.length){
     // Saved before unfolding: its per-face colours/textures still apply.
     faceTexMap = new Map(pap.faceTexMap);
@@ -22939,9 +23301,10 @@ function pcSetEdgeDebug(on){
   const b = document.getElementById('pc-edge-debug-btn');
   if(b){
     b.textContent = pcEdgeDebugActive ? '🐞 Edge Debug: ON' : '🐞 Edge Debug';
-    b.style.background = pcEdgeDebugActive ? '#f56565' : 'var(--panel)';
-    b.style.color      = pcEdgeDebugActive ? '#fff' : 'var(--text)';
+    b.style.background = pcEdgeDebugActive ? '#f56565' : '';
+    b.style.color      = pcEdgeDebugActive ? '#fff' : 'var(--accent2)';
   }
+  pcMarkAdminTools();
   try{ document.getElementById('three-canvas').style.cursor = pcEdgeDebugActive ? 'help' : ''; }catch(e){}
   console.log('%c[EdgeDebug] '+(pcEdgeDebugActive
     ? 'ON — click an edge in the 3D view or pattern view to inspect it'
@@ -22996,14 +23359,20 @@ function pcClearHiddenObjs(){
   pcUploadHiddenObjs.forEach(i=>{ if(objects[i]) _pcTintMesh(objects[i].mesh, false); });
   pcUploadHiddenObjs.clear();
 }
+// The Settings button gets a red edge while Edge Debug or Hide Objects is on: they are in its menu
+function pcMarkAdminTools(){
+  const b = document.querySelector('#global-settings-wrap > button');
+  if(b) b.style.boxShadow = pcEdgeDebugActive || pcHideObjectsActive ? 'inset 0 0 0 2px #ff2d55' : '';
+}
 function pcSetHideObjects(on){
   pcHideObjectsActive = !!on;
   const b = document.getElementById('pc-hide-obj-btn');
   if(b){
     b.textContent = pcHideObjectsActive ? '🚫 Hide Objects: ON' : '🚫 Hide Objects';
-    b.style.background = pcHideObjectsActive ? '#ff2d55' : 'var(--panel)';
-    b.style.color      = pcHideObjectsActive ? '#fff' : 'var(--text)';
+    b.style.background = pcHideObjectsActive ? '#ff2d55' : '';
+    b.style.color      = pcHideObjectsActive ? '#fff' : 'var(--accent2)';
   }
+  pcMarkAdminTools();
   try{ document.getElementById('three-canvas').style.cursor = pcHideObjectsActive ? 'pointer' : ''; }catch(e){}
   console.log('%c[HideObjects] '+(pcHideObjectsActive
     ? 'ON — click objects in the 3D view to mark/unmark them (marked = excluded from upload)'
@@ -23192,7 +23561,8 @@ return pcWithLock({
 })();
 document.getElementById('file-input').addEventListener('change', function(e){ PC.handleFile(e); });
 
-// ── ADMIN EDGE DEBUG: floating toggle (only rendered for site admins) ────────
+// ── ADMIN TOOLS: Edge Debug and Hide Objects, at the bottom of the Settings menu (only for site admins) ──
+//
 // Always expose a console fallback so the probe can be enabled even if the
 // admin flag is set in a later script block or admin detection misfires:
 //   pcEdgeDebug()   ← run this in the browser console to toggle the probe
@@ -23200,33 +23570,22 @@ window.pcEdgeDebug = function(){ try{ return PC.edgeDebugToggle(); }catch(e){ co
 (function(){
   function mount(){
     if(!window.PC_IS_ADMIN) return;                 // checked here, AFTER the flag is set
-    if(document.getElementById('pc-edge-debug-btn')) return;
-    var b = document.createElement('button');
-    b.id = 'pc-edge-debug-btn';
-    b.type = 'button';
-    b.textContent = '🐞 Edge Debug';
-    b.title = 'Admin only: click to toggle, then click any edge in the 3D or pattern view to log diagnostics to the console';
-    b.style.cssText = 'position:fixed;left:10px;bottom:10px;z-index:99999;'
-      + 'font:600 12px/1 system-ui,sans-serif;padding:8px 12px;border-radius:6px;'
-      + 'border:1px solid var(--border,#252a34);background:var(--panel,#181c23);'
-      + 'color:var(--text,#d4dae6);cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.4)';
-    b.addEventListener('click', function(){ PC.edgeDebugToggle(); });
-    document.body.appendChild(b);
-    // "Hide Objects" admin button, sitting just to the right of the edge-debug one.
-    if(!document.getElementById('pc-hide-obj-btn')){
-      var h = document.createElement('button');
-      h.id = 'pc-hide-obj-btn';
-      h.type = 'button';
-      h.textContent = '🚫 Hide Objects';
-      h.title = 'Admin only: toggle, then click objects in the 3D view to mark them. Marked (tinted) objects are skipped in the PDO/.pap upload preview.';
-      h.style.cssText = 'position:fixed;left:128px;bottom:10px;z-index:99999;'
-        + 'font:600 12px/1 system-ui,sans-serif;padding:8px 12px;border-radius:6px;'
-        + 'border:1px solid var(--border,#252a34);background:var(--panel,#181c23);'
-        + 'color:var(--text,#d4dae6);cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.4)';
-      h.addEventListener('click', function(){ PC.hideObjectsToggle(); });
-      document.body.appendChild(h);
+    var menu = document.getElementById('global-settings-menu');
+    if(!menu || document.getElementById('pc-edge-debug-btn')) return;
+    var head = document.createElement('div');
+    head.textContent = 'Admin';
+    head.style.cssText = 'margin-top:3px;padding:5px 10px 3px;font-size:9px;font-weight:700;letter-spacing:2px;color:var(--muted);text-transform:uppercase;border-top:1px solid var(--border);border-bottom:1px solid var(--border)';
+    menu.appendChild(head);
+    function add(id, text, title, toggle){
+      var b = document.createElement('button');
+      b.id = id; b.type = 'button'; b.className = 'tbtn'; b.textContent = text; b.title = title;
+      b.style.cssText = 'width:100%;border:none;border-radius:0;text-align:left;padding:7px 12px;font-size:12px;color:var(--accent2)';
+      b.addEventListener('click', function(){ PC.toggleGlobalSettings(); toggle(); });
+      menu.appendChild(b);
     }
-    console.log('%c[EdgeDebug] Admin probe available — click the 🐞 button (bottom-left), then click an edge.','color:#ff8500');
+    add('pc-edge-debug-btn', '🐞 Edge Debug', 'Admin only: click to toggle, then click any edge in the 3D or pattern view to log diagnostics to the console', function(){ PC.edgeDebugToggle(); });
+    add('pc-hide-obj-btn', '🚫 Hide Objects', 'Admin only: toggle, then click objects in the 3D view to mark them. Marked (tinted) objects are skipped in the PDO/.pap upload preview.', function(){ PC.hideObjectsToggle(); });
+    console.log('%c[EdgeDebug] Admin probe available — Settings menu, 🐞 Edge Debug, then click an edge.','color:#ff8500');
   }
   // The PC_IS_ADMIN flag is assigned by a later inline script, so defer the
   // check until the document has finished parsing (all inline scripts run).
@@ -24213,37 +24572,6 @@ function pcConfirmLeave(e){
 
 
 
-<!-- Bottom AdSense banner (on a phone it is at the top) -->
-<div id="pc-ad-banner">
-  
-  <script>
-  // Fill the bottom banner with as many 320x50 ad units as fit side by side,
-  // measured once on load. (Ads are stripped from the standalone desktop build.)
-  (function(){
-    if(window.PC_IS_DESKTOP) return;
-    var CLIENT='ca-pub-1471987440330616', SLOT='6212347809';
-    var UNIT_W=320, UNIT_H=50, GAP=10, MAXUNITS=6;
-    function fillAdBanner(){
-      var banner=document.getElementById('pc-ad-banner');
-      if(!banner || banner.querySelector('ins.adsbygoogle')) return;
-      var avail=banner.clientWidth || window.innerWidth || UNIT_W;
-      var n=Math.floor((avail+GAP)/(UNIT_W+GAP));
-      if(n<1) n=1; if(n>MAXUNITS) n=MAXUNITS;
-      for(var i=0;i<n;i++){
-        var ins=document.createElement('ins');
-        ins.className='adsbygoogle';
-        ins.style.cssText='display:inline-block;width:'+UNIT_W+'px;height:'+UNIT_H+'px';
-        ins.setAttribute('data-ad-client',CLIENT);
-        ins.setAttribute('data-ad-slot',SLOT);
-        banner.appendChild(ins);
-      }
-      for(var j=0;j<n;j++){ try{(adsbygoogle=window.adsbygoogle||[]).push({});}catch(e){} }
-    }
-    if(document.readyState!=='loading') fillAdBanner();
-    else document.addEventListener('DOMContentLoaded', fillAdBanner);
-  })();
-  </script>
-</div>
 
 <!-- NOTE: a "pin Funding Choices to the bottom-left" style+script used to live
      here. It also matched Google's FULL consent dialog (shared fc- classes) and
