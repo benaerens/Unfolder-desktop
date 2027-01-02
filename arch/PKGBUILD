@@ -1,0 +1,19 @@
+# Papercraft Unfolder for Arch Linux (AUR). It packs the .deb of the GitHub release.
+# For a new version: change pkgver and the checksum, then: makepkg --printsrcinfo > .SRCINFO
+pkgname=papercraft-unfolder-bin
+pkgver=1.0.20
+pkgrel=1
+pkgdesc="Unfold 3D models into papercraft patterns you can print"
+arch=('x86_64')
+url="https://github.com/benaerens/Unfolder-desktop"
+license=('LicenseRef-Papercraft-Plaza')
+depends=('cairo' 'gdk-pixbuf2' 'glib2' 'glibc' 'gtk3' 'hicolor-icon-theme' 'libgcc' 'libsoup3' 'webkit2gtk-4.1')
+provides=('papercraft-unfolder')
+conflicts=('papercraft-unfolder')
+options=('!strip' '!debug')
+source=("${pkgname}-${pkgver}.deb::${url}/releases/download/v${pkgver}/Papercraft.Unfolder_${pkgver}_amd64.deb")
+sha256sums=('882dbc9c716d889b5c6c47e5ecbcb41593e875b8f2a9dc32330bcae2e639d47a')
+
+package() {
+  bsdtar -xf "${srcdir}"/data.tar.* -C "${pkgdir}"
+}
